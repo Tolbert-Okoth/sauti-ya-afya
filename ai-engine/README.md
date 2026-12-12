@@ -62,14 +62,12 @@ simulated visits of up to 4 random chest spots and the numbers are pooled over t
 
 | Finding | Combine rule | Sensitivity | Specificity | Children with finding |
 |---|---|---|---|---|
-| Crackles (chosen on validation) | mean of the 2 highest spots, ≥ 0.46 | 0.68 (0.55–0.79) | 0.78 (0.73–0.84) | ~46 of 212 |
-| Crackles (in `analyzer.py`) | mean of the 2 highest spots, ≥ 0.49 | 0.64 (0.51–0.76) | 0.83 (0.78–0.88) | ~46 of 212 |
-| Wheeze-type (chosen on validation) | mean of the 2 highest spots, ≥ 0.32 | 0.71 (0.56–0.85) | 0.92 (0.88–0.95) | ~28 of 212 |
-| Wheeze-type (in `analyzer.py`) | mean of spots, ≥ 0.28 | 0.66 (0.50–0.81)* | 0.94 (0.91–0.97)* | ~28 of 212 |
+| Crackles | mean of the 2 highest spots, ≥ 0.46 | 0.68 (0.55–0.79) | 0.78 (0.73–0.84) | ~46 of 212 |
+| Wheeze-type | mean of the 2 highest spots, ≥ 0.32 | 0.71 (0.56–0.85) | 0.92 (0.88–0.95) | ~28 of 212 |
 
-\* The wheeze rule currently in `analyzer.py` was picked by looking at test children, so its figures are not a
-fair estimate. `evaluate_children.py` now chooses both the combine method and the threshold on validation children
-and prints the rule `analyzer.py` would use; `analyzer.py` itself has not been changed.
+These are the rules `analyzer.py` uses. `evaluate_children.py` chooses both the combine method and the threshold on
+validation children and prints the rule. The previous rules (crackles ≥ 0.49 on the same combine; wheeze the mean
+of all spots ≥ 0.28, which had been picked by looking at test children) gave 0.64 / 0.83 and 0.66 / 0.94.
 
 Caveats: 212 test children = 128 with a SPRSound patient number plus 84 groups of anonymised recordings (release +
 age + sex); without the anonymised ones crackles are 0.79 / 0.72 and wheeze 0.61 / 0.93 (128 children). Only 15

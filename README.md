@@ -36,7 +36,7 @@ Per child (a visit of up to 4 chest spots, simulated 200 times per child; how sp
 | Crackles | mean of 2 highest spots ≥ 0.46 | 0.68 (0.55 to 0.79) | 0.78 (0.73 to 0.84) |
 | Wheeze-type | mean of 2 highest spots ≥ 0.32 | 0.71 (0.56 to 0.85) | 0.92 (0.88 to 0.95) |
 
-About 46 test children have crackles and 28 have wheeze-type sounds in a typical visit. The rules currently in `analyzer.py` give 0.64 / 0.83 (crackles) and 0.66 / 0.94 (wheeze) on the same children.
+About 46 test children have crackles and 28 have wheeze-type sounds in a typical visit. `analyzer.py` uses these rules. The previous rules (the wheeze one had been picked on test children) gave 0.64 / 0.83 (crackles) and 0.66 / 0.94 (wheeze) on the same children.
 
 **By age (per child, rules above)**
 

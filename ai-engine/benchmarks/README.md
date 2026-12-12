@@ -83,7 +83,8 @@ baseline every later change is compared with. Differences from the numbers above
   212 children, not 129. Results without them are reported too.
 - **Child rules are chosen on validation only**, combine method included, and pooled over 200 simulated visits
   (up to 4 random spots) per child instead of one random draw. The wheeze rule in `analyzer.py` had been picked on
-  test children; it is reported for comparison only.
+  test children; `analyzer.py` now uses the validation-chosen rules below, and the old ones appear in
+  `baseline_v7.json` as `shipped_analyzer_rule_on_test_for_comparison`.
 - **Intervals everywhere**: child-bootstrap 95% intervals for AUC, accuracy, macro recall and the child-level
   figures; Wilson intervals for per-class proportions; results per age band; calibration tables.
 

@@ -238,11 +238,13 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
 # ---------------------------------------------------------------------------
 # 👶 PER-CHILD ANALYSIS: several chest spots + breathing rate + signs (WHO IMCI)
 # ---------------------------------------------------------------------------
-# How spot scores are combined and the thresholds, chosen on VALIDATION children by
-# evaluate_children.py (screening target: >= 80% sensitivity); see benchmarks/README.md.
-# Test children (129): crackles sensitivity 0.79 / specificity 0.76; wheeze 0.44 / 0.94 (only 16 children with wheeze).
-CRACKLE_COMBINE, CRACKLE_THRESHOLD = "top2_mean", 0.49
-WHEEZE_COMBINE, WHEEZE_THRESHOLD = "mean", 0.28
+# How spot scores are combined and the thresholds, both chosen on VALIDATION children by
+# evaluate_children.py (screening target: >= 80% sensitivity, pooled over 200 simulated visits of up to 4 spots).
+# Held-out test children (212, benchmarks/baseline_v7.json): crackles sensitivity 0.68 / specificity 0.78,
+# wheeze 0.71 / 0.92 (~46 and ~28 children with the finding). Previous rules: crackles top2_mean >= 0.49,
+# wheeze mean >= 0.28 (the wheeze one had been picked on test children).
+CRACKLE_COMBINE, CRACKLE_THRESHOLD = "top2_mean", 0.46
+WHEEZE_COMBINE, WHEEZE_THRESHOLD = "top2_mean", 0.32
 MAX_SPOTS = 4
 
 
