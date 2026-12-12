@@ -48,9 +48,25 @@ About 46 test children have crackles and 28 have wheeze-type sounds in a typical
 
 The under-1 and wheeze-in-older-children cells rest on about 6 positive children each, so their intervals run from roughly 0.3 to 1.0.
 
+**Single recordings: calibrated scores and per-finding thresholds** (`POST /analyze`)
+
+The model was trained with balanced classes, so its crackle score ran about twice too high. Scores are now calibrated (vector scaling, fitted on validation recordings only), so a crackle score of 0.3 means roughly 3 in 10 such recordings had crackles. Crackles are reported when their calibrated score is at least **0.27**, wheeze at least **0.22**, instead of "whichever class is on top". Both thresholds were chosen on validation to catch as many recordings as the old top-class rule did there. Produced by [`ai-engine/calibrate.py`](ai-engine/calibrate.py); full report in [`ai-engine/benchmarks/calibration_v7.json`](ai-engine/benchmarks/calibration_v7.json).
+
+| Test, per recording (1,219) | Before: top class | After: calibrated + thresholds |
+|---|---|---|
+| Normal recordings flagged as crackles | 22.1% (18.3 to 26.2) | **18.0%** (14.4 to 22.0) |
+| Crackle sensitivity | 0.63 (0.54 to 0.70) | 0.64 (0.55 to 0.72) |
+| Crackle precision | 0.39 | 0.42 |
+| Wheeze-type sensitivity | 0.65 (0.53 to 0.75) | 0.61 (0.48 to 0.73) |
+| Normal recordings flagged as wheeze | 2.8% | 2.4% |
+| Calibration error (ECE): crackles / wheeze | 0.175 / 0.059 | **0.049 / 0.018** |
+| Log loss | 0.665 | 0.517 |
+
+"Low risk" for a single recording now needs a calibrated normal score of at least 0.90 (and at least the admin threshold), chosen on validation so recordings with crackles or wheeze are called Low risk no more often than before (test: 5.5% vs 5.0% of crackle recordings, 4 vs 2 of 77 wheeze recordings). Downsides: with its lower threshold, crackles are now also flagged on 27 of 77 wheeze recordings (11 before; these show "crackles and wheeze"), and wheeze sensitivity in children under 1 fell from 16 to 11 of 20 recordings. Calibration does not change how well the model ranks children, so the per-child rules above stay on the raw scores; a rule re-chosen on calibrated validation children gave lower crackle sensitivity on test (0.54 vs 0.68) and was not adopted.
+
 **What these numbers do not show yet**
 
-- **Crackles cause most false alarms.** About 22% of normal recordings are flagged as crackles, and crackle scores run high: recordings scored 0.6 to 0.8 had crackles 42% of the time. Wheeze-type scores are much better calibrated.
+- **Crackles still cause most false alarms.** After calibration about 18% of normal recordings are flagged as crackles (22% before). Calibration makes the scores honest; it cannot make the model hear crackles better. That needs the crackle-friendly spectrogram (shorter frames) planned next.
 - **Infants are barely tested** (15 children under 1 year), and this is the age group where pneumonia is most dangerous.
 - **The anonymised recordings are an assumption.** SPRSound gives 387 test recordings no patient number. They are grouped by release, age and sex here; some of these children could also appear under a patient number in the training data. Results without them are reported alongside.
 - **No phone or field data.** All results are on stethoscope audio up to 4 kHz.
@@ -61,7 +77,7 @@ Earlier versions of this README reported 71.8% accuracy (742 recordings) and per
 
 1. **Audio cleaning** ([`denoise.py`](ai-engine/denoise.py)): each noise type is handled separately (mains hum, background hiss, heart sounds, voices and crying) so that crackles and wheezes survive. Tests check this.
 2. **Quality gate:** silent, clipped or noisy recordings are rejected with a "please record again" message, never a false "low risk".
-3. **Model:** 5-second windows → band-pass 100–2000 Hz → mel spectrogram → MobileNetV2. Window probabilities are averaged.
+3. **Model:** 5-second windows → band-pass 100–2000 Hz → mel spectrogram → MobileNetV2. Window probabilities are averaged, then calibrated ([`calibration.py`](ai-engine/calibration.py)); each finding has its own threshold.
 4. **Clinical logic** ([`imci.py`](ai-engine/imci.py)): WHO IMCI rules combine the sound findings with age, breathing rate, chest indrawing and danger signs. Any danger sign means urgent referral.
 5. **Explanation:** an LLM writes a short plain-language summary for the health worker. It never changes the probabilities.
 

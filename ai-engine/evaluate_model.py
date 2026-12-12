@@ -20,7 +20,6 @@ The split must be the one the model was trained with (train_robust.py writes <mo
 frozen in splits/sprsound_v7_seed42.json), otherwise test children may have been seen in training.
 """
 import argparse
-import ast
 import csv
 import json
 import os
@@ -28,23 +27,19 @@ import os
 import numpy as np
 import torch
 
+import calibration as cal
 import evaluation as ev
 import train_robust as tr
 from pediatric_data import sprsound_sound_recordings
 
-ANALYZER = os.path.join(os.path.dirname(os.path.abspath(__file__)), "analyzer.py")
-
-
-def shipped_rules():
-    """The child rules hard-coded in analyzer.py (read from the source, without importing the server)."""
-    values = {}
-    for node in ast.parse(open(ANALYZER, encoding="utf-8").read()).body:
-        if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Tuple):
-            names = [t.id for t in node.targets[0].elts if isinstance(t, ast.Name)]
-            if names and names[0] in ("CRACKLE_COMBINE", "WHEEZE_COMBINE"):
-                values.update(zip(names, ast.literal_eval(node.value)))
-    return {"crackle": (values["CRACKLE_COMBINE"], values["CRACKLE_THRESHOLD"]),
-            "wheeze": (values["WHEEZE_COMBINE"], values["WHEEZE_THRESHOLD"])}
+def shipped(model_path):
+    """The child rules analyzer.py uses for this model (from <model>.calibration.json), or None.
+    They apply to RAW spot scores (calibration is only used for single-recording decisions)."""
+    try:
+        c = cal.load(model_path)
+    except RuntimeError:
+        return None
+    return {f: (r["strategy"], r["threshold"]) for f, r in c["child_rules"].items()}
 
 
 @torch.no_grad()
@@ -66,6 +61,8 @@ def score(model, recordings, cache_path=""):
 
 
 def report(val, test, probs, min_sensitivity, draws, shipped):
+    """Raw-score evaluation. Child rules are re-chosen on raw validation scores; `shipped` (from shipped())
+    adds the rules analyzer.py actually uses, for comparison. calibrate.py reports calibrated scores."""
     pv = [probs[r["key"]] for r in val]
     pt = [probs[r["key"]] for r in test]
     out = {
@@ -96,7 +93,7 @@ def report(val, test, probs, min_sensitivity, draws, shipped):
             "test": ev.apply_rule(kt, finding, strategy, threshold),
             "test_by_age": by_age,
             "shipped_analyzer_rule_on_test_for_comparison":
-                ev.apply_rule(kt, finding, *shipped[finding]) if finding in shipped else None,
+                ev.apply_rule(kt, finding, *shipped[finding]) if shipped else None,
         }
     out["child_level"]["children"] = {"validation": len(kv["children"]), "test": len(kt["children"]),
                                       "visits_simulated_per_child": draws}
@@ -146,10 +143,10 @@ def main():
     splits = tr.apply_split_manifest(recordings, manifest)
     assert not ({r["patient"] for r in splits["train"]} & {r["patient"] for r in splits["test"]}), "patient leak"
     probs = score(model, splits["val"] + splits["test"], args.cache)
-    shipped = shipped_rules()
+    shipped_now = shipped(args.model)
 
     results = {"model": os.path.basename(args.model), "split_manifest": os.path.basename(manifest),
-               "min_sensitivity_target": args.min_sensitivity, "shipped_analyzer_rules": shipped,
+               "min_sensitivity_target": args.min_sensitivity, "shipped_analyzer_rules": shipped_now,
                "notes": ["Headline = test. Validation chose the epoch and the child rules, so it is optimistic.",
                          "ci95_child_bootstrap: 2000 resamples of children; Wilson ci95 for proportions.",
                          "Child level: each child gets --draws simulated visits of <= 4 random recordings; truth = "
@@ -160,7 +157,7 @@ def main():
         keep = (lambda r: True) if policy == "grouped" else (lambda r: not r["anonymised"])
         val = [r for r in splits["val"] if keep(r)]
         test = [r for r in splits["test"] if keep(r)]
-        res, rows = report(val, test, probs, args.min_sensitivity, args.draws, shipped)
+        res, rows = report(val, test, probs, args.min_sensitivity, args.draws, shipped_now)
         results[f"anonymised_{policy}"] = res
         table = table or rows
         print(f"Anonymised files {policy}:\n{short(res)}")

@@ -25,15 +25,29 @@ FastAPI service that classifies a lung-sound recording as **Asthma/wheeze**, **N
    "Low risk" result).
 4. Each window is band-passed (100–2000 Hz) and turned into an 8-bit mel spectrogram, scaled relative to its own peak so
    phone volume doesn't matter.
-5. MobileNetV2 scores each window; the **mean of the window probabilities** is reported unchanged.
-6. Decision (`analyzer.decide`), using the admin confidence threshold (clamped to 0.50–0.99):
+5. MobileNetV2 scores each window and the window probabilities are averaged (`raw_model_probabilities`).
+6. **Calibration** (`calibration.py`, numbers in `sauti_mobilenet_v7.calibration.json`, fitted on validation
+   recordings by `calibrate.py`): `q = softmax(w · log p + b)`, one scale and offset per class. The model was
+   trained with balanced classes, so its crackle score ran about twice too high; calibrated scores mean what they say
+   (crackle calibration error 0.175 → 0.049 on test) and still sum to 1. `prob_pneumonia` / `prob_asthma` /
+   `prob_normal` are the calibrated values. The engine refuses to start if the calibration file is missing or was
+   fitted for a different model file (SHA-256 check).
+7. Decision (`analyzer.decide`), from calibrated scores, with per-finding thresholds instead of the top class:
 
-   | Top class | ≥ threshold | < threshold |
-   |---|---|---|
-   | Pneumonia / Asthma | that class, **High** | "Suspected …", **Medium** |
-   | Normal | Normal, **Low** | "Inconclusive", **Medium** |
+   | Condition | Result |
+   |---|---|
+   | crackles ≥ 0.27 | Pneumonia (crackles), **High** if ≥ admin threshold, else "Suspected", **Medium** |
+   | else wheeze-type ≥ 0.22 | Asthma (wheeze), same High / Medium rule |
+   | neither, normal ≥ max(admin threshold, 0.90) | Normal, **Low** |
+   | neither, otherwise | "Inconclusive", **Medium** |
 
-7. Extras that never change the probabilities:
+   The admin threshold is clamped to 0.50–0.99. The 0.27 / 0.22 thresholds catch as many validation recordings
+   as the old top-class rule; the 0.90 gate keeps "Low risk" for recordings with crackles or wheeze as rare as
+   before. `sound_finding` can now be "crackles and wheeze"; `finding_thresholds` lists the thresholds used.
+   Test (1,219 recordings): normal recordings flagged as crackles 22.1% → 18.0%, crackle sensitivity 0.63 → 0.64,
+   wheeze-type sensitivity 0.65 → 0.61 (`benchmarks/calibration_v7.json`).
+
+8. Extras that never change the probabilities:
    - `acoustic_flags`: heuristic wheeze-like / crackle-like segment counts (unvalidated thresholds).
    - `symptoms_reported` / `danger_signs`: parsed from the symptom text (English + Kiswahili, negation-aware).
      Any WHO/IMCI danger sign sets the risk to **High**.
@@ -50,8 +64,12 @@ The app records **2–4 chest spots** per child and sends them together, with th
 | `breaths_per_minute` | counted over a full minute (optional, but needed for the fast-breathing check) |
 | `symptoms` | free text plus ticked IMCI signs (danger signs, chest indrawing, stridor, blue lips) |
 
-Each spot is scored separately (`biomarkers.spots`). Crackle and wheeze scores are combined across spots with
-the rules in `analyzer.py` (`CRACKLE_COMBINE`, `WHEEZE_COMBINE`; see the table below for how each was chosen), then `classify_child`
+Each spot is scored separately (`biomarkers.spots`, with calibrated probabilities as in `/analyze` plus the raw
+ones). The child decision uses the spots' RAW crackle and wheeze scores, combined with the rules stored in
+`child_rules` of the calibration file (`CRACKLE_COMBINE`, `WHEEZE_COMBINE` in `analyzer.py`; see the table below for
+how each was chosen). Calibration barely changes how children rank, and a rule re-chosen on calibrated validation
+children did worse on test children (crackles 0.54 / 0.85 vs 0.68 / 0.78), so the validated raw-score rules stay.
+The child-level `prob_pneumonia` / `prob_asthma` are these combined raw scores. Then `classify_child`
 applies WHO IMCI logic (`imci.py`): general danger sign → refer urgently; under 2 months with fast breathing,
 chest indrawing or crackles → refer urgently; fast breathing / chest indrawing → IMCI pneumonia signs (or, with
 wheeze, a bronchodilator trial and reassessment); crackles alone → clinician review / count breathing; wheeze alone
@@ -66,14 +84,14 @@ simulated visits of up to 4 random chest spots and the numbers are pooled over t
 | Wheeze-type | mean of the 2 highest spots, ≥ 0.32 | 0.71 (0.56–0.85) | 0.92 (0.88–0.95) | ~28 of 212 |
 
 These are the rules `analyzer.py` uses. `evaluate_children.py` chooses both the combine method and the threshold on
-validation children and prints the rule. The previous rules (crackles ≥ 0.49 on the same combine; wheeze the mean
+validation children and prints the rule (copy it into `child_rules` of the calibration file). The previous rules (crackles ≥ 0.49 on the same combine; wheeze the mean
 of all spots ≥ 0.28, which had been picked by looking at test children) gave 0.64 / 0.83 and 0.66 / 0.94.
 
 Caveats: 212 test children = 128 with a SPRSound patient number plus 84 groups of anonymised recordings (release +
 age + sex); without the anonymised ones crackles are 0.79 / 0.72 and wheeze 0.61 / 0.93 (128 children). Only 15
 test children are under 1 year. An earlier draft quoted wheeze 0.31 / 0.97 for a threshold of 0.50: that came from
 one random draw of spots, which made the validation threshold swing between about 0.2 and 0.6. The single-recording
-`POST /analyze` endpoint is unchanged.
+`POST /analyze` endpoint uses calibrated scores and per-finding thresholds (see above).
 
 ## Noise handling
 
@@ -136,6 +154,10 @@ python -m pytest -q tests
   pseudo-patient per release + age + sex (`--anonymised group`, default) or left out (`--anonymised exclude`).
   Earlier code made all 387 of them one patient, so they all landed in one split. This changes the seed-42 split,
   so a retrained model's numbers are not directly comparable with v7's.
+- After retraining, re-fit the calibration for the new model file (the engine checks the SHA-256):
+  `python calibrate.py --sprsound-dir ... --model X.pth --split-manifest X.split.json --report benchmarks/calibration_X.json`.
+  It writes `X.calibration.json`, keeping the child rules in `PREVIOUS_RAW_CHILD_RULES` (update them from
+  `evaluate_children.py` for a new model).
 - `python cross_validate.py --sprsound-dir ... --folds 5` trains the recipe 5 times on patient-grouped folds and
   reports the mean and spread of the test results (slow on CPU: roughly 2 hours per fold with the v7 settings).
 
@@ -157,7 +179,8 @@ anonymised recordings: macro-recall 0.65 (0.58–0.70). By age (macro-recall): u
 1–5 years 0.67, 5–18 years 0.61. Sensitivity intervals are Wilson intervals and treat recordings as independent,
 so they are somewhat too narrow.
 
-Main weakness: false crackle alarms. About 22% of normal recordings are flagged as crackles, and about 6 in 10
-crackle calls are normal recordings. Crackle scores are overconfident: recordings scored 0.6–0.8 had crackles about
-42% of the time. Noise robustness on children and per-child accuracy are reported above and in `benchmarks/`.
+The table is the old top-class rule on raw scores. Main weakness: false crackle alarms. With raw scores about 22% of
+normal recordings were flagged as crackles and recordings scored 0.6–0.8 had crackles only 42% of the time. With
+calibration and per-finding thresholds (`benchmarks/calibration_v7.json`): 18.0% of normal recordings flagged
+(14.4–22.0), crackle sensitivity 0.64, precision 0.42, and calibrated scores close to observed rates. Noise robustness on children and per-child accuracy are reported above and in `benchmarks/`.
 Not yet measured: phone recordings, Kenyan children, and infants in any real number.

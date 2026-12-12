@@ -98,3 +98,40 @@ baseline every later change is compared with. Differences from the numbers above
 
 `baseline_v7_children.csv`: one row per test child (age, share of visits with each finding, mean score, share of
 visits called positive). `child_level_v7model.json` above is the older single-draw report and is kept for history.
+
+## Calibration and per-finding thresholds (Dec 2026): `calibration_v7.json`
+
+Made by `python calibrate.py --sprsound-dir ... --split-manifest splits/sprsound_v7_seed42.json` (upgrade 4 of the
+audit). Fitted on the 800 VALIDATION recordings (129 children) only; reported on the 1,219 TEST recordings
+(212 children, anonymised files grouped; the file also has every number with them excluded). 95% intervals
+resample children. `calibration_v7_children.csv`: one row per test child with the shipped child rules.
+
+- **Calibration:** vector scaling (`q = softmax(w · log p + b)`) beat temperature scaling in 5-fold child-grouped
+  cross-validation on validation (log loss 0.575 vs 0.657; uncalibrated 0.657). Test log loss 0.665 → 0.517;
+  calibration error crackles 0.175 → 0.049, wheeze-type 0.059 → 0.018. Crackle scores 0.6–0.8 now have crackles
+  54% of the time (was 42% for raw scores in the same range); the top bin is still somewhat high (0.89 vs 0.78).
+- **Single-recording thresholds:** crackles ≥ 0.27, wheeze-type ≥ 0.22 (calibrated), each the highest threshold
+  that keeps validation sensitivity at the old top-class rule's level (0.70 / 0.69).
+
+| Test, per recording | Top class (raw) | Thresholds (calibrated) |
+|---|---|---|
+| Normal recordings flagged as crackles | 204 / 923 = 22.1% (18.3–26.2) | 166 / 923 = **18.0%** (14.4–22.0) |
+| All non-crackle recordings flagged as crackles | 21.5% | 19.3% |
+| Crackle sensitivity | 137 / 219 = 0.63 (0.54–0.70) | 140 / 219 = 0.64 (0.55–0.72) |
+| Crackle precision | 0.39 | 0.42 |
+| Wheeze-type sensitivity | 50 / 77 = 0.65 (0.53–0.75) | 47 / 77 = 0.61 (0.48–0.73) |
+| Normal recordings flagged as wheeze | 2.8% | 2.4% |
+
+By age, normal recordings flagged as crackles: 1–5 years 20.8% → 16.3%, 5–18 years 22.1% → 17.9%, under 1 year
+13 → 14 of 32 (too few to tell). Wheeze-type sensitivity under 1 year fell from 16 to 11 of 20 recordings.
+Crackles are now also flagged on 27 of 77 wheeze recordings (11 before).
+
+- **Low risk:** "Normal / Low" now needs calibrated normal ≥ 0.90 (and ≥ the admin threshold). 0.90 is the lowest
+  gate at which validation recordings with crackles or wheeze were called Low no more often than under the old rule.
+  Test: Low on 30% of normal recordings (29% before), 5.5% of crackle recordings (5.0%), 4 of 77 wheeze recordings (2).
+  `/analyze` outcomes for normal recordings at admin threshold 0.75: Normal 280, Inconclusive 466, Suspected /
+  Pneumonia 166 (before: 269 / 424 / 204).
+- **Child rules unchanged** (raw scores, top2_mean ≥ 0.46 crackles, ≥ 0.32 wheeze; test 0.68 / 0.78 and 0.71 / 0.92).
+  Re-chosen on calibrated validation children with the same 80% target they would be crackles top2_mean ≥ 0.34
+  (test 0.54 / 0.85) and wheeze max ≥ 0.20 (0.73 / 0.91). Calibration barely changes ranking, the crackle
+  alternative lost sensitivity on test, so it was not adopted. Note this choice was made after seeing test results.

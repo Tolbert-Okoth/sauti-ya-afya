@@ -13,6 +13,7 @@ import torch
 from torchvision import models
 
 import audio_pipeline as ap
+import calibration as cal
 import imci
 
 torch.set_num_threads(1)
@@ -53,7 +54,13 @@ def _load_model(path):
 
 print("🔄 Loading Medical Brain...")
 model, MODEL_METRICS = _load_model(MODEL_PATH)
-print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} (pipeline v{ap.PIPELINE_VERSION})")
+# Calibration + thresholds fitted on validation children by calibrate.py (<model>.calibration.json).
+# Refuses to start if the file is missing or was fitted for another model file.
+CALIBRATION = cal.load(MODEL_PATH)
+RECORDING_THRESHOLDS = CALIBRATION["recording_thresholds"]
+NORMAL_LOW_MIN = CALIBRATION["normal_low_min"]
+print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} (pipeline v{ap.PIPELINE_VERSION}, "
+      f"{CALIBRATION['method']} calibration, thresholds {RECORDING_THRESHOLDS})")
 
 
 # ---------------------------------------------------------------------------
@@ -150,23 +157,30 @@ def clamp_threshold(value):
 
 
 def decide(probs, threshold):
-    """Diagnosis + risk from the model's averaged probabilities.
+    """Diagnosis + risk from one recording's CALIBRATED probabilities (see calibration.decide).
 
-    Not confident enough (top probability below the admin threshold) never
-    returns Low risk: it becomes "Suspected X" or "Inconclusive" (Medium).
+    Crackles / wheeze are reported when their calibrated probability reaches their own threshold
+    (RECORDING_THRESHOLDS, chosen on validation recordings), not when they are the top class.
+    Below the admin threshold a finding is "Suspected X" (Medium). "Nothing found" is Low risk only when the
+    calibrated normal probability reaches the admin threshold AND NORMAL_LOW_MIN (0.90 for v7, chosen so
+    recordings with crackles or wheeze get Low risk no more often than before calibration); otherwise it is
+    "Inconclusive" (Medium). An unsure result never returns Low risk.
     """
-    top = max(probs, key=probs.get)
-    confident = probs[top] >= threshold
-    if top == "Normal":
-        return ("Normal", "Low") if confident else ("Inconclusive", "Medium")
-    return (top, "High") if confident else (f"Suspected {top}", "Medium")
+    return cal.decide(probs, threshold, RECORDING_THRESHOLDS, NORMAL_LOW_MIN)
+
+
+def sound_finding(probs):
+    crackles, wheeze = cal.findings(probs, RECORDING_THRESHOLDS)
+    return ("crackles and wheeze" if crackles and wheeze else "crackles" if crackles
+            else "wheeze" if wheeze else "normal")
 
 
 @torch.no_grad()
 def score_recording(file_path):
     """Decode, denoise and score one recording.
 
-    Returns (probs {class: p}, usable windows, rejected reason Counter, total windows, noise report).
+    Returns (calibrated probs {class: p}, usable windows, rejected reason Counter, total windows, noise report,
+    raw model probs {class: p}). The calibrated probabilities still sum to 1.
     Raises RecordingUnusable with advice for the health worker when nothing usable is left.
     """
     y = ap.load_audio(file_path)
@@ -185,14 +199,15 @@ def score_recording(file_path):
         raise RecordingUnusable(f"Recording is {message} and record again.")
 
     batch = torch.stack([ap.window_tensor(w) for w in usable])
-    mean_probs = torch.softmax(model(batch), dim=1).mean(dim=0)
-    probs = {c: float(p) for c, p in zip(CLASSES, mean_probs)}
-    return probs, usable, rejected, n_windows, noise_report
+    mean_probs = torch.softmax(model(batch), dim=1).mean(dim=0).numpy()
+    raw = {c: float(p) for c, p in zip(CLASSES, mean_probs)}
+    probs = {c: float(p) for c, p in zip(CLASSES, cal.apply(CALIBRATION, mean_probs))}
+    return probs, usable, rejected, n_windows, noise_report, raw
 
 
 def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOLD):
     threshold = clamp_threshold(sensitivity_threshold)
-    probs, usable, rejected, n_windows, noise_report = score_recording(file_path)
+    probs, usable, rejected, n_windows, noise_report, raw = score_recording(file_path)
 
     diagnosis, risk = decide(probs, threshold)
 
@@ -214,10 +229,14 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
             "ai_diagnosis": diagnosis,
             # What was actually heard. "Pneumonia" means crackles were detected, "Asthma" wheeze-type
             # sounds; a diagnosis needs the whole child (several chest spots, breathing rate, fever).
-            "sound_finding": SOUND_FINDING[max(probs, key=probs.get)],
+            "sound_finding": sound_finding(probs),
+            # Calibrated: 0.3 means about 3 in 10 such recordings had the sound (on validation children).
             "prob_pneumonia": round(probs["Pneumonia"], 3),
             "prob_asthma": round(probs["Asthma"], 3),
             "prob_normal": round(probs["Normal"], 3),
+            "raw_model_probabilities": {SOUND_FINDING[c]: round(p, 3) for c, p in raw.items()},
+            "finding_thresholds": {"crackles": RECORDING_THRESHOLDS["crackle"], "wheeze": RECORDING_THRESHOLDS["wheeze"],
+                                   "normal_for_low_risk": max(threshold, NORMAL_LOW_MIN)},
             "threshold_used": threshold,
             "segments_analyzed": len(usable),
             "segments_rejected": sum(rejected.values()),
@@ -238,13 +257,15 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
 # ---------------------------------------------------------------------------
 # 👶 PER-CHILD ANALYSIS: several chest spots + breathing rate + signs (WHO IMCI)
 # ---------------------------------------------------------------------------
-# How spot scores are combined and the thresholds, both chosen on VALIDATION children by
-# evaluate_children.py (screening target: >= 80% sensitivity, pooled over 200 simulated visits of up to 4 spots).
-# Held-out test children (212, benchmarks/baseline_v7.json): crackles sensitivity 0.68 / specificity 0.78,
-# wheeze 0.71 / 0.92 (~46 and ~28 children with the finding). Previous rules: crackles top2_mean >= 0.49,
-# wheeze mean >= 0.28 (the wheeze one had been picked on test children).
-CRACKLE_COMBINE, CRACKLE_THRESHOLD = "top2_mean", 0.46
-WHEEZE_COMBINE, WHEEZE_THRESHOLD = "top2_mean", 0.32
+# How spot scores are combined and the thresholds, chosen on VALIDATION children by evaluate_children.py
+# (screening target: >= 80% sensitivity, pooled over 200 simulated visits of up to 4 spots). They apply to the
+# RAW model scores of the spots: calibration barely changes how children rank, and a rule re-chosen on
+# calibrated scores did worse on test children (benchmarks/calibration_v7.json). Stored in the calibration file.
+# Test children (212): crackles sensitivity 0.68 / specificity 0.78, wheeze 0.71 / 0.92.
+CRACKLE_COMBINE, CRACKLE_THRESHOLD = (CALIBRATION["child_rules"]["crackle"]["strategy"],
+                                      CALIBRATION["child_rules"]["crackle"]["threshold"])
+WHEEZE_COMBINE, WHEEZE_THRESHOLD = (CALIBRATION["child_rules"]["wheeze"]["strategy"],
+                                    CALIBRATION["child_rules"]["wheeze"]["threshold"])
 MAX_SPOTS = 4
 
 
@@ -298,17 +319,19 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
 
 def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None):
     """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style)."""
-    spots, scored = [], []
+    spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
         try:
-            probs, usable, rejected, n_windows, _ = score_recording(path)
+            probs, usable, rejected, n_windows, _, raw = score_recording(path)
         except (RecordingUnusable, ap.AudioDecodeError) as e:
             spots.append({"spot": i, "usable": False, "message": str(e)})
             continue
-        scored.append(probs)
-        spots.append({"spot": i, "usable": True, "sound_finding": SOUND_FINDING[max(probs, key=probs.get)],
+        scored.append(raw)
+        spots.append({"spot": i, "usable": True, "sound_finding": sound_finding(probs),
                       "prob_crackles": round(probs["Pneumonia"], 3), "prob_wheeze": round(probs["Asthma"], 3),
-                      "prob_normal": round(probs["Normal"], 3), "segments_analyzed": len(usable)})
+                      "prob_normal": round(probs["Normal"], 3),     # calibrated, as in /analyze
+                      "raw_model_probabilities": {SOUND_FINDING[c]: round(p, 3) for c, p in raw.items()},
+                      "segments_analyzed": len(usable)})
     if not scored:
         raise RecordingUnusable(next(s["message"] for s in spots))
 
@@ -331,7 +354,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "ai_diagnosis": ai_dx,
             "sound_finding": ("crackles and wheeze" if crackles and wheeze else "crackles" if crackles
                               else "wheeze" if wheeze else "normal"),
-            # Child-level scores combined across spots; they do not sum to 1.
+            # Child-level RAW model scores combined across spots (the scale of the child thresholds);
+            # they do not sum to 1. Each spot also carries its calibrated probabilities.
             "prob_pneumonia": round(crackle_score, 3),
             "prob_asthma": round(wheeze_score, 3),
             "prob_normal": round(float(np.mean([p["Normal"] for p in scored])), 3),
@@ -342,7 +366,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "fast_breathing": fast,
             "symptoms_reported": present,
             "danger_signs": danger,
-            "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD]},
+            "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],
+                           "scores": "raw"},
         },
         "visualizer": {"spectrogram_image": ""},
         "preliminary_assessment": assessment,

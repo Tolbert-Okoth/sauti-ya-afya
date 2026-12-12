@@ -1,0 +1,39 @@
+{
+ "model": "sauti_mobilenet_v7.pth",
+ "model_sha256": "1668fcd6884628ab88c58f16ae67324ca6c73e9e09fada7f08f21e554b2b909a",
+ "classes": [
+  "Asthma",
+  "Normal",
+  "Pneumonia"
+ ],
+ "method": "vector",
+ "w": [
+  0.93876,
+  1.19551,
+  0.80359
+ ],
+ "b": [
+  -1.77323,
+  0.0,
+  -1.4097
+ ],
+ "recording_thresholds": {
+  "crackle": 0.27,
+  "wheeze": 0.22
+ },
+ "normal_low_min": 0.9,
+ "child_rules": {
+  "crackle": {
+   "strategy": "top2_mean",
+   "threshold": 0.46,
+   "scores": "raw"
+  },
+  "wheeze": {
+   "strategy": "top2_mean",
+   "threshold": 0.32,
+   "scores": "raw"
+  }
+ },
+ "fitted_on": "validation split of sprsound_v7_seed42.json: 800 recordings, 129 children (anonymised files grouped)",
+ "made_by": "calibrate.py; test results in benchmarks/calibration_v7.json"
+}

@@ -95,14 +95,26 @@ def test_symptoms_do_not_change_probabilities_but_danger_signs_escalate(tmp_path
     assert "convulsions" in with_symptoms["biomarkers"]["danger_signs"]
 
 
+# decide() takes CALIBRATED probabilities; v7 thresholds: crackles 0.27, wheeze 0.22, Low risk needs normal >= 0.90.
 @pytest.mark.parametrize("probs,threshold,expected", [
-    ({"Asthma": 0.1, "Normal": 0.8, "Pneumonia": 0.1}, 0.75, ("Normal", "Low")),
+    ({"Asthma": 0.03, "Normal": 0.93, "Pneumonia": 0.04}, 0.75, ("Normal", "Low")),
+    ({"Asthma": 0.05, "Normal": 0.8, "Pneumonia": 0.15}, 0.75, ("Inconclusive", "Medium")),   # below the Low gate
     ({"Asthma": 0.2, "Normal": 0.6, "Pneumonia": 0.2}, 0.75, ("Inconclusive", "Medium")),
     ({"Asthma": 0.1, "Normal": 0.1, "Pneumonia": 0.8}, 0.75, ("Pneumonia", "High")),
+    ({"Asthma": 0.05, "Normal": 0.65, "Pneumonia": 0.30}, 0.75, ("Suspected Pneumonia", "Medium")),  # not top class
     ({"Asthma": 0.55, "Normal": 0.3, "Pneumonia": 0.15}, 0.75, ("Suspected Asthma", "Medium")),
 ])
 def test_decide(probs, threshold, expected):
+    assert analyzer.RECORDING_THRESHOLDS == {"crackle": 0.27, "wheeze": 0.22} and analyzer.NORMAL_LOW_MIN == 0.9
     assert analyzer.decide(probs, threshold) == expected
+
+
+def test_analysis_reports_calibrated_and_raw_probabilities(tmp_path):
+    b = analyzer.analyze_audio(write_wav(tmp_path / "c.wav", breath_like(10, seed=5)))["biomarkers"]
+    raw = b["raw_model_probabilities"]
+    assert set(raw) == {"crackles", "wheeze", "normal"} and abs(sum(raw.values()) - 1) < 0.01
+    assert b["finding_thresholds"]["crackles"] == 0.27 and b["finding_thresholds"]["normal_for_low_risk"] == 0.9
+    assert b["sound_finding"] in {"crackles", "wheeze", "crackles and wheeze", "normal"}
 
 
 def test_threshold_is_clamped():

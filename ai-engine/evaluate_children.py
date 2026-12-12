@@ -13,7 +13,7 @@ Earlier versions picked the threshold on validation but the combine strategy by 
 that made the shipped wheeze rule optimistic. A single random draw of spots also made the chosen threshold
 unstable (validation wheeze threshold anywhere from 0.22 to 0.62 depending on the draw).
 
-Prints the rule analyzer.py should use (it does not edit analyzer.py) and writes child_level_metrics.json.
+Prints the rule (copy it into child_rules of <model>.calibration.json, which analyzer.py reads) and writes child_level_metrics.json.
 evaluate_model.py gives the full report (recording level, age bands, calibration, both anonymised policies).
 """
 import argparse
@@ -24,7 +24,7 @@ import torch
 
 import evaluation as ev
 import train_robust as tr
-from evaluate_model import score, shipped_rules
+from evaluate_model import score, shipped
 from pediatric_data import ANONYMISED_POLICIES, sprsound_sound_recordings
 
 
@@ -56,20 +56,21 @@ def main():
     results = {"model": args.model, "split_manifest": manifest, "anonymised": args.anonymised,
                "min_sensitivity_target": args.min_sensitivity,
                "children": {k: len(v["children"]) for k, v in kids.items()}, "findings": {}}
-    shipped = shipped_rules()
+    current = shipped(args.model) or {}
     for finding in ev.FINDINGS:
         chosen = ev.select_rule(kids["val"], finding, args.min_sensitivity)
         results["findings"][finding] = {
             "rule_chosen_on_validation": chosen,
             "test": ev.apply_rule(kids["test"], finding, chosen["strategy"], chosen["threshold"]),
-            "shipped_analyzer_rule_on_test": ev.apply_rule(kids["test"], finding, *shipped[finding]),
+            "shipped_analyzer_rule_on_test": (ev.apply_rule(kids["test"], finding, *current[finding])
+                                              if finding in current else None),
         }
         t = results["findings"][finding]["test"]
         print(f"{finding}: {chosen['strategy']} >= {chosen['threshold']} -> test sensitivity "
               f"{t['sensitivity']['value']} {t['sensitivity']['ci95_child_bootstrap']}, specificity "
               f"{t['specificity']['value']} {t['specificity']['ci95_child_bootstrap']} "
               f"(~{t['children_with_finding_per_draw']}/{t['children']} children with finding)")
-    print("analyzer.py would use: "
+    print("Rule for the child_rules of <model>.calibration.json (read by analyzer.py): "
           + ", ".join(f"{f.upper()}_COMBINE, {f.upper()}_THRESHOLD = \"{v['rule_chosen_on_validation']['strategy']}\", "
                       f"{v['rule_chosen_on_validation']['threshold']}" for f, v in results["findings"].items()))
     with open(args.out, "w", encoding="utf-8") as fh:

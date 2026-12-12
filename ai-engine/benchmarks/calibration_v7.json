@@ -1,0 +1,4420 @@
+{
+ "model": "sauti_mobilenet_v7.pth",
+ "split_manifest": "sprsound_v7_seed42.json",
+ "calibration": {
+  "method_chosen": "vector",
+  "params": {
+   "method": "vector",
+   "w": [
+    0.93876,
+    1.19551,
+    0.80359
+   ],
+   "b": [
+    -1.77323,
+    0.0,
+    -1.4097
+   ]
+  },
+  "all_fits": {
+   "vector": {
+    "method": "vector",
+    "w": [
+     0.93876,
+     1.19551,
+     0.80359
+    ],
+    "b": [
+     -1.77323,
+     0.0,
+     -1.4097
+    ]
+   },
+   "temperature": {
+    "method": "temperature",
+    "w": [
+     1.09847,
+     1.09847,
+     1.09847
+    ],
+    "b": [
+     0.0,
+     0.0,
+     0.0
+    ]
+   }
+  },
+  "validation_cv_log_loss_5fold_by_child": {
+   "vector": 0.575,
+   "temperature": 0.657,
+   "none": 0.657
+  }
+ },
+ "recording_thresholds": {
+  "crackle": 0.27,
+  "wheeze": 0.22
+ },
+ "normal_low_min": 0.9,
+ "low_risk_share_validation": {
+  "normal": {
+   "old": 0.3055028462998102,
+   "new": 0.32447817836812143
+  },
+  "crackle": {
+   "old": 0.05970149253731343,
+   "new": 0.05970149253731343
+  },
+  "wheeze": {
+   "old": 0.0,
+   "new": 0.0
+  }
+ },
+ "recording_threshold_target": {
+  "crackle_min_validation_recall (= old top-class rule)": 0.701,
+  "wheeze_min_validation_recall (= old top-class rule)": 0.694
+ },
+ "child_rules": {
+  "crackle": {
+   "strategy": "top2_mean",
+   "threshold": 0.46,
+   "scores": "raw"
+  },
+  "wheeze": {
+   "strategy": "top2_mean",
+   "threshold": 0.32,
+   "scores": "raw"
+  }
+ },
+ "alternative_child_rules_on_calibrated_scores_not_used": {
+  "crackle": {
+   "strategy": "top2_mean",
+   "threshold": 0.34,
+   "candidates_on_validation": [
+    {
+     "strategy": "max",
+     "threshold": 0.37,
+     "val_sensitivity": 0.811,
+     "val_specificity": 0.733,
+     "val_auc": 0.872
+    },
+    {
+     "strategy": "top2_mean",
+     "threshold": 0.34,
+     "val_sensitivity": 0.804,
+     "val_specificity": 0.827,
+     "val_auc": 0.889
+    },
+    {
+     "strategy": "mean",
+     "threshold": 0.24,
+     "val_sensitivity": 0.81,
+     "val_specificity": 0.792,
+     "val_auc": 0.878
+    }
+   ]
+  },
+  "wheeze": {
+   "strategy": "max",
+   "threshold": 0.2,
+   "candidates_on_validation": [
+    {
+     "strategy": "max",
+     "threshold": 0.2,
+     "val_sensitivity": 0.811,
+     "val_specificity": 0.879,
+     "val_auc": 0.923
+    },
+    {
+     "strategy": "top2_mean",
+     "threshold": 0.14,
+     "val_sensitivity": 0.806,
+     "val_specificity": 0.878,
+     "val_auc": 0.926
+    },
+    {
+     "strategy": "mean",
+     "threshold": 0.08,
+     "val_sensitivity": 0.83,
+     "val_specificity": 0.859,
+     "val_auc": 0.927
+    }
+   ]
+  }
+ },
+ "notes": [
+  "Everything here was chosen on VALIDATION recordings/children and is reported on TEST.",
+  "Recording level: before = raw probabilities, top class; after = calibrated probabilities, per-finding thresholds.",
+  "Child level: shipped = the raw-score child rules analyzer.py keeps; alternative = rule re-chosen on calibrated validation children (not used, see README).",
+  "Calibration is (almost) order-preserving per finding, so it barely changes AUC; the gain is honest scores and thresholds that trade false alarms for recall on purpose."
+ ],
+ "anonymised_grouped": {
+  "test_log_loss": {
+   "raw": 0.665,
+   "vector": 0.517,
+   "temperature": 0.661
+  },
+  "calibration_test": {
+   "before_raw": {
+    "crackle": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 134,
+       "mean_predicted": 0.067,
+       "observed": 0.03,
+       "observed_ci95": [
+        0.012,
+        0.074
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 246,
+       "mean_predicted": 0.151,
+       "observed": 0.069,
+       "observed_ci95": [
+        0.044,
+        0.108
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 238,
+       "mean_predicted": 0.249,
+       "observed": 0.076,
+       "observed_ci95": [
+        0.048,
+        0.116
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 151,
+       "mean_predicted": 0.349,
+       "observed": 0.152,
+       "observed_ci95": [
+        0.104,
+        0.218
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 157,
+       "mean_predicted": 0.448,
+       "observed": 0.21,
+       "observed_ci95": [
+        0.154,
+        0.28
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 97,
+       "mean_predicted": 0.542,
+       "observed": 0.247,
+       "observed_ci95": [
+        0.172,
+        0.342
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 118,
+       "mean_predicted": 0.693,
+       "observed": 0.415,
+       "observed_ci95": [
+        0.33,
+        0.505
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 78,
+       "mean_predicted": 0.884,
+       "observed": 0.654,
+       "observed_ci95": [
+        0.543,
+        0.75
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.175
+    },
+    "wheeze": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 822,
+       "mean_predicted": 0.035,
+       "observed": 0.009,
+       "observed_ci95": [
+        0.004,
+        0.017
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 170,
+       "mean_predicted": 0.141,
+       "observed": 0.041,
+       "observed_ci95": [
+        0.02,
+        0.083
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 83,
+       "mean_predicted": 0.243,
+       "observed": 0.06,
+       "observed_ci95": [
+        0.026,
+        0.133
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 40,
+       "mean_predicted": 0.343,
+       "observed": 0.125,
+       "observed_ci95": [
+        0.055,
+        0.261
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 38,
+       "mean_predicted": 0.452,
+       "observed": 0.395,
+       "observed_ci95": [
+        0.256,
+        0.553
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 27,
+       "mean_predicted": 0.545,
+       "observed": 0.444,
+       "observed_ci95": [
+        0.276,
+        0.627
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 21,
+       "mean_predicted": 0.672,
+       "observed": 0.714,
+       "observed_ci95": [
+        0.5,
+        0.862
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 18,
+       "mean_predicted": 0.856,
+       "observed": 0.611,
+       "observed_ci95": [
+        0.386,
+        0.797
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.059
+    }
+   },
+   "after_calibrated": {
+    "crackle": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 401,
+       "mean_predicted": 0.061,
+       "observed": 0.05,
+       "observed_ci95": [
+        0.033,
+        0.076
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 326,
+       "mean_predicted": 0.144,
+       "observed": 0.095,
+       "observed_ci95": [
+        0.068,
+        0.132
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 203,
+       "mean_predicted": 0.246,
+       "observed": 0.192,
+       "observed_ci95": [
+        0.144,
+        0.252
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 84,
+       "mean_predicted": 0.344,
+       "observed": 0.274,
+       "observed_ci95": [
+        0.19,
+        0.377
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 51,
+       "mean_predicted": 0.445,
+       "observed": 0.373,
+       "observed_ci95": [
+        0.253,
+        0.51
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 53,
+       "mean_predicted": 0.546,
+       "observed": 0.453,
+       "observed_ci95": [
+        0.327,
+        0.585
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 65,
+       "mean_predicted": 0.695,
+       "observed": 0.538,
+       "observed_ci95": [
+        0.419,
+        0.654
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 36,
+       "mean_predicted": 0.89,
+       "observed": 0.778,
+       "observed_ci95": [
+        0.619,
+        0.883
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.049
+    },
+    "wheeze": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 1053,
+       "mean_predicted": 0.022,
+       "observed": 0.016,
+       "observed_ci95": [
+        0.01,
+        0.026
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 67,
+       "mean_predicted": 0.144,
+       "observed": 0.134,
+       "observed_ci95": [
+        0.072,
+        0.236
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 34,
+       "mean_predicted": 0.247,
+       "observed": 0.382,
+       "observed_ci95": [
+        0.239,
+        0.55
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 30,
+       "mean_predicted": 0.344,
+       "observed": 0.533,
+       "observed_ci95": [
+        0.361,
+        0.698
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 13,
+       "mean_predicted": 0.449,
+       "observed": 0.538,
+       "observed_ci95": [
+        0.291,
+        0.768
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 8,
+       "mean_predicted": 0.561,
+       "observed": 0.75,
+       "observed_ci95": [
+        0.409,
+        0.929
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 12,
+       "mean_predicted": 0.704,
+       "observed": 0.583,
+       "observed_ci95": [
+        0.32,
+        0.807
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 2,
+       "mean_predicted": 0.859,
+       "observed": 1.0,
+       "observed_ci95": [
+        0.342,
+        1.0
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.018
+    }
+   }
+  },
+  "recording_decisions_test": {
+   "crackle": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.626,
+      "k": 137,
+      "n": 219,
+      "ci95": [
+       0.56,
+       0.687
+      ],
+      "ci95_child_bootstrap": [
+       0.538,
+       0.702
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.221,
+      "k": 204,
+      "n": 923,
+      "ci95": [
+       0.195,
+       0.249
+      ],
+      "ci95_child_bootstrap": [
+       0.183,
+       0.262
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.215,
+      "k": 215,
+      "n": 1000,
+      "ci95": [
+       0.191,
+       0.242
+      ],
+      "ci95_child_bootstrap": [
+       0.178,
+       0.256
+      ]
+     },
+     "precision": {
+      "value": 0.389,
+      "k": 137,
+      "n": 352,
+      "ci95": [
+       0.34,
+       0.441
+      ],
+      "ci95_child_bootstrap": [
+       0.276,
+       0.503
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.639,
+      "k": 140,
+      "n": 219,
+      "ci95": [
+       0.574,
+       0.7
+      ],
+      "ci95_child_bootstrap": [
+       0.55,
+       0.724
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.18,
+      "k": 166,
+      "n": 923,
+      "ci95": [
+       0.156,
+       0.206
+      ],
+      "ci95_child_bootstrap": [
+       0.144,
+       0.22
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.193,
+      "k": 193,
+      "n": 1000,
+      "ci95": [
+       0.17,
+       0.219
+      ],
+      "ci95_child_bootstrap": [
+       0.158,
+       0.232
+      ]
+     },
+     "precision": {
+      "value": 0.42,
+      "k": 140,
+      "n": 333,
+      "ci95": [
+       0.369,
+       0.474
+      ],
+      "ci95_child_bootstrap": [
+       0.306,
+       0.534
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.649,
+      "k": 50,
+      "n": 77,
+      "ci95": [
+       0.538,
+       0.747
+      ],
+      "ci95_child_bootstrap": [
+       0.534,
+       0.753
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.028,
+      "k": 26,
+      "n": 923,
+      "ci95": [
+       0.019,
+       0.041
+      ],
+      "ci95_child_bootstrap": [
+       0.015,
+       0.043
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.039,
+      "k": 45,
+      "n": 1142,
+      "ci95": [
+       0.03,
+       0.052
+      ],
+      "ci95_child_bootstrap": [
+       0.025,
+       0.055
+      ]
+     },
+     "precision": {
+      "value": 0.526,
+      "k": 50,
+      "n": 95,
+      "ci95": [
+       0.427,
+       0.624
+      ],
+      "ci95_child_bootstrap": [
+       0.379,
+       0.654
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.61,
+      "k": 47,
+      "n": 77,
+      "ci95": [
+       0.499,
+       0.712
+      ],
+      "ci95_child_bootstrap": [
+       0.479,
+       0.726
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.024,
+      "k": 22,
+      "n": 923,
+      "ci95": [
+       0.016,
+       0.036
+      ],
+      "ci95_child_bootstrap": [
+       0.012,
+       0.039
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.038,
+      "k": 43,
+      "n": 1142,
+      "ci95": [
+       0.028,
+       0.05
+      ],
+      "ci95_child_bootstrap": [
+       0.023,
+       0.055
+      ]
+     },
+     "precision": {
+      "value": 0.522,
+      "k": 47,
+      "n": 90,
+      "ci95": [
+       0.42,
+       0.622
+      ],
+      "ci95_child_bootstrap": [
+       0.375,
+       0.657
+      ]
+     }
+    }
+   }
+  },
+  "recording_decisions_test_by_age": {
+   "<1 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.692,
+       "k": 9,
+       "n": 13,
+       "ci95": [
+        0.424,
+        0.873
+       ],
+       "ci95_child_bootstrap": [
+        0.333,
+        0.917
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.406,
+       "k": 13,
+       "n": 32,
+       "ci95": [
+        0.255,
+        0.577
+       ],
+       "ci95_child_bootstrap": [
+        0.071,
+        0.615
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.308,
+       "k": 16,
+       "n": 52,
+       "ci95": [
+        0.199,
+        0.443
+       ],
+       "ci95_child_bootstrap": [
+        0.091,
+        0.467
+       ]
+      },
+      "precision": {
+       "value": 0.36,
+       "k": 9,
+       "n": 25,
+       "ci95": [
+        0.202,
+        0.555
+       ],
+       "ci95_child_bootstrap": [
+        0.238,
+        0.5
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.769,
+       "k": 10,
+       "n": 13,
+       "ci95": [
+        0.497,
+        0.918
+       ],
+       "ci95_child_bootstrap": [
+        0.375,
+        1.0
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.438,
+       "k": 14,
+       "n": 32,
+       "ci95": [
+        0.282,
+        0.607
+       ],
+       "ci95_child_bootstrap": [
+        0.118,
+        0.727
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.404,
+       "k": 21,
+       "n": 52,
+       "ci95": [
+        0.282,
+        0.539
+       ],
+       "ci95_child_bootstrap": [
+        0.176,
+        0.618
+       ]
+      },
+      "precision": {
+       "value": 0.323,
+       "k": 10,
+       "n": 31,
+       "ci95": [
+        0.186,
+        0.499
+       ],
+       "ci95_child_bootstrap": [
+        0.222,
+        0.378
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.8,
+       "k": 16,
+       "n": 20,
+       "ci95": [
+        0.584,
+        0.919
+       ],
+       "ci95_child_bootstrap": [
+        0.625,
+        0.938
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.156,
+       "k": 5,
+       "n": 32,
+       "ci95": [
+        0.069,
+        0.318
+       ],
+       "ci95_child_bootstrap": [
+        0.053,
+        0.325
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.156,
+       "k": 7,
+       "n": 45,
+       "ci95": [
+        0.077,
+        0.288
+       ],
+       "ci95_child_bootstrap": [
+        0.067,
+        0.292
+       ]
+      },
+      "precision": {
+       "value": 0.696,
+       "k": 16,
+       "n": 23,
+       "ci95": [
+        0.491,
+        0.844
+       ],
+       "ci95_child_bootstrap": [
+        0.438,
+        0.903
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.55,
+       "k": 11,
+       "n": 20,
+       "ci95": [
+        0.342,
+        0.742
+       ],
+       "ci95_child_bootstrap": [
+        0.333,
+        0.737
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.188,
+       "k": 6,
+       "n": 32,
+       "ci95": [
+        0.089,
+        0.353
+       ],
+       "ci95_child_bootstrap": [
+        0.059,
+        0.353
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.222,
+       "k": 10,
+       "n": 45,
+       "ci95": [
+        0.125,
+        0.363
+       ],
+       "ci95_child_bootstrap": [
+        0.105,
+        0.327
+       ]
+      },
+      "precision": {
+       "value": 0.524,
+       "k": 11,
+       "n": 21,
+       "ci95": [
+        0.324,
+        0.717
+       ],
+       "ci95_child_bootstrap": [
+        0.294,
+        0.8
+       ]
+      }
+     }
+    }
+   },
+   "1-<5 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.633,
+       "k": 50,
+       "n": 79,
+       "ci95": [
+        0.523,
+        0.731
+       ],
+       "ci95_child_bootstrap": [
+        0.482,
+        0.776
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.208,
+       "k": 96,
+       "n": 461,
+       "ci95": [
+        0.174,
+        0.248
+       ],
+       "ci95_child_bootstrap": [
+        0.161,
+        0.26
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.201,
+       "k": 102,
+       "n": 507,
+       "ci95": [
+        0.169,
+        0.238
+       ],
+       "ci95_child_bootstrap": [
+        0.155,
+        0.252
+       ]
+      },
+      "precision": {
+       "value": 0.329,
+       "k": 50,
+       "n": 152,
+       "ci95": [
+        0.259,
+        0.407
+       ],
+       "ci95_child_bootstrap": [
+        0.184,
+        0.473
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.658,
+       "k": 52,
+       "n": 79,
+       "ci95": [
+        0.548,
+        0.753
+       ],
+       "ci95_child_bootstrap": [
+        0.508,
+        0.817
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.163,
+       "k": 75,
+       "n": 461,
+       "ci95": [
+        0.132,
+        0.199
+       ],
+       "ci95_child_bootstrap": [
+        0.122,
+        0.209
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.181,
+       "k": 92,
+       "n": 507,
+       "ci95": [
+        0.15,
+        0.217
+       ],
+       "ci95_child_bootstrap": [
+        0.14,
+        0.23
+       ]
+      },
+      "precision": {
+       "value": 0.361,
+       "k": 52,
+       "n": 144,
+       "ci95": [
+        0.287,
+        0.442
+       ],
+       "ci95_child_bootstrap": [
+        0.211,
+        0.506
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.63,
+       "k": 29,
+       "n": 46,
+       "ci95": [
+        0.486,
+        0.755
+       ],
+       "ci95_child_bootstrap": [
+        0.464,
+        0.768
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.033,
+       "k": 15,
+       "n": 461,
+       "ci95": [
+        0.02,
+        0.053
+       ],
+       "ci95_child_bootstrap": [
+        0.013,
+        0.059
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.041,
+       "k": 22,
+       "n": 540,
+       "ci95": [
+        0.027,
+        0.061
+       ],
+       "ci95_child_bootstrap": [
+        0.019,
+        0.068
+       ]
+      },
+      "precision": {
+       "value": 0.569,
+       "k": 29,
+       "n": 51,
+       "ci95": [
+        0.433,
+        0.695
+       ],
+       "ci95_child_bootstrap": [
+        0.385,
+        0.75
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.717,
+       "k": 33,
+       "n": 46,
+       "ci95": [
+        0.575,
+        0.827
+       ],
+       "ci95_child_bootstrap": [
+        0.561,
+        0.842
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.026,
+       "k": 12,
+       "n": 461,
+       "ci95": [
+        0.015,
+        0.045
+       ],
+       "ci95_child_bootstrap": [
+        0.007,
+        0.052
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.039,
+       "k": 21,
+       "n": 540,
+       "ci95": [
+        0.026,
+        0.059
+       ],
+       "ci95_child_bootstrap": [
+        0.018,
+        0.066
+       ]
+      },
+      "precision": {
+       "value": 0.611,
+       "k": 33,
+       "n": 54,
+       "ci95": [
+        0.478,
+        0.73
+       ],
+       "ci95_child_bootstrap": [
+        0.42,
+        0.779
+       ]
+      }
+     }
+    }
+   },
+   "5-<18 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.614,
+       "k": 78,
+       "n": 127,
+       "ci95": [
+        0.527,
+        0.694
+       ],
+       "ci95_child_bootstrap": [
+        0.492,
+        0.71
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.221,
+       "k": 95,
+       "n": 430,
+       "ci95": [
+        0.184,
+        0.263
+       ],
+       "ci95_child_bootstrap": [
+        0.166,
+        0.284
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.22,
+       "k": 97,
+       "n": 441,
+       "ci95": [
+        0.184,
+        0.261
+       ],
+       "ci95_child_bootstrap": [
+        0.165,
+        0.284
+       ]
+      },
+      "precision": {
+       "value": 0.446,
+       "k": 78,
+       "n": 175,
+       "ci95": [
+        0.374,
+        0.52
+       ],
+       "ci95_child_bootstrap": [
+        0.261,
+        0.613
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.614,
+       "k": 78,
+       "n": 127,
+       "ci95": [
+        0.527,
+        0.694
+       ],
+       "ci95_child_bootstrap": [
+        0.485,
+        0.712
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.179,
+       "k": 77,
+       "n": 430,
+       "ci95": [
+        0.146,
+        0.218
+       ],
+       "ci95_child_bootstrap": [
+        0.126,
+        0.243
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.181,
+       "k": 80,
+       "n": 441,
+       "ci95": [
+        0.148,
+        0.22
+       ],
+       "ci95_child_bootstrap": [
+        0.129,
+        0.243
+       ]
+      },
+      "precision": {
+       "value": 0.494,
+       "k": 78,
+       "n": 158,
+       "ci95": [
+        0.417,
+        0.571
+       ],
+       "ci95_child_bootstrap": [
+        0.293,
+        0.66
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.455,
+       "k": 5,
+       "n": 11,
+       "ci95": [
+        0.213,
+        0.72
+       ],
+       "ci95_child_bootstrap": [
+        0.167,
+        0.75
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.014,
+       "k": 6,
+       "n": 430,
+       "ci95": [
+        0.006,
+        0.03
+       ],
+       "ci95_child_bootstrap": [
+        0.002,
+        0.028
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.029,
+       "k": 16,
+       "n": 557,
+       "ci95": [
+        0.018,
+        0.046
+       ],
+       "ci95_child_bootstrap": [
+        0.011,
+        0.049
+       ]
+      },
+      "precision": {
+       "value": 0.238,
+       "k": 5,
+       "n": 21,
+       "ci95": [
+        0.106,
+        0.451
+       ],
+       "ci95_child_bootstrap": [
+        0.053,
+        0.462
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.273,
+       "k": 3,
+       "n": 11,
+       "ci95": [
+        0.097,
+        0.566
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.667
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.009,
+       "k": 4,
+       "n": 430,
+       "ci95": [
+        0.004,
+        0.024
+       ],
+       "ci95_child_bootstrap": [
+        0.002,
+        0.018
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.022,
+       "k": 12,
+       "n": 557,
+       "ci95": [
+        0.012,
+        0.037
+       ],
+       "ci95_child_bootstrap": [
+        0.007,
+        0.04
+       ]
+      },
+      "precision": {
+       "value": 0.2,
+       "k": 3,
+       "n": 15,
+       "ci95": [
+        0.07,
+        0.452
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.5
+       ]
+      }
+     }
+    }
+   }
+  },
+  "recording_decisions_validation": {
+   "crackle": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.701,
+      "k": 141,
+      "n": 201,
+      "ci95": [
+       0.635,
+       0.76
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.216,
+      "k": 114,
+      "n": 527,
+      "ci95": [
+       0.183,
+       0.253
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.21,
+      "k": 126,
+      "n": 599,
+      "ci95": [
+       0.18,
+       0.245
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.528,
+      "k": 141,
+      "n": 267,
+      "ci95": [
+       0.468,
+       0.587
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.711,
+      "k": 143,
+      "n": 201,
+      "ci95": [
+       0.645,
+       0.77
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.199,
+      "k": 105,
+      "n": 527,
+      "ci95": [
+       0.167,
+       0.235
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.22,
+      "k": 132,
+      "n": 599,
+      "ci95": [
+       0.189,
+       0.255
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.52,
+      "k": 143,
+      "n": 275,
+      "ci95": [
+       0.461,
+       0.578
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.059,
+      "k": 31,
+      "n": 527,
+      "ci95": [
+       0.042,
+       0.082
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.067,
+      "k": 49,
+      "n": 728,
+      "ci95": [
+       0.051,
+       0.088
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.505,
+      "k": 50,
+      "n": 99,
+      "ci95": [
+       0.408,
+       0.601
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.034,
+      "k": 18,
+      "n": 527,
+      "ci95": [
+       0.022,
+       0.053
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.058,
+      "k": 42,
+      "n": 728,
+      "ci95": [
+       0.043,
+       0.077
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.543,
+      "k": 50,
+      "n": 92,
+      "ci95": [
+       0.442,
+       0.641
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   }
+  },
+  "analyze_outcomes_test": {
+   "admin_threshold": 0.75,
+   "before": {
+    "normal": {
+     "Inconclusive": 424,
+     "Normal": 269,
+     "Suspected Pneumonia": 165,
+     "Pneumonia": 39,
+     "Suspected Asthma": 23,
+     "Asthma": 3
+    },
+    "crackle": {
+     "Suspected Pneumonia": 72,
+     "Pneumonia": 65,
+     "Inconclusive": 52,
+     "Suspected Asthma": 14,
+     "Normal": 11,
+     "Asthma": 5
+    },
+    "wheeze": {
+     "Suspected Asthma": 38,
+     "Inconclusive": 14,
+     "Asthma": 12,
+     "Suspected Pneumonia": 11,
+     "Normal": 2
+    }
+   },
+   "after": {
+    "normal": {
+     "Inconclusive": 466,
+     "Normal": 280,
+     "Suspected Pneumonia": 152,
+     "Pneumonia": 14,
+     "Suspected Asthma": 10,
+     "Asthma": 1
+    },
+    "crackle": {
+     "Suspected Pneumonia": 103,
+     "Inconclusive": 60,
+     "Pneumonia": 37,
+     "Normal": 12,
+     "Suspected Asthma": 7
+    },
+    "wheeze": {
+     "Suspected Pneumonia": 27,
+     "Suspected Asthma": 23,
+     "Inconclusive": 20,
+     "Normal": 4,
+     "Asthma": 3
+    }
+   }
+  },
+  "low_risk_share_test": {
+   "normal": {
+    "old": 0.2914409534127844,
+    "new": 0.30335861321776814
+   },
+   "crackle": {
+    "old": 0.0502283105022831,
+    "new": 0.0547945205479452
+   },
+   "wheeze": {
+    "old": 0.025974025974025976,
+    "new": 0.05194805194805195
+   }
+  },
+  "auc_test": {
+   "before_raw": {
+    "crackle": 0.784,
+    "wheeze": 0.914
+   },
+   "after_calibrated": {
+    "crackle": 0.796,
+    "wheeze": 0.91
+   }
+  },
+  "child_level_test": {
+   "crackle": {
+    "shipped_raw_rule": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 46.29,
+     "sensitivity": {
+      "value": 0.68,
+      "ci95_child_bootstrap": [
+       0.551,
+       0.794
+      ],
+      "single_draw_p5_p95": [
+       0.633,
+       0.723
+      ]
+     },
+     "specificity": {
+      "value": 0.783,
+      "ci95_child_bootstrap": [
+       0.73,
+       0.835
+      ],
+      "single_draw_p5_p95": [
+       0.754,
+       0.812
+      ]
+     },
+     "ppv": {
+      "value": 0.466,
+      "ci95_child_bootstrap": [
+       0.359,
+       0.57
+      ],
+      "single_draw_p5_p95": [
+       0.417,
+       0.508
+      ]
+     },
+     "npv": {
+      "value": 0.897,
+      "ci95_child_bootstrap": [
+       0.849,
+       0.94
+      ],
+      "single_draw_p5_p95": [
+       0.884,
+       0.911
+      ]
+     },
+     "auc": {
+      "value": 0.794,
+      "ci95_child_bootstrap": [
+       0.705,
+       0.858
+      ]
+     }
+    },
+    "shipped_raw_rule_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 15,
+      "draws": 200,
+      "children_with_finding_per_draw": 6.075,
+      "sensitivity": {
+       "value": 0.63,
+       "ci95_child_bootstrap": [
+        0.268,
+        0.967
+       ],
+       "single_draw_p5_p95": [
+        0.429,
+        0.714
+       ]
+      },
+      "specificity": {
+       "value": 0.842,
+       "ci95_child_bootstrap": [
+        0.595,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.778,
+        0.9
+       ]
+      },
+      "ppv": {
+       "value": 0.731,
+       "ci95_child_bootstrap": [
+        0.383,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.833
+       ]
+      },
+      "npv": {
+       "value": 0.77,
+       "ci95_child_bootstrap": [
+        0.498,
+        0.986
+       ],
+       "single_draw_p5_p95": [
+        0.7,
+        0.818
+       ]
+      },
+      "auc": {
+       "value": 0.764,
+       "ci95_child_bootstrap": [
+        0.511,
+        0.977
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 95,
+      "draws": 200,
+      "children_with_finding_per_draw": 17.175,
+      "sensitivity": {
+       "value": 0.709,
+       "ci95_child_bootstrap": [
+        0.509,
+        0.884
+       ],
+       "single_draw_p5_p95": [
+        0.631,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.809,
+       "ci95_child_bootstrap": [
+        0.73,
+        0.879
+       ],
+       "single_draw_p5_p95": [
+        0.769,
+        0.848
+       ]
+      },
+      "ppv": {
+       "value": 0.45,
+       "ci95_child_bootstrap": [
+        0.281,
+        0.615
+       ],
+       "single_draw_p5_p95": [
+        0.387,
+        0.522
+       ]
+      },
+      "npv": {
+       "value": 0.926,
+       "ci95_child_bootstrap": [
+        0.867,
+        0.974
+       ],
+       "single_draw_p5_p95": [
+        0.907,
+        0.955
+       ]
+      },
+      "auc": {
+       "value": 0.836,
+       "ci95_child_bootstrap": [
+        0.711,
+        0.917
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 102,
+      "draws": 200,
+      "children_with_finding_per_draw": 23.04,
+      "sensitivity": {
+       "value": 0.671,
+       "ci95_child_bootstrap": [
+        0.482,
+        0.833
+       ],
+       "single_draw_p5_p95": [
+        0.609,
+        0.739
+       ]
+      },
+      "specificity": {
+       "value": 0.75,
+       "ci95_child_bootstrap": [
+        0.667,
+        0.831
+       ],
+       "single_draw_p5_p95": [
+        0.705,
+        0.797
+       ]
+      },
+      "ppv": {
+       "value": 0.439,
+       "ci95_child_bootstrap": [
+        0.289,
+        0.585
+       ],
+       "single_draw_p5_p95": [
+        0.378,
+        0.5
+       ]
+      },
+      "npv": {
+       "value": 0.887,
+       "ci95_child_bootstrap": [
+        0.809,
+        0.951
+       ],
+       "single_draw_p5_p95": [
+        0.866,
+        0.908
+       ]
+      },
+      "auc": {
+       "value": 0.773,
+       "ci95_child_bootstrap": [
+        0.639,
+        0.871
+       ]
+      }
+     }
+    },
+    "alternative_calibrated_rule_not_used": {
+     "strategy": "top2_mean",
+     "threshold": 0.34,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 46.29,
+     "sensitivity": {
+      "value": 0.54,
+      "ci95_child_bootstrap": [
+       0.403,
+       0.668
+      ],
+      "single_draw_p5_p95": [
+       0.489,
+       0.596
+      ]
+     },
+     "specificity": {
+      "value": 0.848,
+      "ci95_child_bootstrap": [
+       0.801,
+       0.893
+      ],
+      "single_draw_p5_p95": [
+       0.825,
+       0.871
+      ]
+     },
+     "ppv": {
+      "value": 0.498,
+      "ci95_child_bootstrap": [
+       0.379,
+       0.619
+      ],
+      "single_draw_p5_p95": [
+       0.444,
+       0.553
+      ]
+     },
+     "npv": {
+      "value": 0.868,
+      "ci95_child_bootstrap": [
+       0.816,
+       0.915
+      ],
+      "single_draw_p5_p95": [
+       0.853,
+       0.885
+      ]
+     },
+     "auc": {
+      "value": 0.813,
+      "ci95_child_bootstrap": [
+       0.729,
+       0.877
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "shipped_raw_rule": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 28.15,
+     "sensitivity": {
+      "value": 0.713,
+      "ci95_child_bootstrap": [
+       0.557,
+       0.853
+      ],
+      "single_draw_p5_p95": [
+       0.655,
+       0.778
+      ]
+     },
+     "specificity": {
+      "value": 0.918,
+      "ci95_child_bootstrap": [
+       0.883,
+       0.951
+      ],
+      "single_draw_p5_p95": [
+       0.902,
+       0.93
+      ]
+     },
+     "ppv": {
+      "value": 0.571,
+      "ci95_child_bootstrap": [
+       0.407,
+       0.718
+      ],
+      "single_draw_p5_p95": [
+       0.514,
+       0.625
+      ]
+     },
+     "npv": {
+      "value": 0.954,
+      "ci95_child_bootstrap": [
+       0.926,
+       0.979
+      ],
+      "single_draw_p5_p95": [
+       0.943,
+       0.966
+      ]
+     },
+     "auc": {
+      "value": 0.914,
+      "ci95_child_bootstrap": [
+       0.858,
+       0.963
+      ]
+     }
+    },
+    "shipped_raw_rule_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 15,
+      "draws": 200,
+      "children_with_finding_per_draw": 7.005,
+      "sensitivity": {
+       "value": 0.837,
+       "ci95_child_bootstrap": [
+        0.545,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.714,
+        0.875
+       ]
+      },
+      "specificity": {
+       "value": 0.574,
+       "ci95_child_bootstrap": [
+        0.224,
+        0.903
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.667
+       ]
+      },
+      "ppv": {
+       "value": 0.633,
+       "ci95_child_bootstrap": [
+        0.333,
+        0.918
+       ],
+       "single_draw_p5_p95": [
+        0.556,
+        0.7
+       ]
+      },
+      "npv": {
+       "value": 0.801,
+       "ci95_child_bootstrap": [
+        0.422,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.667,
+        0.857
+       ]
+      },
+      "auc": {
+       "value": 0.726,
+       "ci95_child_bootstrap": [
+        0.435,
+        1.0
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 95,
+      "draws": 200,
+      "children_with_finding_per_draw": 15.385,
+      "sensitivity": {
+       "value": 0.781,
+       "ci95_child_bootstrap": [
+        0.595,
+        0.933
+       ],
+       "single_draw_p5_p95": [
+        0.688,
+        0.923
+       ]
+      },
+      "specificity": {
+       "value": 0.918,
+       "ci95_child_bootstrap": [
+        0.863,
+        0.967
+       ],
+       "single_draw_p5_p95": [
+        0.897,
+        0.939
+       ]
+      },
+      "ppv": {
+       "value": 0.649,
+       "ci95_child_bootstrap": [
+        0.429,
+        0.839
+       ],
+       "single_draw_p5_p95": [
+        0.579,
+        0.722
+       ]
+      },
+      "npv": {
+       "value": 0.956,
+       "ci95_child_bootstrap": [
+        0.917,
+        0.988
+       ],
+       "single_draw_p5_p95": [
+        0.934,
+        0.987
+       ]
+      },
+      "auc": {
+       "value": 0.924,
+       "ci95_child_bootstrap": [
+        0.87,
+        0.98
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 102,
+      "draws": 200,
+      "children_with_finding_per_draw": 5.76,
+      "sensitivity": {
+       "value": 0.381,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.786
+       ],
+       "single_draw_p5_p95": [
+        0.2,
+        0.5
+       ]
+      },
+      "specificity": {
+       "value": 0.947,
+       "ci95_child_bootstrap": [
+        0.899,
+        0.983
+       ],
+       "single_draw_p5_p95": [
+        0.928,
+        0.959
+       ]
+      },
+      "ppv": {
+       "value": 0.299,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.62
+       ],
+       "single_draw_p5_p95": [
+        0.143,
+        0.429
+       ]
+      },
+      "npv": {
+       "value": 0.962,
+       "ci95_child_bootstrap": [
+        0.921,
+        0.994
+       ],
+       "single_draw_p5_p95": [
+        0.948,
+        0.969
+       ]
+      },
+      "auc": {
+       "value": 0.918,
+       "ci95_child_bootstrap": [
+        0.803,
+        0.974
+       ]
+      }
+     }
+    },
+    "alternative_calibrated_rule_not_used": {
+     "strategy": "max",
+     "threshold": 0.2,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 28.15,
+     "sensitivity": {
+      "value": 0.732,
+      "ci95_child_bootstrap": [
+       0.57,
+       0.882
+      ],
+      "single_draw_p5_p95": [
+       0.667,
+       0.793
+      ]
+     },
+     "specificity": {
+      "value": 0.909,
+      "ci95_child_bootstrap": [
+       0.87,
+       0.944
+      ],
+      "single_draw_p5_p95": [
+       0.896,
+       0.925
+      ]
+     },
+     "ppv": {
+      "value": 0.551,
+      "ci95_child_bootstrap": [
+       0.398,
+       0.694
+      ],
+      "single_draw_p5_p95": [
+       0.5,
+       0.6
+      ]
+     },
+     "npv": {
+      "value": 0.957,
+      "ci95_child_bootstrap": [
+       0.928,
+       0.982
+      ],
+      "single_draw_p5_p95": [
+       0.947,
+       0.971
+      ]
+     },
+     "auc": {
+      "value": 0.91,
+      "ci95_child_bootstrap": [
+       0.851,
+       0.962
+      ]
+     }
+    }
+   }
+  },
+  "children": {
+   "validation": 129,
+   "test": 212
+  }
+ },
+ "anonymised_excluded": {
+  "test_log_loss": {
+   "raw": 0.691,
+   "vector": 0.554,
+   "temperature": 0.689
+  },
+  "calibration_test": {
+   "before_raw": {
+    "crackle": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 80,
+       "mean_predicted": 0.065,
+       "observed": 0.037,
+       "observed_ci95": [
+        0.013,
+        0.105
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 148,
+       "mean_predicted": 0.152,
+       "observed": 0.074,
+       "observed_ci95": [
+        0.042,
+        0.128
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 152,
+       "mean_predicted": 0.249,
+       "observed": 0.092,
+       "observed_ci95": [
+        0.056,
+        0.149
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 97,
+       "mean_predicted": 0.349,
+       "observed": 0.165,
+       "observed_ci95": [
+        0.104,
+        0.251
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 115,
+       "mean_predicted": 0.449,
+       "observed": 0.278,
+       "observed_ci95": [
+        0.205,
+        0.366
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 78,
+       "mean_predicted": 0.545,
+       "observed": 0.282,
+       "observed_ci95": [
+        0.194,
+        0.39
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 97,
+       "mean_predicted": 0.694,
+       "observed": 0.443,
+       "observed_ci95": [
+        0.348,
+        0.542
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 65,
+       "mean_predicted": 0.887,
+       "observed": 0.738,
+       "observed_ci95": [
+        0.62,
+        0.83
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.156
+    },
+    "wheeze": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 563,
+       "mean_predicted": 0.035,
+       "observed": 0.011,
+       "observed_ci95": [
+        0.005,
+        0.023
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 118,
+       "mean_predicted": 0.142,
+       "observed": 0.042,
+       "observed_ci95": [
+        0.018,
+        0.095
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 61,
+       "mean_predicted": 0.241,
+       "observed": 0.049,
+       "observed_ci95": [
+        0.017,
+        0.135
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 29,
+       "mean_predicted": 0.339,
+       "observed": 0.103,
+       "observed_ci95": [
+        0.036,
+        0.264
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 20,
+       "mean_predicted": 0.445,
+       "observed": 0.35,
+       "observed_ci95": [
+        0.181,
+        0.567
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 20,
+       "mean_predicted": 0.545,
+       "observed": 0.35,
+       "observed_ci95": [
+        0.181,
+        0.567
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 12,
+       "mean_predicted": 0.688,
+       "observed": 0.667,
+       "observed_ci95": [
+        0.391,
+        0.862
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 9,
+       "mean_predicted": 0.85,
+       "observed": 0.444,
+       "observed_ci95": [
+        0.189,
+        0.733
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.064
+    }
+   },
+   "after_calibrated": {
+    "crackle": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 243,
+       "mean_predicted": 0.06,
+       "observed": 0.062,
+       "observed_ci95": [
+        0.038,
+        0.099
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 208,
+       "mean_predicted": 0.144,
+       "observed": 0.111,
+       "observed_ci95": [
+        0.075,
+        0.16
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 147,
+       "mean_predicted": 0.246,
+       "observed": 0.245,
+       "observed_ci95": [
+        0.182,
+        0.32
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 66,
+       "mean_predicted": 0.344,
+       "observed": 0.288,
+       "observed_ci95": [
+        0.193,
+        0.406
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 39,
+       "mean_predicted": 0.444,
+       "observed": 0.359,
+       "observed_ci95": [
+        0.227,
+        0.516
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 43,
+       "mean_predicted": 0.548,
+       "observed": 0.512,
+       "observed_ci95": [
+        0.368,
+        0.654
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 56,
+       "mean_predicted": 0.698,
+       "observed": 0.607,
+       "observed_ci95": [
+        0.476,
+        0.724
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 30,
+       "mean_predicted": 0.896,
+       "observed": 0.867,
+       "observed_ci95": [
+        0.703,
+        0.947
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.026
+    },
+    "wheeze": {
+     "bins": [
+      {
+       "bin": "0.0-0.1",
+       "recordings": 722,
+       "mean_predicted": 0.023,
+       "observed": 0.017,
+       "observed_ci95": [
+        0.01,
+        0.029
+       ]
+      },
+      {
+       "bin": "0.1-0.2",
+       "recordings": 49,
+       "mean_predicted": 0.143,
+       "observed": 0.122,
+       "observed_ci95": [
+        0.057,
+        0.242
+       ]
+      },
+      {
+       "bin": "0.2-0.3",
+       "recordings": 22,
+       "mean_predicted": 0.245,
+       "observed": 0.273,
+       "observed_ci95": [
+        0.132,
+        0.482
+       ]
+      },
+      {
+       "bin": "0.3-0.4",
+       "recordings": 19,
+       "mean_predicted": 0.354,
+       "observed": 0.474,
+       "observed_ci95": [
+        0.273,
+        0.683
+       ]
+      },
+      {
+       "bin": "0.4-0.5",
+       "recordings": 8,
+       "mean_predicted": 0.46,
+       "observed": 0.375,
+       "observed_ci95": [
+        0.137,
+        0.694
+       ]
+      },
+      {
+       "bin": "0.5-0.6",
+       "recordings": 6,
+       "mean_predicted": 0.567,
+       "observed": 0.667,
+       "observed_ci95": [
+        0.3,
+        0.903
+       ]
+      },
+      {
+       "bin": "0.6-0.8",
+       "recordings": 5,
+       "mean_predicted": 0.71,
+       "observed": 0.4,
+       "observed_ci95": [
+        0.118,
+        0.769
+       ]
+      },
+      {
+       "bin": "0.8-1.0",
+       "recordings": 1,
+       "mean_predicted": 0.871,
+       "observed": 1.0,
+       "observed_ci95": [
+        0.207,
+        1.0
+       ]
+      }
+     ],
+     "expected_calibration_error": 0.013
+    }
+   }
+  },
+  "recording_decisions_test": {
+   "crackle": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.661,
+      "k": 125,
+      "n": 189,
+      "ci95": [
+       0.591,
+       0.725
+      ],
+      "ci95_child_bootstrap": [
+       0.571,
+       0.745
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.253,
+      "k": 152,
+      "n": 600,
+      "ci95": [
+       0.22,
+       0.29
+      ],
+      "ci95_child_bootstrap": [
+       0.202,
+       0.309
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.249,
+      "k": 160,
+      "n": 643,
+      "ci95": [
+       0.217,
+       0.284
+      ],
+      "ci95_child_bootstrap": [
+       0.198,
+       0.302
+      ]
+     },
+     "precision": {
+      "value": 0.439,
+      "k": 125,
+      "n": 285,
+      "ci95": [
+       0.382,
+       0.497
+      ],
+      "ci95_child_bootstrap": [
+       0.31,
+       0.564
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.661,
+      "k": 125,
+      "n": 189,
+      "ci95": [
+       0.591,
+       0.725
+      ],
+      "ci95_child_bootstrap": [
+       0.563,
+       0.754
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.205,
+      "k": 123,
+      "n": 600,
+      "ci95": [
+       0.175,
+       0.239
+      ],
+      "ci95_child_bootstrap": [
+       0.155,
+       0.257
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.218,
+      "k": 140,
+      "n": 643,
+      "ci95": [
+       0.188,
+       0.251
+      ],
+      "ci95_child_bootstrap": [
+       0.166,
+       0.269
+      ]
+     },
+     "precision": {
+      "value": 0.472,
+      "k": 125,
+      "n": 265,
+      "ci95": [
+       0.412,
+       0.532
+      ],
+      "ci95_child_bootstrap": [
+       0.336,
+       0.597
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.558,
+      "k": 24,
+      "n": 43,
+      "ci95": [
+       0.411,
+       0.696
+      ],
+      "ci95_child_bootstrap": [
+       0.385,
+       0.692
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.03,
+      "k": 18,
+      "n": 600,
+      "ci95": [
+       0.019,
+       0.047
+      ],
+      "ci95_child_bootstrap": [
+       0.013,
+       0.05
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.041,
+      "k": 32,
+      "n": 789,
+      "ci95": [
+       0.029,
+       0.057
+      ],
+      "ci95_child_bootstrap": [
+       0.023,
+       0.061
+      ]
+     },
+     "precision": {
+      "value": 0.429,
+      "k": 24,
+      "n": 56,
+      "ci95": [
+       0.308,
+       0.559
+      ],
+      "ci95_child_bootstrap": [
+       0.268,
+       0.576
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.535,
+      "k": 23,
+      "n": 43,
+      "ci95": [
+       0.389,
+       0.675
+      ],
+      "ci95_child_bootstrap": [
+       0.36,
+       0.676
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.027,
+      "k": 16,
+      "n": 600,
+      "ci95": [
+       0.016,
+       0.043
+      ],
+      "ci95_child_bootstrap": [
+       0.01,
+       0.047
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.041,
+      "k": 32,
+      "n": 789,
+      "ci95": [
+       0.029,
+       0.057
+      ],
+      "ci95_child_bootstrap": [
+       0.022,
+       0.063
+      ]
+     },
+     "precision": {
+      "value": 0.418,
+      "k": 23,
+      "n": 55,
+      "ci95": [
+       0.297,
+       0.55
+      ],
+      "ci95_child_bootstrap": [
+       0.256,
+       0.574
+      ]
+     }
+    }
+   }
+  },
+  "recording_decisions_test_by_age": {
+   "<1 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.727,
+       "k": 8,
+       "n": 11,
+       "ci95": [
+        0.434,
+        0.903
+       ],
+       "ci95_child_bootstrap": [
+        0.375,
+        1.0
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.545,
+       "k": 12,
+       "n": 22,
+       "ci95": [
+        0.347,
+        0.731
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.8
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.441,
+       "k": 15,
+       "n": 34,
+       "ci95": [
+        0.289,
+        0.605
+       ],
+       "ci95_child_bootstrap": [
+        0.188,
+        0.618
+       ]
+      },
+      "precision": {
+       "value": 0.348,
+       "k": 8,
+       "n": 23,
+       "ci95": [
+        0.188,
+        0.551
+       ],
+       "ci95_child_bootstrap": [
+        0.25,
+        0.5
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.818,
+       "k": 9,
+       "n": 11,
+       "ci95": [
+        0.523,
+        0.949
+       ],
+       "ci95_child_bootstrap": [
+        0.4,
+        1.0
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.591,
+       "k": 13,
+       "n": 22,
+       "ci95": [
+        0.387,
+        0.767
+       ],
+       "ci95_child_bootstrap": [
+        0.25,
+        0.958
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.559,
+       "k": 19,
+       "n": 34,
+       "ci95": [
+        0.395,
+        0.711
+       ],
+       "ci95_child_bootstrap": [
+        0.333,
+        0.84
+       ]
+      },
+      "precision": {
+       "value": 0.321,
+       "k": 9,
+       "n": 28,
+       "ci95": [
+        0.179,
+        0.507
+       ],
+       "ci95_child_bootstrap": [
+        0.222,
+        0.364
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.667,
+       "k": 8,
+       "n": 12,
+       "ci95": [
+        0.391,
+        0.862
+       ],
+       "ci95_child_bootstrap": [
+        0.444,
+        0.8
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.182,
+       "k": 4,
+       "n": 22,
+       "ci95": [
+        0.073,
+        0.385
+       ],
+       "ci95_child_bootstrap": [
+        0.062,
+        0.572
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.182,
+       "k": 6,
+       "n": 33,
+       "ci95": [
+        0.086,
+        0.344
+       ],
+       "ci95_child_bootstrap": [
+        0.08,
+        0.455
+       ]
+      },
+      "precision": {
+       "value": 0.571,
+       "k": 8,
+       "n": 14,
+       "ci95": [
+        0.326,
+        0.786
+       ],
+       "ci95_child_bootstrap": [
+        0.25,
+        0.824
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.583,
+       "k": 7,
+       "n": 12,
+       "ci95": [
+        0.32,
+        0.807
+       ],
+       "ci95_child_bootstrap": [
+        0.286,
+        0.79
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.227,
+       "k": 5,
+       "n": 22,
+       "ci95": [
+        0.101,
+        0.434
+       ],
+       "ci95_child_bootstrap": [
+        0.062,
+        0.6
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.273,
+       "k": 9,
+       "n": 33,
+       "ci95": [
+        0.151,
+        0.442
+       ],
+       "ci95_child_bootstrap": [
+        0.154,
+        0.471
+       ]
+      },
+      "precision": {
+       "value": 0.438,
+       "k": 7,
+       "n": 16,
+       "ci95": [
+        0.231,
+        0.668
+       ],
+       "ci95_child_bootstrap": [
+        0.167,
+        0.714
+       ]
+      }
+     }
+    }
+   },
+   "1-<5 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.75,
+       "k": 42,
+       "n": 56,
+       "ci95": [
+        0.623,
+        0.845
+       ],
+       "ci95_child_bootstrap": [
+        0.632,
+        0.902
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.226,
+       "k": 55,
+       "n": 243,
+       "ci95": [
+        0.178,
+        0.283
+       ],
+       "ci95_child_bootstrap": [
+        0.149,
+        0.316
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.221,
+       "k": 59,
+       "n": 267,
+       "ci95": [
+        0.175,
+        0.275
+       ],
+       "ci95_child_bootstrap": [
+        0.142,
+        0.311
+       ]
+      },
+      "precision": {
+       "value": 0.416,
+       "k": 42,
+       "n": 101,
+       "ci95": [
+        0.325,
+        0.513
+       ],
+       "ci95_child_bootstrap": [
+        0.198,
+        0.592
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.732,
+       "k": 41,
+       "n": 56,
+       "ci95": [
+        0.604,
+        0.83
+       ],
+       "ci95_child_bootstrap": [
+        0.571,
+        0.946
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.165,
+       "k": 40,
+       "n": 243,
+       "ci95": [
+        0.123,
+        0.216
+       ],
+       "ci95_child_bootstrap": [
+        0.103,
+        0.238
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.184,
+       "k": 49,
+       "n": 267,
+       "ci95": [
+        0.142,
+        0.234
+       ],
+       "ci95_child_bootstrap": [
+        0.119,
+        0.261
+       ]
+      },
+      "precision": {
+       "value": 0.456,
+       "k": 41,
+       "n": 90,
+       "ci95": [
+        0.357,
+        0.558
+       ],
+       "ci95_child_bootstrap": [
+        0.222,
+        0.633
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.5,
+       "k": 12,
+       "n": 24,
+       "ci95": [
+        0.314,
+        0.686
+       ],
+       "ci95_child_bootstrap": [
+        0.2,
+        0.704
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.041,
+       "k": 10,
+       "n": 243,
+       "ci95": [
+        0.023,
+        0.074
+       ],
+       "ci95_child_bootstrap": [
+        0.009,
+        0.081
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.04,
+       "k": 12,
+       "n": 299,
+       "ci95": [
+        0.023,
+        0.069
+       ],
+       "ci95_child_bootstrap": [
+        0.011,
+        0.073
+       ]
+      },
+      "precision": {
+       "value": 0.5,
+       "k": 12,
+       "n": 24,
+       "ci95": [
+        0.314,
+        0.686
+       ],
+       "ci95_child_bootstrap": [
+        0.25,
+        0.769
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.583,
+       "k": 14,
+       "n": 24,
+       "ci95": [
+        0.388,
+        0.755
+       ],
+       "ci95_child_bootstrap": [
+        0.316,
+        0.775
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.033,
+       "k": 8,
+       "n": 243,
+       "ci95": [
+        0.017,
+        0.064
+       ],
+       "ci95_child_bootstrap": [
+        0.004,
+        0.075
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.04,
+       "k": 12,
+       "n": 299,
+       "ci95": [
+        0.023,
+        0.069
+       ],
+       "ci95_child_bootstrap": [
+        0.014,
+        0.076
+       ]
+      },
+      "precision": {
+       "value": 0.538,
+       "k": 14,
+       "n": 26,
+       "ci95": [
+        0.355,
+        0.712
+       ],
+       "ci95_child_bootstrap": [
+        0.29,
+        0.781
+       ]
+      }
+     }
+    }
+   },
+   "5-<18 y": {
+    "crackle": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.615,
+       "k": 75,
+       "n": 122,
+       "ci95": [
+        0.526,
+        0.696
+       ],
+       "ci95_child_bootstrap": [
+        0.474,
+        0.716
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.254,
+       "k": 85,
+       "n": 335,
+       "ci95": [
+        0.21,
+        0.303
+       ],
+       "ci95_child_bootstrap": [
+        0.185,
+        0.331
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.251,
+       "k": 86,
+       "n": 342,
+       "ci95": [
+        0.208,
+        0.3
+       ],
+       "ci95_child_bootstrap": [
+        0.182,
+        0.329
+       ]
+      },
+      "precision": {
+       "value": 0.466,
+       "k": 75,
+       "n": 161,
+       "ci95": [
+        0.39,
+        0.543
+       ],
+       "ci95_child_bootstrap": [
+        0.259,
+        0.633
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.615,
+       "k": 75,
+       "n": 122,
+       "ci95": [
+        0.526,
+        0.696
+       ],
+       "ci95_child_bootstrap": [
+        0.471,
+        0.715
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.209,
+       "k": 70,
+       "n": 335,
+       "ci95": [
+        0.169,
+        0.256
+       ],
+       "ci95_child_bootstrap": [
+        0.14,
+        0.286
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.211,
+       "k": 72,
+       "n": 342,
+       "ci95": [
+        0.171,
+        0.257
+       ],
+       "ci95_child_bootstrap": [
+        0.142,
+        0.286
+       ]
+      },
+      "precision": {
+       "value": 0.51,
+       "k": 75,
+       "n": 147,
+       "ci95": [
+        0.43,
+        0.59
+       ],
+       "ci95_child_bootstrap": [
+        0.288,
+        0.684
+       ]
+      }
+     }
+    },
+    "wheeze": {
+     "before_top_class_raw": {
+      "recall": {
+       "value": 0.571,
+       "k": 4,
+       "n": 7,
+       "ci95": [
+        0.25,
+        0.842
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        1.0
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.012,
+       "k": 4,
+       "n": 335,
+       "ci95": [
+        0.005,
+        0.03
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.026
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.031,
+       "k": 14,
+       "n": 457,
+       "ci95": [
+        0.018,
+        0.051
+       ],
+       "ci95_child_bootstrap": [
+        0.01,
+        0.056
+       ]
+      },
+      "precision": {
+       "value": 0.222,
+       "k": 4,
+       "n": 18,
+       "ci95": [
+        0.09,
+        0.452
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.45
+       ]
+      }
+     },
+     "after_threshold_calibrated": {
+      "recall": {
+       "value": 0.286,
+       "k": 2,
+       "n": 7,
+       "ci95": [
+        0.082,
+        0.641
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.667
+       ]
+      },
+      "false_alarm_rate_on_normal_recordings": {
+       "value": 0.009,
+       "k": 3,
+       "n": 335,
+       "ci95": [
+        0.003,
+        0.026
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.019
+       ]
+      },
+      "false_alarm_rate_on_all_recordings_without_it": {
+       "value": 0.024,
+       "k": 11,
+       "n": 457,
+       "ci95": [
+        0.013,
+        0.043
+       ],
+       "ci95_child_bootstrap": [
+        0.007,
+        0.048
+       ]
+      },
+      "precision": {
+       "value": 0.154,
+       "k": 2,
+       "n": 13,
+       "ci95": [
+        0.043,
+        0.422
+       ],
+       "ci95_child_bootstrap": [
+        0.0,
+        0.429
+       ]
+      }
+     }
+    }
+   }
+  },
+  "recording_decisions_validation": {
+   "crackle": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.701,
+      "k": 141,
+      "n": 201,
+      "ci95": [
+       0.635,
+       0.76
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.216,
+      "k": 114,
+      "n": 527,
+      "ci95": [
+       0.183,
+       0.253
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.21,
+      "k": 126,
+      "n": 599,
+      "ci95": [
+       0.18,
+       0.245
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.528,
+      "k": 141,
+      "n": 267,
+      "ci95": [
+       0.468,
+       0.587
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.711,
+      "k": 143,
+      "n": 201,
+      "ci95": [
+       0.645,
+       0.77
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.199,
+      "k": 105,
+      "n": 527,
+      "ci95": [
+       0.167,
+       0.235
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.22,
+      "k": 132,
+      "n": 599,
+      "ci95": [
+       0.189,
+       0.255
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.52,
+      "k": 143,
+      "n": 275,
+      "ci95": [
+       0.461,
+       0.578
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "before_top_class_raw": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.059,
+      "k": 31,
+      "n": 527,
+      "ci95": [
+       0.042,
+       0.082
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.067,
+      "k": 49,
+      "n": 728,
+      "ci95": [
+       0.051,
+       0.088
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.505,
+      "k": 50,
+      "n": 99,
+      "ci95": [
+       0.408,
+       0.601
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "after_threshold_calibrated": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.034,
+      "k": 18,
+      "n": 527,
+      "ci95": [
+       0.022,
+       0.053
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_all_recordings_without_it": {
+      "value": 0.058,
+      "k": 42,
+      "n": 728,
+      "ci95": [
+       0.043,
+       0.077
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.543,
+      "k": 50,
+      "n": 92,
+      "ci95": [
+       0.442,
+       0.641
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   }
+  },
+  "analyze_outcomes_test": {
+   "admin_threshold": 0.75,
+   "before": {
+    "normal": {
+     "Inconclusive": 268,
+     "Normal": 162,
+     "Suspected Pneumonia": 125,
+     "Pneumonia": 27,
+     "Suspected Asthma": 15,
+     "Asthma": 3
+    },
+    "crackle": {
+     "Suspected Pneumonia": 65,
+     "Pneumonia": 60,
+     "Inconclusive": 41,
+     "Suspected Asthma": 11,
+     "Normal": 9,
+     "Asthma": 3
+    },
+    "wheeze": {
+     "Suspected Asthma": 19,
+     "Inconclusive": 9,
+     "Suspected Pneumonia": 8,
+     "Asthma": 5,
+     "Normal": 2
+    }
+   },
+   "after": {
+    "normal": {
+     "Inconclusive": 303,
+     "Normal": 167,
+     "Suspected Pneumonia": 113,
+     "Pneumonia": 10,
+     "Suspected Asthma": 6,
+     "Asthma": 1
+    },
+    "crackle": {
+     "Suspected Pneumonia": 90,
+     "Inconclusive": 49,
+     "Pneumonia": 35,
+     "Normal": 10,
+     "Suspected Asthma": 5
+    },
+    "wheeze": {
+     "Suspected Pneumonia": 17,
+     "Inconclusive": 11,
+     "Suspected Asthma": 10,
+     "Normal": 3,
+     "Asthma": 2
+    }
+   }
+  },
+  "low_risk_share_test": {
+   "normal": {
+    "old": 0.27,
+    "new": 0.2783333333333333
+   },
+   "crackle": {
+    "old": 0.047619047619047616,
+    "new": 0.05291005291005291
+   },
+   "wheeze": {
+    "old": 0.046511627906976744,
+    "new": 0.06976744186046512
+   }
+  },
+  "auc_test": {
+   "before_raw": {
+    "crackle": 0.791,
+    "wheeze": 0.882
+   },
+   "after_calibrated": {
+    "crackle": 0.797,
+    "wheeze": 0.876
+   }
+  },
+  "child_level_test": {
+   "crackle": {
+    "shipped_raw_rule": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 30.955,
+     "sensitivity": {
+      "value": 0.786,
+      "ci95_child_bootstrap": [
+       0.654,
+       0.901
+      ],
+      "single_draw_p5_p95": [
+       0.71,
+       0.844
+      ]
+     },
+     "specificity": {
+      "value": 0.717,
+      "ci95_child_bootstrap": [
+       0.635,
+       0.794
+      ],
+      "single_draw_p5_p95": [
+       0.68,
+       0.758
+      ]
+     },
+     "ppv": {
+      "value": 0.47,
+      "ci95_child_bootstrap": [
+       0.348,
+       0.591
+      ],
+      "single_draw_p5_p95": [
+       0.423,
+       0.521
+      ]
+     },
+     "npv": {
+      "value": 0.913,
+      "ci95_child_bootstrap": [
+       0.857,
+       0.962
+      ],
+      "single_draw_p5_p95": [
+       0.885,
+       0.936
+      ]
+     },
+     "auc": {
+      "value": 0.818,
+      "ci95_child_bootstrap": [
+       0.716,
+       0.9
+      ]
+     }
+    },
+    "shipped_raw_rule_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 9,
+      "draws": 200,
+      "children_with_finding_per_draw": 4.45,
+      "sensitivity": {
+       "value": 0.713,
+       "ci95_child_bootstrap": [
+        0.308,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.689,
+       "ci95_child_bootstrap": [
+        0.216,
+        0.982
+       ],
+       "single_draw_p5_p95": [
+        0.6,
+        0.8
+       ]
+      },
+      "ppv": {
+       "value": 0.692,
+       "ci95_child_bootstrap": [
+        0.284,
+        0.982
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "npv": {
+       "value": 0.711,
+       "ci95_child_bootstrap": [
+        0.263,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.6,
+        0.8
+       ]
+      },
+      "auc": {
+       "value": 0.735,
+       "ci95_child_bootstrap": [
+        0.121,
+        1.0
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 51,
+      "draws": 200,
+      "children_with_finding_per_draw": 8.09,
+      "sensitivity": {
+       "value": 0.911,
+       "ci95_child_bootstrap": [
+        0.735,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.778,
+        1.0
+       ]
+      },
+      "specificity": {
+       "value": 0.783,
+       "ci95_child_bootstrap": [
+        0.663,
+        0.889
+       ],
+       "single_draw_p5_p95": [
+        0.738,
+        0.833
+       ]
+      },
+      "ppv": {
+       "value": 0.442,
+       "ci95_child_bootstrap": [
+        0.234,
+        0.656
+       ],
+       "single_draw_p5_p95": [
+        0.353,
+        0.533
+       ]
+      },
+      "npv": {
+       "value": 0.979,
+       "ci95_child_bootstrap": [
+        0.945,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.941,
+        1.0
+       ]
+      },
+      "auc": {
+       "value": 0.956,
+       "ci95_child_bootstrap": [
+        0.844,
+        0.997
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 68,
+      "draws": 200,
+      "children_with_finding_per_draw": 18.415,
+      "sensitivity": {
+       "value": 0.748,
+       "ci95_child_bootstrap": [
+        0.572,
+        0.899
+       ],
+       "single_draw_p5_p95": [
+        0.65,
+        0.833
+       ]
+      },
+      "specificity": {
+       "value": 0.662,
+       "ci95_child_bootstrap": [
+        0.552,
+        0.771
+       ],
+       "single_draw_p5_p95": [
+        0.608,
+        0.72
+       ]
+      },
+      "ppv": {
+       "value": 0.451,
+       "ci95_child_bootstrap": [
+        0.296,
+        0.598
+       ],
+       "single_draw_p5_p95": [
+        0.387,
+        0.516
+       ]
+      },
+      "npv": {
+       "value": 0.876,
+       "ci95_child_bootstrap": [
+        0.778,
+        0.955
+       ],
+       "single_draw_p5_p95": [
+        0.833,
+        0.917
+       ]
+      },
+      "auc": {
+       "value": 0.77,
+       "ci95_child_bootstrap": [
+        0.643,
+        0.9
+       ]
+      }
+     }
+    },
+    "alternative_calibrated_rule_not_used": {
+     "strategy": "top2_mean",
+     "threshold": 0.34,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 30.955,
+     "sensitivity": {
+      "value": 0.674,
+      "ci95_child_bootstrap": [
+       0.521,
+       0.815
+      ],
+      "single_draw_p5_p95": [
+       0.6,
+       0.742
+      ]
+     },
+     "specificity": {
+      "value": 0.795,
+      "ci95_child_bootstrap": [
+       0.723,
+       0.862
+      ],
+      "single_draw_p5_p95": [
+       0.758,
+       0.832
+      ]
+     },
+     "ppv": {
+      "value": 0.512,
+      "ci95_child_bootstrap": [
+       0.375,
+       0.645
+      ],
+      "single_draw_p5_p95": [
+       0.45,
+       0.575
+      ]
+     },
+     "npv": {
+      "value": 0.884,
+      "ci95_child_bootstrap": [
+       0.826,
+       0.942
+      ],
+      "single_draw_p5_p95": [
+       0.859,
+       0.908
+      ]
+     },
+     "auc": {
+      "value": 0.828,
+      "ci95_child_bootstrap": [
+       0.737,
+       0.905
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "shipped_raw_rule": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 15.06,
+     "sensitivity": {
+      "value": 0.614,
+      "ci95_child_bootstrap": [
+       0.376,
+       0.811
+      ],
+      "single_draw_p5_p95": [
+       0.5,
+       0.733
+      ]
+     },
+     "specificity": {
+      "value": 0.933,
+      "ci95_child_bootstrap": [
+       0.89,
+       0.969
+      ],
+      "single_draw_p5_p95": [
+       0.912,
+       0.955
+      ]
+     },
+     "ppv": {
+      "value": 0.551,
+      "ci95_child_bootstrap": [
+       0.319,
+       0.756
+      ],
+      "single_draw_p5_p95": [
+       0.466,
+       0.647
+      ]
+     },
+     "npv": {
+      "value": 0.948,
+      "ci95_child_bootstrap": [
+       0.91,
+       0.979
+      ],
+      "single_draw_p5_p95": [
+       0.928,
+       0.964
+      ]
+     },
+     "auc": {
+      "value": 0.859,
+      "ci95_child_bootstrap": [
+       0.748,
+       0.924
+      ]
+     }
+    },
+    "shipped_raw_rule_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 9,
+      "draws": 200,
+      "children_with_finding_per_draw": 4.075,
+      "sensitivity": {
+       "value": 0.707,
+       "ci95_child_bootstrap": [
+        0.25,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.523,
+       "ci95_child_bootstrap": [
+        0.083,
+        0.929
+       ],
+       "single_draw_p5_p95": [
+        0.4,
+        0.6
+       ]
+      },
+      "ppv": {
+       "value": 0.551,
+       "ci95_child_bootstrap": [
+        0.167,
+        0.931
+       ],
+       "single_draw_p5_p95": [
+        0.4,
+        0.667
+       ]
+      },
+      "npv": {
+       "value": 0.683,
+       "ci95_child_bootstrap": [
+        0.153,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.75
+       ]
+      },
+      "auc": {
+       "value": 0.49,
+       "ci95_child_bootstrap": [
+        0.094,
+        0.897
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 51,
+      "draws": 200,
+      "children_with_finding_per_draw": 7.325,
+      "sensitivity": {
+       "value": 0.686,
+       "ci95_child_bootstrap": [
+        0.379,
+        0.888
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        1.0
+       ]
+      },
+      "specificity": {
+       "value": 0.958,
+       "ci95_child_bootstrap": [
+        0.9,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.93,
+        0.978
+       ]
+      },
+      "ppv": {
+       "value": 0.733,
+       "ci95_child_bootstrap": [
+        0.389,
+        0.992
+       ],
+       "single_draw_p5_p95": [
+        0.571,
+        0.857
+       ]
+      },
+      "npv": {
+       "value": 0.948,
+       "ci95_child_bootstrap": [
+        0.902,
+        0.984
+       ],
+       "single_draw_p5_p95": [
+        0.909,
+        1.0
+       ]
+      },
+      "auc": {
+       "value": 0.881,
+       "ci95_child_bootstrap": [
+        0.72,
+        0.959
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 68,
+      "draws": 200,
+      "children_with_finding_per_draw": 3.66,
+      "sensitivity": {
+       "value": 0.365,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.954
+       ],
+       "single_draw_p5_p95": [
+        0.25,
+        0.5
+       ]
+      },
+      "specificity": {
+       "value": 0.948,
+       "ci95_child_bootstrap": [
+        0.9,
+        0.988
+       ],
+       "single_draw_p5_p95": [
+        0.923,
+        0.969
+       ]
+      },
+      "ppv": {
+       "value": 0.286,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.677
+       ],
+       "single_draw_p5_p95": [
+        0.167,
+        0.5
+       ]
+      },
+      "npv": {
+       "value": 0.963,
+       "ci95_child_bootstrap": [
+        0.913,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.952,
+        0.969
+       ]
+      },
+      "auc": {
+       "value": 0.873,
+       "ci95_child_bootstrap": [
+        0.67,
+        1.0
+       ]
+      }
+     }
+    },
+    "alternative_calibrated_rule_not_used": {
+     "strategy": "max",
+     "threshold": 0.2,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 15.06,
+     "sensitivity": {
+      "value": 0.638,
+      "ci95_child_bootstrap": [
+       0.4,
+       0.839
+      ],
+      "single_draw_p5_p95": [
+       0.533,
+       0.75
+      ]
+     },
+     "specificity": {
+      "value": 0.902,
+      "ci95_child_bootstrap": [
+       0.848,
+       0.946
+      ],
+      "single_draw_p5_p95": [
+       0.882,
+       0.92
+      ]
+     },
+     "ppv": {
+      "value": 0.466,
+      "ci95_child_bootstrap": [
+       0.264,
+       0.657
+      ],
+      "single_draw_p5_p95": [
+       0.381,
+       0.55
+      ]
+     },
+     "npv": {
+      "value": 0.949,
+      "ci95_child_bootstrap": [
+       0.91,
+       0.981
+      ],
+      "single_draw_p5_p95": [
+       0.934,
+       0.972
+      ]
+     },
+     "auc": {
+      "value": 0.86,
+      "ci95_child_bootstrap": [
+       0.734,
+       0.937
+      ]
+     }
+    }
+   }
+  },
+  "children": {
+   "validation": 129,
+   "test": 128
+  }
+ }
+}
