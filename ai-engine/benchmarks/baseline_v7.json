@@ -1,0 +1,2854 @@
+{
+ "model": "sauti_mobilenet_v7.pth",
+ "split_manifest": "sprsound_v7_seed42.json",
+ "min_sensitivity_target": 0.8,
+ "shipped_analyzer_rules": {
+  "crackle": [
+   "top2_mean",
+   0.49
+  ],
+  "wheeze": [
+   "mean",
+   0.28
+  ]
+ },
+ "notes": [
+  "Headline = test. Validation chose the epoch and the child rules, so it is optimistic.",
+  "ci95_child_bootstrap: 2000 resamples of children; Wilson ci95 for proportions.",
+  "Child level: each child gets --draws simulated visits of <= 4 random recordings; truth = finding annotated in any recording of the visit; sensitivity etc. pooled over visits. single_draw_p5_p95 shows how much one visit draw can move the number."
+ ],
+ "anonymised_grouped": {
+  "recording_level": {
+   "test": {
+    "recordings": 1219,
+    "unusable_recordings": 0,
+    "children": 212,
+    "accuracy": {
+     "value": 0.722,
+     "ci95_child_bootstrap": [
+      0.683,
+      0.759
+     ]
+    },
+    "macro_recall": {
+     "value": 0.675,
+     "ci95_child_bootstrap": [
+      0.629,
+      0.72
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.649,
+      "k": 50,
+      "n": 77,
+      "ci95": [
+       0.538,
+       0.747
+      ]
+     },
+     "normal": {
+      "value": 0.751,
+      "k": 693,
+      "n": 923,
+      "ci95": [
+       0.722,
+       0.778
+      ]
+     },
+     "crackle": {
+      "value": 0.626,
+      "k": 137,
+      "n": 219,
+      "ci95": [
+       0.56,
+       0.687
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.526,
+      "k": 50,
+      "n": 95,
+      "ci95": [
+       0.427,
+       0.624
+      ]
+     },
+     "normal": {
+      "value": 0.898,
+      "k": 693,
+      "n": 772,
+      "ci95": [
+       0.874,
+       0.917
+      ]
+     },
+     "crackle": {
+      "value": 0.389,
+      "k": 137,
+      "n": 352,
+      "ci95": [
+       0.34,
+       0.441
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.784,
+      "ci95_child_bootstrap": [
+       0.735,
+       0.827
+      ]
+     },
+     "wheeze": {
+      "value": 0.914,
+      "ci95_child_bootstrap": [
+       0.876,
+       0.945
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       16,
+       11
+      ],
+      [
+       26,
+       693,
+       204
+      ],
+      [
+       19,
+       63,
+       137
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "validation_used_for_epoch_selection": {
+    "recordings": 800,
+    "unusable_recordings": 0,
+    "children": 129,
+    "accuracy": {
+     "value": 0.716,
+     "ci95_child_bootstrap": [
+      0.672,
+      0.759
+     ]
+    },
+    "macro_recall": {
+     "value": 0.707,
+     "ci95_child_bootstrap": [
+      0.637,
+      0.762
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ]
+     },
+     "normal": {
+      "value": 0.725,
+      "k": 382,
+      "n": 527,
+      "ci95": [
+       0.685,
+       0.761
+      ]
+     },
+     "crackle": {
+      "value": 0.701,
+      "k": 141,
+      "n": 201,
+      "ci95": [
+       0.635,
+       0.76
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.505,
+      "k": 50,
+      "n": 99,
+      "ci95": [
+       0.408,
+       0.601
+      ]
+     },
+     "normal": {
+      "value": 0.88,
+      "k": 382,
+      "n": 434,
+      "ci95": [
+       0.846,
+       0.907
+      ]
+     },
+     "crackle": {
+      "value": 0.528,
+      "k": 141,
+      "n": 267,
+      "ci95": [
+       0.468,
+       0.587
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.801,
+      "ci95_child_bootstrap": [
+       0.747,
+       0.855
+      ]
+     },
+     "wheeze": {
+      "value": 0.909,
+      "ci95_child_bootstrap": [
+       0.827,
+       0.963
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       10,
+       12
+      ],
+      [
+       31,
+       382,
+       114
+      ],
+      [
+       18,
+       42,
+       141
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   }
+  },
+  "recording_level_test_by_age": {
+   "<1 y": {
+    "recordings": 65,
+    "unusable_recordings": 0,
+    "children": 15,
+    "accuracy": {
+     "value": 0.6,
+     "ci95_child_bootstrap": [
+      0.485,
+      0.766
+     ]
+    },
+    "macro_recall": {
+     "value": 0.643,
+     "ci95_child_bootstrap": [
+      0.526,
+      0.766
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.8,
+      "k": 16,
+      "n": 20,
+      "ci95": [
+       0.584,
+       0.919
+      ]
+     },
+     "normal": {
+      "value": 0.438,
+      "k": 14,
+      "n": 32,
+      "ci95": [
+       0.282,
+       0.607
+      ]
+     },
+     "crackle": {
+      "value": 0.692,
+      "k": 9,
+      "n": 13,
+      "ci95": [
+       0.424,
+       0.873
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.696,
+      "k": 16,
+      "n": 23,
+      "ci95": [
+       0.491,
+       0.844
+      ]
+     },
+     "normal": {
+      "value": 0.824,
+      "k": 14,
+      "n": 17,
+      "ci95": [
+       0.59,
+       0.938
+      ]
+     },
+     "crackle": {
+      "value": 0.36,
+      "k": 9,
+      "n": 25,
+      "ci95": [
+       0.202,
+       0.555
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.781,
+      "ci95_child_bootstrap": [
+       0.66,
+       0.926
+      ]
+     },
+     "wheeze": {
+      "value": 0.826,
+      "ci95_child_bootstrap": [
+       0.693,
+       0.917
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       16,
+       1,
+       3
+      ],
+      [
+       5,
+       14,
+       13
+      ],
+      [
+       2,
+       2,
+       9
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "1-<5 y": {
+    "recordings": 586,
+    "unusable_recordings": 0,
+    "children": 95,
+    "accuracy": {
+     "value": 0.732,
+     "ci95_child_bootstrap": [
+      0.68,
+      0.782
+     ]
+    },
+    "macro_recall": {
+     "value": 0.674,
+     "ci95_child_bootstrap": [
+      0.601,
+      0.747
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.63,
+      "k": 29,
+      "n": 46,
+      "ci95": [
+       0.486,
+       0.755
+      ]
+     },
+     "normal": {
+      "value": 0.759,
+      "k": 350,
+      "n": 461,
+      "ci95": [
+       0.718,
+       0.796
+      ]
+     },
+     "crackle": {
+      "value": 0.633,
+      "k": 50,
+      "n": 79,
+      "ci95": [
+       0.523,
+       0.731
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.569,
+      "k": 29,
+      "n": 51,
+      "ci95": [
+       0.433,
+       0.695
+      ]
+     },
+     "normal": {
+      "value": 0.914,
+      "k": 350,
+      "n": 383,
+      "ci95": [
+       0.881,
+       0.938
+      ]
+     },
+     "crackle": {
+      "value": 0.329,
+      "k": 50,
+      "n": 152,
+      "ci95": [
+       0.259,
+       0.407
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.797,
+      "ci95_child_bootstrap": [
+       0.713,
+       0.864
+      ]
+     },
+     "wheeze": {
+      "value": 0.9,
+      "ci95_child_bootstrap": [
+       0.832,
+       0.947
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       29,
+       11,
+       6
+      ],
+      [
+       15,
+       350,
+       96
+      ],
+      [
+       7,
+       22,
+       50
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "5-<18 y": {
+    "recordings": 568,
+    "unusable_recordings": 0,
+    "children": 102,
+    "accuracy": {
+     "value": 0.725,
+     "ci95_child_bootstrap": [
+      0.668,
+      0.78
+     ]
+    },
+    "macro_recall": {
+     "value": 0.611,
+     "ci95_child_bootstrap": [
+      0.504,
+      0.718
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.455,
+      "k": 5,
+      "n": 11,
+      "ci95": [
+       0.213,
+       0.72
+      ]
+     },
+     "normal": {
+      "value": 0.765,
+      "k": 329,
+      "n": 430,
+      "ci95": [
+       0.723,
+       0.803
+      ]
+     },
+     "crackle": {
+      "value": 0.614,
+      "k": 78,
+      "n": 127,
+      "ci95": [
+       0.527,
+       0.694
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.238,
+      "k": 5,
+      "n": 21,
+      "ci95": [
+       0.106,
+       0.451
+      ]
+     },
+     "normal": {
+      "value": 0.884,
+      "k": 329,
+      "n": 372,
+      "ci95": [
+       0.848,
+       0.913
+      ]
+     },
+     "crackle": {
+      "value": 0.446,
+      "k": 78,
+      "n": 175,
+      "ci95": [
+       0.374,
+       0.52
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.771,
+      "ci95_child_bootstrap": [
+       0.699,
+       0.831
+      ]
+     },
+     "wheeze": {
+      "value": 0.903,
+      "ci95_child_bootstrap": [
+       0.794,
+       0.975
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       5,
+       4,
+       2
+      ],
+      [
+       6,
+       329,
+       95
+      ],
+      [
+       10,
+       39,
+       78
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   }
+  },
+  "calibration_test": {
+   "crackle": {
+    "bins": [
+     {
+      "bin": "0.0-0.1",
+      "recordings": 134,
+      "mean_predicted": 0.067,
+      "observed": 0.03,
+      "observed_ci95": [
+       0.012,
+       0.074
+      ]
+     },
+     {
+      "bin": "0.1-0.2",
+      "recordings": 246,
+      "mean_predicted": 0.151,
+      "observed": 0.069,
+      "observed_ci95": [
+       0.044,
+       0.108
+      ]
+     },
+     {
+      "bin": "0.2-0.3",
+      "recordings": 238,
+      "mean_predicted": 0.249,
+      "observed": 0.076,
+      "observed_ci95": [
+       0.048,
+       0.116
+      ]
+     },
+     {
+      "bin": "0.3-0.4",
+      "recordings": 151,
+      "mean_predicted": 0.349,
+      "observed": 0.152,
+      "observed_ci95": [
+       0.104,
+       0.218
+      ]
+     },
+     {
+      "bin": "0.4-0.5",
+      "recordings": 157,
+      "mean_predicted": 0.448,
+      "observed": 0.21,
+      "observed_ci95": [
+       0.154,
+       0.28
+      ]
+     },
+     {
+      "bin": "0.5-0.6",
+      "recordings": 97,
+      "mean_predicted": 0.542,
+      "observed": 0.247,
+      "observed_ci95": [
+       0.172,
+       0.342
+      ]
+     },
+     {
+      "bin": "0.6-0.8",
+      "recordings": 118,
+      "mean_predicted": 0.693,
+      "observed": 0.415,
+      "observed_ci95": [
+       0.33,
+       0.505
+      ]
+     },
+     {
+      "bin": "0.8-1.0",
+      "recordings": 78,
+      "mean_predicted": 0.884,
+      "observed": 0.654,
+      "observed_ci95": [
+       0.543,
+       0.75
+      ]
+     }
+    ],
+    "expected_calibration_error": 0.175
+   },
+   "wheeze": {
+    "bins": [
+     {
+      "bin": "0.0-0.1",
+      "recordings": 822,
+      "mean_predicted": 0.035,
+      "observed": 0.009,
+      "observed_ci95": [
+       0.004,
+       0.017
+      ]
+     },
+     {
+      "bin": "0.1-0.2",
+      "recordings": 170,
+      "mean_predicted": 0.141,
+      "observed": 0.041,
+      "observed_ci95": [
+       0.02,
+       0.083
+      ]
+     },
+     {
+      "bin": "0.2-0.3",
+      "recordings": 83,
+      "mean_predicted": 0.243,
+      "observed": 0.06,
+      "observed_ci95": [
+       0.026,
+       0.133
+      ]
+     },
+     {
+      "bin": "0.3-0.4",
+      "recordings": 40,
+      "mean_predicted": 0.343,
+      "observed": 0.125,
+      "observed_ci95": [
+       0.055,
+       0.261
+      ]
+     },
+     {
+      "bin": "0.4-0.5",
+      "recordings": 38,
+      "mean_predicted": 0.452,
+      "observed": 0.395,
+      "observed_ci95": [
+       0.256,
+       0.553
+      ]
+     },
+     {
+      "bin": "0.5-0.6",
+      "recordings": 27,
+      "mean_predicted": 0.545,
+      "observed": 0.444,
+      "observed_ci95": [
+       0.276,
+       0.627
+      ]
+     },
+     {
+      "bin": "0.6-0.8",
+      "recordings": 21,
+      "mean_predicted": 0.672,
+      "observed": 0.714,
+      "observed_ci95": [
+       0.5,
+       0.862
+      ]
+     },
+     {
+      "bin": "0.8-1.0",
+      "recordings": 18,
+      "mean_predicted": 0.856,
+      "observed": 0.611,
+      "observed_ci95": [
+       0.386,
+       0.797
+      ]
+     }
+    ],
+    "expected_calibration_error": 0.059
+   }
+  },
+  "child_level": {
+   "crackle": {
+    "rule_chosen_on_validation": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "candidates_on_validation": [
+      {
+       "strategy": "max",
+       "threshold": 0.54,
+       "val_sensitivity": 0.819,
+       "val_specificity": 0.67,
+       "val_auc": 0.831
+      },
+      {
+       "strategy": "top2_mean",
+       "threshold": 0.46,
+       "val_sensitivity": 0.821,
+       "val_specificity": 0.696,
+       "val_auc": 0.849
+      },
+      {
+       "strategy": "mean",
+       "threshold": 0.33,
+       "val_sensitivity": 0.813,
+       "val_specificity": 0.687,
+       "val_auc": 0.825
+      }
+     ]
+    },
+    "test": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 46.29,
+     "sensitivity": {
+      "value": 0.68,
+      "ci95_child_bootstrap": [
+       0.551,
+       0.794
+      ],
+      "single_draw_p5_p95": [
+       0.633,
+       0.723
+      ]
+     },
+     "specificity": {
+      "value": 0.783,
+      "ci95_child_bootstrap": [
+       0.73,
+       0.835
+      ],
+      "single_draw_p5_p95": [
+       0.754,
+       0.812
+      ]
+     },
+     "ppv": {
+      "value": 0.466,
+      "ci95_child_bootstrap": [
+       0.359,
+       0.57
+      ],
+      "single_draw_p5_p95": [
+       0.417,
+       0.508
+      ]
+     },
+     "npv": {
+      "value": 0.897,
+      "ci95_child_bootstrap": [
+       0.849,
+       0.94
+      ],
+      "single_draw_p5_p95": [
+       0.884,
+       0.911
+      ]
+     },
+     "auc": {
+      "value": 0.794,
+      "ci95_child_bootstrap": [
+       0.705,
+       0.858
+      ]
+     }
+    },
+    "test_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 15,
+      "draws": 200,
+      "children_with_finding_per_draw": 6.075,
+      "sensitivity": {
+       "value": 0.63,
+       "ci95_child_bootstrap": [
+        0.268,
+        0.967
+       ],
+       "single_draw_p5_p95": [
+        0.429,
+        0.714
+       ]
+      },
+      "specificity": {
+       "value": 0.842,
+       "ci95_child_bootstrap": [
+        0.595,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.778,
+        0.9
+       ]
+      },
+      "ppv": {
+       "value": 0.731,
+       "ci95_child_bootstrap": [
+        0.383,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.833
+       ]
+      },
+      "npv": {
+       "value": 0.77,
+       "ci95_child_bootstrap": [
+        0.498,
+        0.986
+       ],
+       "single_draw_p5_p95": [
+        0.7,
+        0.818
+       ]
+      },
+      "auc": {
+       "value": 0.764,
+       "ci95_child_bootstrap": [
+        0.511,
+        0.977
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 95,
+      "draws": 200,
+      "children_with_finding_per_draw": 17.175,
+      "sensitivity": {
+       "value": 0.709,
+       "ci95_child_bootstrap": [
+        0.509,
+        0.884
+       ],
+       "single_draw_p5_p95": [
+        0.631,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.809,
+       "ci95_child_bootstrap": [
+        0.73,
+        0.879
+       ],
+       "single_draw_p5_p95": [
+        0.769,
+        0.848
+       ]
+      },
+      "ppv": {
+       "value": 0.45,
+       "ci95_child_bootstrap": [
+        0.281,
+        0.615
+       ],
+       "single_draw_p5_p95": [
+        0.387,
+        0.522
+       ]
+      },
+      "npv": {
+       "value": 0.926,
+       "ci95_child_bootstrap": [
+        0.867,
+        0.974
+       ],
+       "single_draw_p5_p95": [
+        0.907,
+        0.955
+       ]
+      },
+      "auc": {
+       "value": 0.836,
+       "ci95_child_bootstrap": [
+        0.711,
+        0.917
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 102,
+      "draws": 200,
+      "children_with_finding_per_draw": 23.04,
+      "sensitivity": {
+       "value": 0.671,
+       "ci95_child_bootstrap": [
+        0.482,
+        0.833
+       ],
+       "single_draw_p5_p95": [
+        0.609,
+        0.739
+       ]
+      },
+      "specificity": {
+       "value": 0.75,
+       "ci95_child_bootstrap": [
+        0.667,
+        0.831
+       ],
+       "single_draw_p5_p95": [
+        0.705,
+        0.797
+       ]
+      },
+      "ppv": {
+       "value": 0.439,
+       "ci95_child_bootstrap": [
+        0.289,
+        0.585
+       ],
+       "single_draw_p5_p95": [
+        0.378,
+        0.5
+       ]
+      },
+      "npv": {
+       "value": 0.887,
+       "ci95_child_bootstrap": [
+        0.809,
+        0.951
+       ],
+       "single_draw_p5_p95": [
+        0.866,
+        0.908
+       ]
+      },
+      "auc": {
+       "value": 0.773,
+       "ci95_child_bootstrap": [
+        0.639,
+        0.871
+       ]
+      }
+     }
+    },
+    "shipped_analyzer_rule_on_test_for_comparison": {
+     "strategy": "top2_mean",
+     "threshold": 0.49,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 46.29,
+     "sensitivity": {
+      "value": 0.64,
+      "ci95_child_bootstrap": [
+       0.512,
+       0.756
+      ],
+      "single_draw_p5_p95": [
+       0.583,
+       0.689
+      ]
+     },
+     "specificity": {
+      "value": 0.828,
+      "ci95_child_bootstrap": [
+       0.778,
+       0.875
+      ],
+      "single_draw_p5_p95": [
+       0.801,
+       0.854
+      ]
+     },
+     "ppv": {
+      "value": 0.509,
+      "ci95_child_bootstrap": [
+       0.397,
+       0.62
+      ],
+      "single_draw_p5_p95": [
+       0.45,
+       0.561
+      ]
+     },
+     "npv": {
+      "value": 0.892,
+      "ci95_child_bootstrap": [
+       0.846,
+       0.934
+      ],
+      "single_draw_p5_p95": [
+       0.875,
+       0.907
+      ]
+     },
+     "auc": {
+      "value": 0.794,
+      "ci95_child_bootstrap": [
+       0.705,
+       0.858
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "rule_chosen_on_validation": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "candidates_on_validation": [
+      {
+       "strategy": "max",
+       "threshold": 0.4,
+       "val_sensitivity": 0.805,
+       "val_specificity": 0.851,
+       "val_auc": 0.917
+      },
+      {
+       "strategy": "top2_mean",
+       "threshold": 0.32,
+       "val_sensitivity": 0.819,
+       "val_specificity": 0.871,
+       "val_auc": 0.917
+      },
+      {
+       "strategy": "mean",
+       "threshold": 0.21,
+       "val_sensitivity": 0.802,
+       "val_specificity": 0.86,
+       "val_auc": 0.916
+      }
+     ]
+    },
+    "test": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 28.15,
+     "sensitivity": {
+      "value": 0.713,
+      "ci95_child_bootstrap": [
+       0.557,
+       0.853
+      ],
+      "single_draw_p5_p95": [
+       0.655,
+       0.778
+      ]
+     },
+     "specificity": {
+      "value": 0.918,
+      "ci95_child_bootstrap": [
+       0.883,
+       0.951
+      ],
+      "single_draw_p5_p95": [
+       0.902,
+       0.93
+      ]
+     },
+     "ppv": {
+      "value": 0.571,
+      "ci95_child_bootstrap": [
+       0.407,
+       0.718
+      ],
+      "single_draw_p5_p95": [
+       0.514,
+       0.625
+      ]
+     },
+     "npv": {
+      "value": 0.954,
+      "ci95_child_bootstrap": [
+       0.926,
+       0.979
+      ],
+      "single_draw_p5_p95": [
+       0.943,
+       0.966
+      ]
+     },
+     "auc": {
+      "value": 0.914,
+      "ci95_child_bootstrap": [
+       0.858,
+       0.963
+      ]
+     }
+    },
+    "test_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 15,
+      "draws": 200,
+      "children_with_finding_per_draw": 7.005,
+      "sensitivity": {
+       "value": 0.837,
+       "ci95_child_bootstrap": [
+        0.545,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.714,
+        0.875
+       ]
+      },
+      "specificity": {
+       "value": 0.574,
+       "ci95_child_bootstrap": [
+        0.224,
+        0.903
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.667
+       ]
+      },
+      "ppv": {
+       "value": 0.633,
+       "ci95_child_bootstrap": [
+        0.333,
+        0.918
+       ],
+       "single_draw_p5_p95": [
+        0.556,
+        0.7
+       ]
+      },
+      "npv": {
+       "value": 0.801,
+       "ci95_child_bootstrap": [
+        0.422,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.667,
+        0.857
+       ]
+      },
+      "auc": {
+       "value": 0.726,
+       "ci95_child_bootstrap": [
+        0.435,
+        1.0
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 95,
+      "draws": 200,
+      "children_with_finding_per_draw": 15.385,
+      "sensitivity": {
+       "value": 0.781,
+       "ci95_child_bootstrap": [
+        0.595,
+        0.933
+       ],
+       "single_draw_p5_p95": [
+        0.688,
+        0.923
+       ]
+      },
+      "specificity": {
+       "value": 0.918,
+       "ci95_child_bootstrap": [
+        0.863,
+        0.967
+       ],
+       "single_draw_p5_p95": [
+        0.897,
+        0.939
+       ]
+      },
+      "ppv": {
+       "value": 0.649,
+       "ci95_child_bootstrap": [
+        0.429,
+        0.839
+       ],
+       "single_draw_p5_p95": [
+        0.579,
+        0.722
+       ]
+      },
+      "npv": {
+       "value": 0.956,
+       "ci95_child_bootstrap": [
+        0.917,
+        0.988
+       ],
+       "single_draw_p5_p95": [
+        0.934,
+        0.987
+       ]
+      },
+      "auc": {
+       "value": 0.924,
+       "ci95_child_bootstrap": [
+        0.87,
+        0.98
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 102,
+      "draws": 200,
+      "children_with_finding_per_draw": 5.76,
+      "sensitivity": {
+       "value": 0.381,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.786
+       ],
+       "single_draw_p5_p95": [
+        0.2,
+        0.5
+       ]
+      },
+      "specificity": {
+       "value": 0.947,
+       "ci95_child_bootstrap": [
+        0.899,
+        0.983
+       ],
+       "single_draw_p5_p95": [
+        0.928,
+        0.959
+       ]
+      },
+      "ppv": {
+       "value": 0.299,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.62
+       ],
+       "single_draw_p5_p95": [
+        0.143,
+        0.429
+       ]
+      },
+      "npv": {
+       "value": 0.962,
+       "ci95_child_bootstrap": [
+        0.921,
+        0.994
+       ],
+       "single_draw_p5_p95": [
+        0.948,
+        0.969
+       ]
+      },
+      "auc": {
+       "value": 0.918,
+       "ci95_child_bootstrap": [
+        0.803,
+        0.974
+       ]
+      }
+     }
+    },
+    "shipped_analyzer_rule_on_test_for_comparison": {
+     "strategy": "mean",
+     "threshold": 0.28,
+     "children": 212,
+     "draws": 200,
+     "children_with_finding_per_draw": 28.15,
+     "sensitivity": {
+      "value": 0.658,
+      "ci95_child_bootstrap": [
+       0.496,
+       0.807
+      ],
+      "single_draw_p5_p95": [
+       0.586,
+       0.724
+      ]
+     },
+     "specificity": {
+      "value": 0.94,
+      "ci95_child_bootstrap": [
+       0.906,
+       0.969
+      ],
+      "single_draw_p5_p95": [
+       0.924,
+       0.951
+      ]
+     },
+     "ppv": {
+      "value": 0.625,
+      "ci95_child_bootstrap": [
+       0.454,
+       0.779
+      ],
+      "single_draw_p5_p95": [
+       0.567,
+       0.679
+      ]
+     },
+     "npv": {
+      "value": 0.947,
+      "ci95_child_bootstrap": [
+       0.918,
+       0.973
+      ],
+      "single_draw_p5_p95": [
+       0.934,
+       0.961
+      ]
+     },
+     "auc": {
+      "value": 0.905,
+      "ci95_child_bootstrap": [
+       0.86,
+       0.957
+      ]
+     }
+    }
+   },
+   "children": {
+    "validation": 129,
+    "test": 212,
+    "visits_simulated_per_child": 200
+   }
+  }
+ },
+ "anonymised_excluded": {
+  "recording_level": {
+   "test": {
+    "recordings": 832,
+    "unusable_recordings": 0,
+    "children": 128,
+    "accuracy": {
+     "value": 0.696,
+     "ci95_child_bootstrap": [
+      0.648,
+      0.741
+     ]
+    },
+    "macro_recall": {
+     "value": 0.645,
+     "ci95_child_bootstrap": [
+      0.578,
+      0.704
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.558,
+      "k": 24,
+      "n": 43,
+      "ci95": [
+       0.411,
+       0.696
+      ]
+     },
+     "normal": {
+      "value": 0.717,
+      "k": 430,
+      "n": 600,
+      "ci95": [
+       0.679,
+       0.751
+      ]
+     },
+     "crackle": {
+      "value": 0.661,
+      "k": 125,
+      "n": 189,
+      "ci95": [
+       0.591,
+       0.725
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.429,
+      "k": 24,
+      "n": 56,
+      "ci95": [
+       0.308,
+       0.559
+      ]
+     },
+     "normal": {
+      "value": 0.876,
+      "k": 430,
+      "n": 491,
+      "ci95": [
+       0.844,
+       0.902
+      ]
+     },
+     "crackle": {
+      "value": 0.439,
+      "k": 125,
+      "n": 285,
+      "ci95": [
+       0.382,
+       0.497
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.791,
+      "ci95_child_bootstrap": [
+       0.738,
+       0.841
+      ]
+     },
+     "wheeze": {
+      "value": 0.882,
+      "ci95_child_bootstrap": [
+       0.814,
+       0.931
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       24,
+       11,
+       8
+      ],
+      [
+       18,
+       430,
+       152
+      ],
+      [
+       14,
+       50,
+       125
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "validation_used_for_epoch_selection": {
+    "recordings": 800,
+    "unusable_recordings": 0,
+    "children": 129,
+    "accuracy": {
+     "value": 0.716,
+     "ci95_child_bootstrap": [
+      0.672,
+      0.759
+     ]
+    },
+    "macro_recall": {
+     "value": 0.707,
+     "ci95_child_bootstrap": [
+      0.637,
+      0.762
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ]
+     },
+     "normal": {
+      "value": 0.725,
+      "k": 382,
+      "n": 527,
+      "ci95": [
+       0.685,
+       0.761
+      ]
+     },
+     "crackle": {
+      "value": 0.701,
+      "k": 141,
+      "n": 201,
+      "ci95": [
+       0.635,
+       0.76
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.505,
+      "k": 50,
+      "n": 99,
+      "ci95": [
+       0.408,
+       0.601
+      ]
+     },
+     "normal": {
+      "value": 0.88,
+      "k": 382,
+      "n": 434,
+      "ci95": [
+       0.846,
+       0.907
+      ]
+     },
+     "crackle": {
+      "value": 0.528,
+      "k": 141,
+      "n": 267,
+      "ci95": [
+       0.468,
+       0.587
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.801,
+      "ci95_child_bootstrap": [
+       0.747,
+       0.855
+      ]
+     },
+     "wheeze": {
+      "value": 0.909,
+      "ci95_child_bootstrap": [
+       0.827,
+       0.963
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       10,
+       12
+      ],
+      [
+       31,
+       382,
+       114
+      ],
+      [
+       18,
+       42,
+       141
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   }
+  },
+  "recording_level_test_by_age": {
+   "<1 y": {
+    "recordings": 45,
+    "unusable_recordings": 0,
+    "children": 9,
+    "accuracy": {
+     "value": 0.489,
+     "ci95_child_bootstrap": [
+      0.351,
+      0.6
+     ]
+    },
+    "macro_recall": {
+     "value": 0.556,
+     "ci95_child_bootstrap": [
+      0.37,
+      0.647
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.667,
+      "k": 8,
+      "n": 12,
+      "ci95": [
+       0.391,
+       0.862
+      ]
+     },
+     "normal": {
+      "value": 0.273,
+      "k": 6,
+      "n": 22,
+      "ci95": [
+       0.132,
+       0.482
+      ]
+     },
+     "crackle": {
+      "value": 0.727,
+      "k": 8,
+      "n": 11,
+      "ci95": [
+       0.434,
+       0.903
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.571,
+      "k": 8,
+      "n": 14,
+      "ci95": [
+       0.326,
+       0.786
+      ]
+     },
+     "normal": {
+      "value": 0.75,
+      "k": 6,
+      "n": 8,
+      "ci95": [
+       0.409,
+       0.929
+      ]
+     },
+     "crackle": {
+      "value": 0.348,
+      "k": 8,
+      "n": 23,
+      "ci95": [
+       0.188,
+       0.551
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.701,
+      "ci95_child_bootstrap": [
+       0.575,
+       0.857
+      ]
+     },
+     "wheeze": {
+      "value": 0.753,
+      "ci95_child_bootstrap": [
+       0.478,
+       0.87
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       8,
+       1,
+       3
+      ],
+      [
+       4,
+       6,
+       12
+      ],
+      [
+       2,
+       1,
+       8
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "1-<5 y": {
+    "recordings": 323,
+    "unusable_recordings": 0,
+    "children": 51,
+    "accuracy": {
+     "value": 0.718,
+     "ci95_child_bootstrap": [
+      0.643,
+      0.793
+     ]
+    },
+    "macro_recall": {
+     "value": 0.661,
+     "ci95_child_bootstrap": [
+      0.548,
+      0.762
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.5,
+      "k": 12,
+      "n": 24,
+      "ci95": [
+       0.314,
+       0.686
+      ]
+     },
+     "normal": {
+      "value": 0.733,
+      "k": 178,
+      "n": 243,
+      "ci95": [
+       0.674,
+       0.784
+      ]
+     },
+     "crackle": {
+      "value": 0.75,
+      "k": 42,
+      "n": 56,
+      "ci95": [
+       0.623,
+       0.845
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.5,
+      "k": 12,
+      "n": 24,
+      "ci95": [
+       0.314,
+       0.686
+      ]
+     },
+     "normal": {
+      "value": 0.899,
+      "k": 178,
+      "n": 198,
+      "ci95": [
+       0.849,
+       0.934
+      ]
+     },
+     "crackle": {
+      "value": 0.416,
+      "k": 42,
+      "n": 101,
+      "ci95": [
+       0.325,
+       0.513
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.867,
+      "ci95_child_bootstrap": [
+       0.807,
+       0.934
+      ]
+     },
+     "wheeze": {
+      "value": 0.856,
+      "ci95_child_bootstrap": [
+       0.722,
+       0.937
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       12,
+       8,
+       4
+      ],
+      [
+       10,
+       178,
+       55
+      ],
+      [
+       2,
+       12,
+       42
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   },
+   "5-<18 y": {
+    "recordings": 464,
+    "unusable_recordings": 0,
+    "children": 68,
+    "accuracy": {
+     "value": 0.7,
+     "ci95_child_bootstrap": [
+      0.634,
+      0.765
+     ]
+    },
+    "macro_recall": {
+     "value": 0.64,
+     "ci95_child_bootstrap": [
+      0.456,
+      0.783
+     ]
+    },
+    "recall": {
+     "wheeze": {
+      "value": 0.571,
+      "k": 4,
+      "n": 7,
+      "ci95": [
+       0.25,
+       0.842
+      ]
+     },
+     "normal": {
+      "value": 0.734,
+      "k": 246,
+      "n": 335,
+      "ci95": [
+       0.685,
+       0.779
+      ]
+     },
+     "crackle": {
+      "value": 0.615,
+      "k": 75,
+      "n": 122,
+      "ci95": [
+       0.526,
+       0.696
+      ]
+     }
+    },
+    "precision": {
+     "wheeze": {
+      "value": 0.222,
+      "k": 4,
+      "n": 18,
+      "ci95": [
+       0.09,
+       0.452
+      ]
+     },
+     "normal": {
+      "value": 0.863,
+      "k": 246,
+      "n": 285,
+      "ci95": [
+       0.818,
+       0.898
+      ]
+     },
+     "crackle": {
+      "value": 0.466,
+      "k": 75,
+      "n": 161,
+      "ci95": [
+       0.39,
+       0.543
+      ]
+     }
+    },
+    "auc": {
+     "crackle": {
+      "value": 0.755,
+      "ci95_child_bootstrap": [
+       0.673,
+       0.825
+      ]
+     },
+     "wheeze": {
+      "value": 0.87,
+      "ci95_child_bootstrap": [
+       0.704,
+       0.987
+      ]
+     }
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       4,
+       2,
+       1
+      ],
+      [
+       4,
+       246,
+       85
+      ],
+      [
+       10,
+       37,
+       75
+      ]
+     ]
+    },
+    "note": "Wilson intervals treat recordings as independent and are too narrow when one child has several recordings; the child-bootstrap intervals do not have that problem."
+   }
+  },
+  "calibration_test": {
+   "crackle": {
+    "bins": [
+     {
+      "bin": "0.0-0.1",
+      "recordings": 80,
+      "mean_predicted": 0.065,
+      "observed": 0.037,
+      "observed_ci95": [
+       0.013,
+       0.105
+      ]
+     },
+     {
+      "bin": "0.1-0.2",
+      "recordings": 148,
+      "mean_predicted": 0.152,
+      "observed": 0.074,
+      "observed_ci95": [
+       0.042,
+       0.128
+      ]
+     },
+     {
+      "bin": "0.2-0.3",
+      "recordings": 152,
+      "mean_predicted": 0.249,
+      "observed": 0.092,
+      "observed_ci95": [
+       0.056,
+       0.149
+      ]
+     },
+     {
+      "bin": "0.3-0.4",
+      "recordings": 97,
+      "mean_predicted": 0.349,
+      "observed": 0.165,
+      "observed_ci95": [
+       0.104,
+       0.251
+      ]
+     },
+     {
+      "bin": "0.4-0.5",
+      "recordings": 115,
+      "mean_predicted": 0.449,
+      "observed": 0.278,
+      "observed_ci95": [
+       0.205,
+       0.366
+      ]
+     },
+     {
+      "bin": "0.5-0.6",
+      "recordings": 78,
+      "mean_predicted": 0.545,
+      "observed": 0.282,
+      "observed_ci95": [
+       0.194,
+       0.39
+      ]
+     },
+     {
+      "bin": "0.6-0.8",
+      "recordings": 97,
+      "mean_predicted": 0.694,
+      "observed": 0.443,
+      "observed_ci95": [
+       0.348,
+       0.542
+      ]
+     },
+     {
+      "bin": "0.8-1.0",
+      "recordings": 65,
+      "mean_predicted": 0.887,
+      "observed": 0.738,
+      "observed_ci95": [
+       0.62,
+       0.83
+      ]
+     }
+    ],
+    "expected_calibration_error": 0.156
+   },
+   "wheeze": {
+    "bins": [
+     {
+      "bin": "0.0-0.1",
+      "recordings": 563,
+      "mean_predicted": 0.035,
+      "observed": 0.011,
+      "observed_ci95": [
+       0.005,
+       0.023
+      ]
+     },
+     {
+      "bin": "0.1-0.2",
+      "recordings": 118,
+      "mean_predicted": 0.142,
+      "observed": 0.042,
+      "observed_ci95": [
+       0.018,
+       0.095
+      ]
+     },
+     {
+      "bin": "0.2-0.3",
+      "recordings": 61,
+      "mean_predicted": 0.241,
+      "observed": 0.049,
+      "observed_ci95": [
+       0.017,
+       0.135
+      ]
+     },
+     {
+      "bin": "0.3-0.4",
+      "recordings": 29,
+      "mean_predicted": 0.339,
+      "observed": 0.103,
+      "observed_ci95": [
+       0.036,
+       0.264
+      ]
+     },
+     {
+      "bin": "0.4-0.5",
+      "recordings": 20,
+      "mean_predicted": 0.445,
+      "observed": 0.35,
+      "observed_ci95": [
+       0.181,
+       0.567
+      ]
+     },
+     {
+      "bin": "0.5-0.6",
+      "recordings": 20,
+      "mean_predicted": 0.545,
+      "observed": 0.35,
+      "observed_ci95": [
+       0.181,
+       0.567
+      ]
+     },
+     {
+      "bin": "0.6-0.8",
+      "recordings": 12,
+      "mean_predicted": 0.688,
+      "observed": 0.667,
+      "observed_ci95": [
+       0.391,
+       0.862
+      ]
+     },
+     {
+      "bin": "0.8-1.0",
+      "recordings": 9,
+      "mean_predicted": 0.85,
+      "observed": 0.444,
+      "observed_ci95": [
+       0.189,
+       0.733
+      ]
+     }
+    ],
+    "expected_calibration_error": 0.064
+   }
+  },
+  "child_level": {
+   "crackle": {
+    "rule_chosen_on_validation": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "candidates_on_validation": [
+      {
+       "strategy": "max",
+       "threshold": 0.54,
+       "val_sensitivity": 0.819,
+       "val_specificity": 0.67,
+       "val_auc": 0.831
+      },
+      {
+       "strategy": "top2_mean",
+       "threshold": 0.46,
+       "val_sensitivity": 0.821,
+       "val_specificity": 0.696,
+       "val_auc": 0.849
+      },
+      {
+       "strategy": "mean",
+       "threshold": 0.33,
+       "val_sensitivity": 0.813,
+       "val_specificity": 0.687,
+       "val_auc": 0.825
+      }
+     ]
+    },
+    "test": {
+     "strategy": "top2_mean",
+     "threshold": 0.46,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 30.955,
+     "sensitivity": {
+      "value": 0.786,
+      "ci95_child_bootstrap": [
+       0.654,
+       0.901
+      ],
+      "single_draw_p5_p95": [
+       0.71,
+       0.844
+      ]
+     },
+     "specificity": {
+      "value": 0.717,
+      "ci95_child_bootstrap": [
+       0.635,
+       0.794
+      ],
+      "single_draw_p5_p95": [
+       0.68,
+       0.758
+      ]
+     },
+     "ppv": {
+      "value": 0.47,
+      "ci95_child_bootstrap": [
+       0.348,
+       0.591
+      ],
+      "single_draw_p5_p95": [
+       0.423,
+       0.521
+      ]
+     },
+     "npv": {
+      "value": 0.913,
+      "ci95_child_bootstrap": [
+       0.857,
+       0.962
+      ],
+      "single_draw_p5_p95": [
+       0.885,
+       0.936
+      ]
+     },
+     "auc": {
+      "value": 0.818,
+      "ci95_child_bootstrap": [
+       0.716,
+       0.9
+      ]
+     }
+    },
+    "test_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 9,
+      "draws": 200,
+      "children_with_finding_per_draw": 4.45,
+      "sensitivity": {
+       "value": 0.713,
+       "ci95_child_bootstrap": [
+        0.308,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.689,
+       "ci95_child_bootstrap": [
+        0.216,
+        0.982
+       ],
+       "single_draw_p5_p95": [
+        0.6,
+        0.8
+       ]
+      },
+      "ppv": {
+       "value": 0.692,
+       "ci95_child_bootstrap": [
+        0.284,
+        0.982
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "npv": {
+       "value": 0.711,
+       "ci95_child_bootstrap": [
+        0.263,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.6,
+        0.8
+       ]
+      },
+      "auc": {
+       "value": 0.735,
+       "ci95_child_bootstrap": [
+        0.121,
+        1.0
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 51,
+      "draws": 200,
+      "children_with_finding_per_draw": 8.09,
+      "sensitivity": {
+       "value": 0.911,
+       "ci95_child_bootstrap": [
+        0.735,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.778,
+        1.0
+       ]
+      },
+      "specificity": {
+       "value": 0.783,
+       "ci95_child_bootstrap": [
+        0.663,
+        0.889
+       ],
+       "single_draw_p5_p95": [
+        0.738,
+        0.833
+       ]
+      },
+      "ppv": {
+       "value": 0.442,
+       "ci95_child_bootstrap": [
+        0.234,
+        0.656
+       ],
+       "single_draw_p5_p95": [
+        0.353,
+        0.533
+       ]
+      },
+      "npv": {
+       "value": 0.979,
+       "ci95_child_bootstrap": [
+        0.945,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.941,
+        1.0
+       ]
+      },
+      "auc": {
+       "value": 0.956,
+       "ci95_child_bootstrap": [
+        0.844,
+        0.997
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.46,
+      "children": 68,
+      "draws": 200,
+      "children_with_finding_per_draw": 18.415,
+      "sensitivity": {
+       "value": 0.748,
+       "ci95_child_bootstrap": [
+        0.572,
+        0.899
+       ],
+       "single_draw_p5_p95": [
+        0.65,
+        0.833
+       ]
+      },
+      "specificity": {
+       "value": 0.662,
+       "ci95_child_bootstrap": [
+        0.552,
+        0.771
+       ],
+       "single_draw_p5_p95": [
+        0.608,
+        0.72
+       ]
+      },
+      "ppv": {
+       "value": 0.451,
+       "ci95_child_bootstrap": [
+        0.296,
+        0.598
+       ],
+       "single_draw_p5_p95": [
+        0.387,
+        0.516
+       ]
+      },
+      "npv": {
+       "value": 0.876,
+       "ci95_child_bootstrap": [
+        0.778,
+        0.955
+       ],
+       "single_draw_p5_p95": [
+        0.833,
+        0.917
+       ]
+      },
+      "auc": {
+       "value": 0.77,
+       "ci95_child_bootstrap": [
+        0.643,
+        0.9
+       ]
+      }
+     }
+    },
+    "shipped_analyzer_rule_on_test_for_comparison": {
+     "strategy": "top2_mean",
+     "threshold": 0.49,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 30.955,
+     "sensitivity": {
+      "value": 0.757,
+      "ci95_child_bootstrap": [
+       0.624,
+       0.879
+      ],
+      "single_draw_p5_p95": [
+       0.677,
+       0.833
+      ]
+     },
+     "specificity": {
+      "value": 0.773,
+      "ci95_child_bootstrap": [
+       0.697,
+       0.841
+      ],
+      "single_draw_p5_p95": [
+       0.737,
+       0.811
+      ]
+     },
+     "ppv": {
+      "value": 0.515,
+      "ci95_child_bootstrap": [
+       0.385,
+       0.638
+      ],
+      "single_draw_p5_p95": [
+       0.458,
+       0.575
+      ]
+     },
+     "npv": {
+      "value": 0.909,
+      "ci95_child_bootstrap": [
+       0.854,
+       0.957
+      ],
+      "single_draw_p5_p95": [
+       0.881,
+       0.938
+      ]
+     },
+     "auc": {
+      "value": 0.818,
+      "ci95_child_bootstrap": [
+       0.716,
+       0.9
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "rule_chosen_on_validation": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "candidates_on_validation": [
+      {
+       "strategy": "max",
+       "threshold": 0.4,
+       "val_sensitivity": 0.805,
+       "val_specificity": 0.851,
+       "val_auc": 0.917
+      },
+      {
+       "strategy": "top2_mean",
+       "threshold": 0.32,
+       "val_sensitivity": 0.819,
+       "val_specificity": 0.871,
+       "val_auc": 0.917
+      },
+      {
+       "strategy": "mean",
+       "threshold": 0.21,
+       "val_sensitivity": 0.802,
+       "val_specificity": 0.86,
+       "val_auc": 0.916
+      }
+     ]
+    },
+    "test": {
+     "strategy": "top2_mean",
+     "threshold": 0.32,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 15.06,
+     "sensitivity": {
+      "value": 0.614,
+      "ci95_child_bootstrap": [
+       0.376,
+       0.811
+      ],
+      "single_draw_p5_p95": [
+       0.5,
+       0.733
+      ]
+     },
+     "specificity": {
+      "value": 0.933,
+      "ci95_child_bootstrap": [
+       0.89,
+       0.969
+      ],
+      "single_draw_p5_p95": [
+       0.912,
+       0.955
+      ]
+     },
+     "ppv": {
+      "value": 0.551,
+      "ci95_child_bootstrap": [
+       0.319,
+       0.756
+      ],
+      "single_draw_p5_p95": [
+       0.466,
+       0.647
+      ]
+     },
+     "npv": {
+      "value": 0.948,
+      "ci95_child_bootstrap": [
+       0.91,
+       0.979
+      ],
+      "single_draw_p5_p95": [
+       0.928,
+       0.964
+      ]
+     },
+     "auc": {
+      "value": 0.859,
+      "ci95_child_bootstrap": [
+       0.748,
+       0.924
+      ]
+     }
+    },
+    "test_by_age": {
+     "<1 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 9,
+      "draws": 200,
+      "children_with_finding_per_draw": 4.075,
+      "sensitivity": {
+       "value": 0.707,
+       "ci95_child_bootstrap": [
+        0.25,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.8
+       ]
+      },
+      "specificity": {
+       "value": 0.523,
+       "ci95_child_bootstrap": [
+        0.083,
+        0.929
+       ],
+       "single_draw_p5_p95": [
+        0.4,
+        0.6
+       ]
+      },
+      "ppv": {
+       "value": 0.551,
+       "ci95_child_bootstrap": [
+        0.167,
+        0.931
+       ],
+       "single_draw_p5_p95": [
+        0.4,
+        0.667
+       ]
+      },
+      "npv": {
+       "value": 0.683,
+       "ci95_child_bootstrap": [
+        0.153,
+        1.0
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        0.75
+       ]
+      },
+      "auc": {
+       "value": 0.49,
+       "ci95_child_bootstrap": [
+        0.094,
+        0.897
+       ]
+      }
+     },
+     "1-<5 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 51,
+      "draws": 200,
+      "children_with_finding_per_draw": 7.325,
+      "sensitivity": {
+       "value": 0.686,
+       "ci95_child_bootstrap": [
+        0.379,
+        0.888
+       ],
+       "single_draw_p5_p95": [
+        0.5,
+        1.0
+       ]
+      },
+      "specificity": {
+       "value": 0.958,
+       "ci95_child_bootstrap": [
+        0.9,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.93,
+        0.978
+       ]
+      },
+      "ppv": {
+       "value": 0.733,
+       "ci95_child_bootstrap": [
+        0.389,
+        0.992
+       ],
+       "single_draw_p5_p95": [
+        0.571,
+        0.857
+       ]
+      },
+      "npv": {
+       "value": 0.948,
+       "ci95_child_bootstrap": [
+        0.902,
+        0.984
+       ],
+       "single_draw_p5_p95": [
+        0.909,
+        1.0
+       ]
+      },
+      "auc": {
+       "value": 0.881,
+       "ci95_child_bootstrap": [
+        0.72,
+        0.959
+       ]
+      }
+     },
+     "5-<18 y": {
+      "strategy": "top2_mean",
+      "threshold": 0.32,
+      "children": 68,
+      "draws": 200,
+      "children_with_finding_per_draw": 3.66,
+      "sensitivity": {
+       "value": 0.365,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.954
+       ],
+       "single_draw_p5_p95": [
+        0.25,
+        0.5
+       ]
+      },
+      "specificity": {
+       "value": 0.948,
+       "ci95_child_bootstrap": [
+        0.9,
+        0.988
+       ],
+       "single_draw_p5_p95": [
+        0.923,
+        0.969
+       ]
+      },
+      "ppv": {
+       "value": 0.286,
+       "ci95_child_bootstrap": [
+        0.0,
+        0.677
+       ],
+       "single_draw_p5_p95": [
+        0.167,
+        0.5
+       ]
+      },
+      "npv": {
+       "value": 0.963,
+       "ci95_child_bootstrap": [
+        0.913,
+        0.999
+       ],
+       "single_draw_p5_p95": [
+        0.952,
+        0.969
+       ]
+      },
+      "auc": {
+       "value": 0.873,
+       "ci95_child_bootstrap": [
+        0.67,
+        1.0
+       ]
+      }
+     }
+    },
+    "shipped_analyzer_rule_on_test_for_comparison": {
+     "strategy": "mean",
+     "threshold": 0.28,
+     "children": 128,
+     "draws": 200,
+     "children_with_finding_per_draw": 15.06,
+     "sensitivity": {
+      "value": 0.501,
+      "ci95_child_bootstrap": [
+       0.259,
+       0.705
+      ],
+      "single_draw_p5_p95": [
+       0.4,
+       0.615
+      ]
+     },
+     "specificity": {
+      "value": 0.939,
+      "ci95_child_bootstrap": [
+       0.895,
+       0.976
+      ],
+      "single_draw_p5_p95": [
+       0.92,
+       0.955
+      ]
+     },
+     "ppv": {
+      "value": 0.523,
+      "ci95_child_bootstrap": [
+       0.25,
+       0.759
+      ],
+      "single_draw_p5_p95": [
+       0.437,
+       0.615
+      ]
+     },
+     "npv": {
+      "value": 0.934,
+      "ci95_child_bootstrap": [
+       0.892,
+       0.968
+      ],
+      "single_draw_p5_p95": [
+       0.912,
+       0.956
+      ]
+     },
+     "auc": {
+      "value": 0.846,
+      "ci95_child_bootstrap": [
+       0.74,
+       0.91
+      ]
+     }
+    }
+   },
+   "children": {
+    "validation": 129,
+    "test": 128,
+    "visits_simulated_per_child": 200
+   }
+  }
+ }
+}

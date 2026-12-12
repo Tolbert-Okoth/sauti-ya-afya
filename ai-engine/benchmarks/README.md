@@ -70,3 +70,30 @@ clips as above. Macro-recall clean 0.70; mean over the 12 noisy conditions **0.5
 No recording was rejected, even with loud voices: the voice detector relies on energy above 2.5 kHz, and the
 paediatric stethoscope audio only reaches 4 kHz, so it rarely fires. Real phone audio (to 8 kHz) should trigger it
 more; this needs checking on phone recordings.
+
+## Honest v7 baseline (Dec 2026): `baseline_v7.json`
+
+Made by `python evaluate_model.py --sprsound-dir ... --split-manifest splits/sprsound_v7_seed42.json`. This is the
+baseline every later change is compared with. Differences from the numbers above:
+
+- **Test only for headlines.** The old top-level figure (742 recordings, accuracy 0.718) was the validation set,
+  which had also chosen the training epoch, and was computed with an older silence gate.
+- **Anonymised SPRSound files are no longer one patient.** 387 test recordings without a patient number had all
+  been given patient id 00000000. They are now grouped by release + age + sex (84 children), so the test set has
+  212 children, not 129. Results without them are reported too.
+- **Child rules are chosen on validation only**, combine method included, and pooled over 200 simulated visits
+  (up to 4 random spots) per child instead of one random draw. The wheeze rule in `analyzer.py` had been picked on
+  test children; it is reported for comparison only.
+- **Intervals everywhere**: child-bootstrap 95% intervals for AUC, accuracy, macro recall and the child-level
+  figures; Wilson intervals for per-class proportions; results per age band; calibration tables.
+
+| Test (1,219 recordings, 212 children) | Value (95% interval) |
+|---|---|
+| Macro recall | 0.675 (0.629–0.720) |
+| AUC crackles / wheeze-type | 0.784 (0.735–0.827) / 0.914 (0.876–0.945) |
+| Child crackles, top2_mean ≥ 0.46 (chosen on validation) | sens 0.68 (0.55–0.79), spec 0.78 (0.73–0.84) |
+| Child wheeze-type, top2_mean ≥ 0.32 (chosen on validation) | sens 0.71 (0.56–0.85), spec 0.92 (0.88–0.95) |
+| Crackle calibration error (ECE) | 0.175 (scores 0.6–0.8 had crackles 42% of the time) |
+
+`baseline_v7_children.csv`: one row per test child (age, share of visits with each finding, mean score, share of
+visits called positive). `child_level_v7model.json` above is the older single-draw report and is kept for history.

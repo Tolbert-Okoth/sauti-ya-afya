@@ -51,21 +51,31 @@ The app records **2–4 chest spots** per child and sends them together, with th
 | `symptoms` | free text plus ticked IMCI signs (danger signs, chest indrawing, stridor, blue lips) |
 
 Each spot is scored separately (`biomarkers.spots`). Crackle and wheeze scores are combined across spots with
-rules chosen on validation children (`evaluate_children.py`, target ≥80% sensitivity), then `classify_child`
+the rules in `analyzer.py` (`CRACKLE_COMBINE`, `WHEEZE_COMBINE`; see the table below for how each was chosen), then `classify_child`
 applies WHO IMCI logic (`imci.py`): general danger sign → refer urgently; under 2 months with fast breathing,
 chest indrawing or crackles → refer urgently; fast breathing / chest indrawing → IMCI pneumonia signs (or, with
 wheeze, a bronchodilator trial and reassessment); crackles alone → clinician review / count breathing; wheeze alone
 → IMCI wheeze pathway; otherwise Low. The response adds `explanation` (plain text for the health worker).
 
-On the 129 held-out children (`benchmarks/child_level_v7model.json`), up to 4 spots each:
+On the held-out test children (`benchmarks/baseline_v7.json`, made by `evaluate_model.py`): each child gets 200
+simulated visits of up to 4 random chest spots and the numbers are pooled over them; 95% intervals resample children.
 
 | Finding | Combine rule | Sensitivity | Specificity | Children with finding |
 |---|---|---|---|---|
-| Crackles | mean of the 2 highest spots, ≥ 0.49 | 0.79 | 0.76 | 29 |
-| Wheeze-type | mean of spots, ≥ 0.28 | 0.44 | 0.94 | 16 |
+| Crackles (chosen on validation) | mean of the 2 highest spots, ≥ 0.46 | 0.68 (0.55–0.79) | 0.78 (0.73–0.84) | ~46 of 212 |
+| Crackles (in `analyzer.py`) | mean of the 2 highest spots, ≥ 0.49 | 0.64 (0.51–0.76) | 0.83 (0.78–0.88) | ~46 of 212 |
+| Wheeze-type (chosen on validation) | mean of the 2 highest spots, ≥ 0.32 | 0.71 (0.56–0.85) | 0.92 (0.88–0.95) | ~28 of 212 |
+| Wheeze-type (in `analyzer.py`) | mean of spots, ≥ 0.28 | 0.66 (0.50–0.81)* | 0.94 (0.91–0.97)* | ~28 of 212 |
 
-Wheeze detection per child is weak (few children with wheeze in the data); breathing rate and IMCI signs still
-drive the risk level. The single-recording `POST /analyze` endpoint is unchanged.
+\* The wheeze rule currently in `analyzer.py` was picked by looking at test children, so its figures are not a
+fair estimate. `evaluate_children.py` now chooses both the combine method and the threshold on validation children
+and prints the rule `analyzer.py` would use; `analyzer.py` itself has not been changed.
+
+Caveats: 212 test children = 128 with a SPRSound patient number plus 84 groups of anonymised recordings (release +
+age + sex); without the anonymised ones crackles are 0.79 / 0.72 and wheeze 0.61 / 0.93 (128 children). Only 15
+test children are under 1 year. An earlier draft quoted wheeze 0.31 / 0.97 for a threshold of 0.50: that came from
+one random draw of spots, which made the validation threshold swing between about 0.2 and 0.6. The single-recording
+`POST /analyze` endpoint is unchanged.
 
 ## Noise handling
 
@@ -118,21 +128,38 @@ python -m pytest -q tests
 - Train / validation / test are split **by patient** (`patient_key`), so the three stethoscope-filter copies of a KAUH
   recording, or several recordings of one ICBHI patient, never straddle splits.
 - Files known to be mislabelled are listed with reasons in `data_exclusions.txt`.
-- The epoch with the best validation macro-recall is kept; test metrics are reported per class (sensitivity and
-  precision) at recording level.
+- The epoch with the best validation macro-recall is kept. Because validation makes that choice (and chooses the
+  per-child rules), the headline numbers are always the TEST numbers; validation figures are labelled as optimistic.
+- Every training run saves `<model>.split.json` (which recording went to which split). Evaluate a model only on
+  its own split: `python evaluate_model.py --sprsound-dir ... --model X.pth` (v7's split is frozen in
+  `splits/sprsound_v7_seed42.json`). The report has child-bootstrap intervals, results per age band, calibration
+  tables and child-level results, with anonymised SPRSound files grouped and excluded.
+- SPRSound files without a patient number (`_age_sex_...wav`, BioCAS 2023-2025) are grouped into one
+  pseudo-patient per release + age + sex (`--anonymised group`, default) or left out (`--anonymised exclude`).
+  Earlier code made all 387 of them one patient, so they all landed in one split. This changes the seed-42 split,
+  so a retrained model's numbers are not directly comparable with v7's.
+- `python cross_validate.py --sprsound-dir ... --folds 5` trains the recipe 5 times on patient-grouped folds and
+  reports the mean and spread of the test results (slow on CPU: roughly 2 hours per fold with the v7 settings).
 
 ## Current model (`sauti_mobilenet_v7.pth`)
 
 Pipeline v4, trained only on children: SPRSound recordings labelled per 5 s window from paediatricians' sound
 annotations (`python train_robust.py --labels sound --sprsound-dir ... --noise-aug-dir ...`), with noise augmentation.
-Held-out test: **1,219 recordings from 129 children** never seen in training (`benchmarks/children_v7model.json`).
+Held-out test: **1,219 recordings from 212 children** never seen in training (`benchmarks/baseline_v7.json`).
 
-| Sound | Sensitivity | Precision |
+| Sound | Sensitivity (95% interval) | Precision |
 |---|---|---|
-| Wheeze-type (`Asthma`) | 0.65 | 0.53 |
-| Normal | 0.75 | 0.90 |
-| Crackles (`Pneumonia`) | 0.63 | 0.39 |
+| Wheeze-type (`Asthma`) | 0.65 (0.54–0.75) | 0.53 |
+| Normal | 0.75 (0.72–0.78) | 0.90 |
+| Crackles (`Pneumonia`) | 0.63 (0.56–0.69) | 0.39 |
 
-Macro-recall 0.675 (the previous, adult-trained engine scored 0.37 on these children). Main weakness: false
-crackle alarms (about 6 in 10 crackle calls are normal recordings). Not yet measured: phone recordings, noise
-robustness on children, and per-child accuracy when several chest spots are combined.
+Macro-recall **0.675** on test (0.63–0.72; 0.71 on validation, which chose the epoch). The previous, adult-trained
+engine scored 0.37 on these children. AUC: crackles 0.78 (0.74–0.83), wheeze-type 0.91 (0.88–0.95). Without the
+anonymised recordings: macro-recall 0.65 (0.58–0.70). By age (macro-recall): under 1 year 0.64 (15 children),
+1–5 years 0.67, 5–18 years 0.61. Sensitivity intervals are Wilson intervals and treat recordings as independent,
+so they are somewhat too narrow.
+
+Main weakness: false crackle alarms. About 22% of normal recordings are flagged as crackles, and about 6 in 10
+crackle calls are normal recordings. Crackle scores are overconfident: recordings scored 0.6–0.8 had crackles about
+42% of the time. Noise robustness on children and per-child accuracy are reported above and in `benchmarks/`.
+Not yet measured: phone recordings, Kenyan children, and infants in any real number.

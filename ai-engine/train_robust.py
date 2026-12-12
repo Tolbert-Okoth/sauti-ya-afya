@@ -6,10 +6,15 @@ Train the lung-sound classifier with an honest, patient-level evaluation.
 - Uses audio_pipeline.py, exactly like the live analyzer.
 - Splits train / validation / test BY PATIENT, so no patient (and none of the
   three stethoscope-filter copies of a KAUH recording) appears in two splits.
-- Picks the epoch with the best validation macro-recall and reports test
-  metrics at recording level, aggregated the same way analyzer.py does.
-- Writes the checkpoint (weights + classes + pipeline version + metrics) and
-  model_metrics.json.
+- Picks the epoch with the best validation macro-recall. Because validation is
+  used for that choice, the HEADLINE metrics are the TEST metrics (with child-
+  bootstrap intervals, see evaluation.py); validation numbers are kept but
+  labelled as used for epoch selection.
+- Writes the checkpoint (weights + classes + pipeline version + metrics),
+  model_metrics.json and <model>.split.json (which recording went to which
+  split, so the model can always be evaluated on recordings it never saw).
+- --split-manifest reuses a saved split; --folds K --fold i trains fold i of a
+  patient-grouped K-fold cross-validation (see cross_validate.py).
 """
 import argparse
 import json
@@ -25,7 +30,8 @@ from torch.utils.data import DataLoader, TensorDataset, WeightedRandomSampler
 from torchvision import models
 
 import audio_pipeline as ap
-from pediatric_data import sprsound_recordings, sprsound_sound_recordings, window_label
+import evaluation as ev
+from pediatric_data import ANONYMISED_POLICIES, sprsound_recordings, sprsound_sound_recordings, window_label
 from noise_mix import SYNTHETIC, mix, noise_groups, synthetic_noise
 
 CLASS_DIRS = ['asthma_wheeze', 'normal', 'pneumonia']
@@ -84,8 +90,8 @@ def collect_recordings(data_dir):
                 skipped.append(rel)
                 continue
             source, age_group = source_and_age(name)
-            recordings.append({'path': os.path.join(folder, name), 'label': label, 'patient': patient_key(name),
-                               'source': source, 'age_group': age_group})
+            recordings.append({'path': os.path.join(folder, name), 'key': rel, 'label': label,
+                               'patient': patient_key(name), 'source': source, 'age_group': age_group})
     print(f"Excluded {len(skipped)} files listed in {EXCLUSIONS_FILE}")
     return recordings
 
@@ -109,6 +115,70 @@ def split_by_patient(recordings, seed, val_frac=0.15, test_frac=0.15):
     splits = defaultdict(list)
     for r in recordings:
         splits[assign[r['patient']]].append(r)
+    return splits
+
+
+def kfold_split(recordings, folds, fold, seed, val_frac=0.15):
+    """Patient-grouped, stratified K-fold: fold `fold` of `folds` is the test split.
+
+    Within each (source, child's worst class) stratum, patients are shuffled and dealt round-robin into
+    `folds` folds, so every child's recordings sit in exactly one fold and each fold has a similar mix.
+    From the remaining patients of each stratum, val_frac go to validation (epoch selection), the rest
+    to training.
+    """
+    if not 0 <= fold < folds:
+        raise ValueError(f"fold must be in 0..{folds - 1}")
+    rng = random.Random(seed)
+    patients_by_class = defaultdict(set)
+    for r in recordings:
+        patients_by_class[(r['source'], r.get('patient_label', r['label']))].add(r['patient'])
+    assign = {}
+    for _, patients in sorted(patients_by_class.items()):
+        patients = sorted(patients)
+        rng.shuffle(patients)
+        rest = [p for i, p in enumerate(patients) if i % folds != fold]
+        for i, p in enumerate(patients):
+            if i % folds == fold:
+                assign[p] = 'test'
+        n_val = max(1, round(len(rest) * val_frac)) if rest else 0
+        for i, p in enumerate(rest):
+            assign[p] = 'val' if i < n_val else 'train'
+    splits = defaultdict(list)
+    for r in recordings:
+        splits[assign[r['patient']]].append(r)
+    return splits
+
+
+def write_split_manifest(splits, path, description):
+    """Save recording key -> split (keys: SPRSound path relative to the checkout, or class_dir/file).
+    'train_unused' = training-pool recordings left out by --max-train-per-class (never trained on, but their
+    patients are training patients, so they must not be used as test data either)."""
+    manifest = {r['key']: name for name in ('train', 'train_unused', 'val', 'test') for r in splits.get(name, [])}
+    with open(path, 'w', encoding='utf-8') as fh:
+        json.dump({'description': description, 'recordings': dict(sorted(manifest.items()))}, fh, indent=0)
+
+
+def apply_split_manifest(recordings, path):
+    """Split recordings with a saved manifest. Recordings missing from it are left out (and counted)."""
+    with open(path, encoding='utf-8') as fh:
+        manifest = json.load(fh)['recordings']
+    splits, missing = defaultdict(list), 0
+    for r in recordings:
+        name = manifest.get(r['key'])
+        if name is None:
+            missing += 1
+        else:
+            splits[name].append(r)
+    if missing:
+        print(f"{missing} recordings are not in {path} and were left out")
+    by_patient = defaultdict(set)
+    for name, rs in splits.items():
+        for r in rs:
+            by_patient[r['patient']].add('train' if name == 'train_unused' else name)
+    crossing = sorted(p for p, names in by_patient.items() if len(names) > 1)
+    if crossing:
+        print(f"WARNING: {len(crossing)} patients have recordings in more than one split of {path} "
+              f"(e.g. {crossing[:3]}); evaluate per split only")
     return splits
 
 
@@ -189,10 +259,14 @@ def recording_probs(model, feats, device):
     return out
 
 
-def evaluate_groups(model, recordings, feats, device):
-    """Overall metrics plus the same metrics per age group (child / adult / unknown)."""
+def evaluate_groups(model, recordings, feats, device, intervals=False):
+    """Overall metrics plus the same metrics per age group (child / adult / unknown).
+    With intervals=True, 'all' also gets child-bootstrap / Wilson intervals and AUCs (evaluation.py)."""
     probs = recording_probs(model, feats, device)
     result = {'all': evaluate(recordings, probs)}
+    if intervals:
+        np_probs = [p.numpy() if p is not None else None for p in probs]
+        result['all_with_intervals'] = ev.recording_summary(recordings, np_probs)
     for group in sorted({r['age_group'] for r in recordings}):
         idx = [i for i, r in enumerate(recordings) if r['age_group'] == group]
         result[group] = evaluate([recordings[i] for i in idx], [probs[i] for i in idx])
@@ -265,6 +339,18 @@ def main():
                              "(Asthma=wheeze-type, Pneumonia=crackles, Normal), per 5 s window")
     parser.add_argument('--max-train-per-class', type=int, default=0,
                         help='cap training recordings per class (whole patients), 0 = no cap')
+    parser.add_argument('--anonymised', choices=ANONYMISED_POLICIES, default='group',
+                        help="SPRSound files without a patient number: 'group' = one pseudo-patient per "
+                             "release+age+sex (default), 'exclude' = leave them out")
+    parser.add_argument('--split-manifest', default='',
+                        help='reuse a saved recording -> split assignment (e.g. splits/sprsound_v7_seed42.json)')
+    parser.add_argument('--folds', type=int, default=0, help='patient-grouped K-fold cross-validation (0 = off)')
+    parser.add_argument('--fold', type=int, default=0, help='which fold is the test split when --folds is set')
+    parser.add_argument('--no-pretrained', action='store_true',
+                        help='start from random weights (machines that cannot download ImageNet weights; '
+                             'results are NOT comparable with pretrained runs)')
+    parser.add_argument('--model-out', default=MODEL_PATH)
+    parser.add_argument('--metrics-out', default=METRICS_PATH)
     args = parser.parse_args()
 
     random.seed(args.seed); np.random.seed(args.seed); torch.manual_seed(args.seed)
@@ -273,13 +359,24 @@ def main():
     if args.labels == 'sound':
         if not args.sprsound_dir:
             raise SystemExit("--labels sound needs --sprsound-dir")
-        recordings = sprsound_sound_recordings(args.sprsound_dir, CLASS_DIRS)
+        recordings = sprsound_sound_recordings(args.sprsound_dir, CLASS_DIRS, args.anonymised)
     else:
         recordings = collect_recordings(args.data)
         if args.sprsound_dir:
-            recordings += sprsound_recordings(args.sprsound_dir, CLASS_DIRS)
-    splits = split_by_patient(recordings, args.seed)
-    splits['train'] = cap_per_class(splits['train'], args.max_train_per_class, args.seed)
+            recordings += sprsound_recordings(args.sprsound_dir, CLASS_DIRS, args.anonymised)
+    if args.split_manifest:
+        splits = apply_split_manifest(recordings, args.split_manifest)
+        split_desc = f"reused from {args.split_manifest}"
+    elif args.folds:
+        splits = kfold_split(recordings, args.folds, args.fold, args.seed)
+        split_desc = f"kfold_split(folds={args.folds}, fold={args.fold}, seed={args.seed}), anonymised={args.anonymised}"
+    else:
+        splits = split_by_patient(recordings, args.seed)
+        split_desc = f"split_by_patient(seed={args.seed}), anonymised={args.anonymised}"
+    full_train = splits['train']
+    splits['train'] = cap_per_class(full_train, args.max_train_per_class, args.seed)
+    kept = {r['key'] for r in splits['train']}
+    splits['train_unused'] = [r for r in full_train if r['key'] not in kept]   # capped away: never trained on
     for name in ('train', 'val', 'test'):
         for group in sorted({r['age_group'] for r in splits[name]}):
             subset = [r for r in splits[name] if r['age_group'] == group]
@@ -287,6 +384,8 @@ def main():
             print(f"{name:5s} {group:7s}: {len(subset)} recordings, "
                   f"{len({r['patient'] for r in subset})} patients, {dict(counts)}")
     assert not ({r['patient'] for r in splits['train']} & {r['patient'] for r in splits['test']}), "patient leak"
+    split_path = os.path.splitext(args.model_out)[0] + '.split.json'
+    write_split_manifest(splits, split_path, f"Split used to train {os.path.basename(args.model_out)}: {split_desc}")
 
     print("Featurising (decoding + spectrograms)...")
     feats = {'train': featurise(splits['train'], args.noise_aug_dir, args.noise_copies, args.seed),
@@ -301,7 +400,7 @@ def main():
     sampler = WeightedRandomSampler(sample_weights, num_samples=len(y_train), replacement=True)
     loader = DataLoader(TensorDataset(x_train, y_train), batch_size=args.batch_size, sampler=sampler)
 
-    model = build_model().to(device)
+    model = build_model(pretrained=not args.no_pretrained).to(device)
     criterion = nn.CrossEntropyLoss()
     optimizer = torch.optim.Adam(model.parameters(), lr=args.lr)
 
@@ -342,15 +441,18 @@ def main():
         'note': ("Held-out patients only, reported overall and per age group. 'child' = SPRSound "
                  "(Shanghai, ages 1 month-18 years) plus KAUH patients under 18; 'unknown' = ICBHI and "
                  "clips without age information (mostly adults)."),
-        'validation': evaluate_groups(model, splits['val'], feats['val'], device),
-        'test': evaluate_groups(model, splits['test'], feats['test'], device),
+        'split': {'how': split_desc, 'manifest': os.path.basename(split_path), 'anonymised': args.anonymised},
+        'headline': "'test' (held-out patients, never used for any choice). 'validation_used_for_epoch_selection' "
+                    "picked the epoch and is optimistic.",
+        'test': evaluate_groups(model, splits['test'], feats['test'], device, intervals=True),
+        'validation_used_for_epoch_selection': evaluate_groups(model, splits['val'], feats['val'], device),
     }
     torch.save({'state_dict': best_state, 'classes': CLASSES,
-                'pipeline_version': ap.PIPELINE_VERSION, 'metrics': metrics}, MODEL_PATH)
-    with open(METRICS_PATH, 'w', encoding='utf-8') as fh:
+                'pipeline_version': ap.PIPELINE_VERSION, 'metrics': metrics}, args.model_out)
+    with open(args.metrics_out, 'w', encoding='utf-8') as fh:
         json.dump(metrics, fh, indent=2)
-    print(json.dumps(metrics['test'], indent=2))
-    print(f"Saved {MODEL_PATH} and {METRICS_PATH} (best epoch {best_epoch})")
+    print(json.dumps(metrics['test']['all'], indent=2))
+    print(f"Saved {args.model_out}, {args.metrics_out} and {split_path} (best epoch {best_epoch})")
 
 
 if __name__ == '__main__':
