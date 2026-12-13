@@ -43,8 +43,11 @@ records to the clinic or load the queue, and it says so on screen.
 
 ## Things to know
 
-- **One recording per child on the server.** The server keeps one audio file per record, so only
-  the first recorded spot's audio is uploaded. All spots are analysed and their results are kept.
+- **Every spot's recording is kept.** The app uploads each recorded spot as `files` with their places
+  in `recording_spots`. The server stores each one and lists them in `biomarkers.recordings`, and
+  the clinic can play each spot. `recording_url` still holds the first one for older readers. A
+  record sent again later from the Today screen carries the result but not the audio, because the
+  phone cannot keep audio between visits.
 - **Spot numbers are places on the back.** The engine numbers spots in upload order. The app
   rewrites them to 1 upper left, 2 upper right, 3 lower left, 4 lower right before saving, and
   marks such records with `client: "v2"` in the biomarkers.
@@ -56,6 +59,15 @@ records to the clinic or load the queue, and it says so on screen.
 - **Accuracy is shown as tested.** In testing on 212 children, crackles were found in about 64 in
   100 children who had them (specificity 0.84) and wheeze in about 71 in 100 (specificity 0.92).
   Stridor was checked on very few children, so the app says so wherever it appears.
+
+## Server changes that came with this client
+
+- `POST /api/patients` takes up to four `files` plus `recording_spots`, and still takes one `file`.
+- `/api/hard-reset`, `/api/seed-roles` and `/api/seed-counties` are now POST only and shut unless
+  the server has an `ADMIN_KEY` of 16 or more characters and the request sends it as `X-Admin-Key`.
+  The reset also needs the header `X-Confirm-Reset: drop-all-tables`.
+- `/api/users` (list and delete) is limited to signed-in users whose role is ADMIN, so the
+  anonymous sign-in this client uses cannot reach it.
 
 ## Removed from the old client
 

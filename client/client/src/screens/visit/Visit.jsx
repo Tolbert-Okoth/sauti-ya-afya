@@ -50,7 +50,7 @@ export default function Visit() {
   const right = bpm ? t('countDone', { n: bpm }) : `${t('breathing')} ${t('notCounted')}`;
   const positions = [1, 2, 3, 4].filter((n) => recordings[n]);
 
-  const persist = useCallback(async (res, record, audio) => {
+  const persist = useCallback(async (res, record, audios) => {
     const band = bandOf(res.risk_level_output, res.preliminary_assessment);
     const visit = {
       id: visitId,
@@ -63,10 +63,10 @@ export default function Visit() {
       pending: record,
     };
     saveVisit(visit);
-    savedRef.current = { visit, record, audio };
+    savedRef.current = { visit, record, audios };
     setSave({ state: 'saving', why: '' });
     try {
-      const saved = await savePatient(record, audio);
+      const saved = await savePatient(record, audios);
       saveVisit({ ...visit, sent: true, serverId: saved?.id ?? null, pending: null });
       setSave({ state: 'saved', why: '' });
     } catch (err) {
@@ -109,7 +109,7 @@ export default function Visit() {
       };
       setResult(res);
       setStep('result');
-      persist(res, buildRecord(res), recordings[positions[0]]);
+      persist(res, buildRecord(res), positions.map((n) => ({ spot: n, ...recordings[n] })));
     } catch (err) {
       if (err.name === 'AbortError') return;
       setAnalysisError(err.message);
@@ -135,7 +135,7 @@ export default function Visit() {
     };
     setResult(res);
     setStep('result');
-    persist(res, buildRecord(res), null);
+    persist(res, buildRecord(res), []);
   };
 
   const sendAgain = async () => {
@@ -143,7 +143,7 @@ export default function Visit() {
     if (!s) return;
     setSave({ state: 'saving', why: '' });
     try {
-      const saved = await savePatient(s.record, s.audio);
+      const saved = await savePatient(s.record, s.audios);
       saveVisit({ ...s.visit, sent: true, serverId: saved?.id ?? null, pending: null });
       setSave({ state: 'saved', why: '' });
     } catch (err) {

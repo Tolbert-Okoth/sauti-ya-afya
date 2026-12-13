@@ -20,13 +20,14 @@ export default function Today() {
   const [sendError, setSendError] = useState('');
   const unsent = visits.filter((v) => !v.sent).length;
 
-  // Records that did not reach the server are kept on the phone without their audio.
+  // Records that did not reach the server are kept on the phone without their audio
+  // (localStorage cannot hold it), so a send from here carries the result only.
   const sendAgain = async () => {
     setSending(true);
     setSendError('');
     for (const v of visits.filter((x) => !x.sent && x.pending)) {
       try {
-        const saved = await savePatient(v.pending, null);
+        const saved = await savePatient(v.pending, []);
         saveVisit({ ...v, sent: true, serverId: saved?.id ?? null, pending: null });
       } catch (err) {
         setSendError(err.message);

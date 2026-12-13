@@ -190,7 +190,8 @@ const en = {
   nothing: 'Nothing',
   notUsed: 'Not used: {why}',
   scoresNote: 'Scores are the model’s raw output, not chances. Crackles are flagged when any spot reaches {c}, wheeze when the two highest spots average {w}. Stridor is new and was checked on very few children.',
-  recordingFrom: 'Recording from the first spot. The server keeps only one recording per child.',
+  recordingFrom: 'One recording was kept for this child, from the first spot.',
+  recordings: 'Recordings',
   noRecording: 'No recording was saved for this child.',
   whatsapp: 'Message caregiver on WhatsApp',
   call: 'Call caregiver',
@@ -380,6 +381,7 @@ const sw = {
   checkNow: 'Angalia kifua cha {name} sasa',
   sendAgainShort: 'Tuma tena',
   dangerSummary: 'Dalili ya hatari: {signs}',
+  recordings: 'Rekodi',
 };
 
 const DICTS = { en, sw };

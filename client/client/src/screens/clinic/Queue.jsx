@@ -57,6 +57,7 @@ function CaseView({ record, onResolved }) {
   const c = thresholds.crackles?.[1] ?? 0.45;
   const w = thresholds.wheeze?.[1] ?? 0.32;
   const src = audioUrl(record.recording_url);
+  const recs = (bm.recordings || []).filter((r) => r && r.url).sort((a, b) => a.spot - b.spot);
 
   const resolve = async () => {
     if (!window.confirm(t('resolveConfirm', { name: record.name }))) return;
@@ -139,7 +140,17 @@ function CaseView({ record, onResolved }) {
           )}
         </dl>
 
-        {src ? (
+        {recs.length > 0 ? (
+          <div className="recordings">
+            <h2>{t('recordings')}</h2>
+            {recs.map((r) => (
+              <div key={r.spot}>
+                <span>{r.spot}. {t(`spot${r.spot}`)}</span>
+                <audio controls preload="none" src={audioUrl(r.url)} aria-label={t('spotN', { n: r.spot })} />
+              </div>
+            ))}
+          </div>
+        ) : src ? (
           <div>
             <audio controls preload="none" src={src} />
             <p className="small">{t('recordingFrom')}</p>

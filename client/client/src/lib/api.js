@@ -26,10 +26,13 @@ export const getCounties = () => request('/counties');
 export const getPatients = () => request('/patients');
 export const deletePatient = (id) => request(`/patients/${id}`, { method: 'DELETE' });
 
-// The server keeps one audio file per child (the first recorded spot).
-export function savePatient(record, audio) {
+// audios: [{ spot, blob, ext }] for each recorded spot, in order. The server keeps each spot's
+// recording and lists them in biomarkers.recordings.
+export function savePatient(record, audios = []) {
   const form = new FormData();
-  if (audio) form.append('file', audio.blob, `recording.${audio.ext}`);
+  const list = audios.filter((a) => a && a.blob);
+  list.forEach((a) => form.append('files', a.blob, `spot${a.spot}.${a.ext}`));
+  if (list.length) form.append('recording_spots', JSON.stringify(list.map((a) => a.spot)));
   const fields = {
     name: record.name,
     age: record.ageLabel,

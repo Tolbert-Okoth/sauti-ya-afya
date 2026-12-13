@@ -6,6 +6,7 @@ const admin = require('firebase-admin');
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2; 
 const stream = require('stream'); 
+const { MAX_SPOTS, parseSpots, requireAdminKey, isAnonymous } = require('./lib/guards');
 require('dotenv').config();
 
 const app = express();
@@ -86,9 +87,12 @@ const db = new Pool(dbConfig);
 // ==========================================
 // 4. DATABASE SEEDING & RESET
 // ==========================================
+// These change or wipe the database, so they are POST only and shut unless ADMIN_KEY is set
+// (16+ characters) and the request sends it in the X-Admin-Key header, for example:
+//   curl -X POST -H "X-Admin-Key: $ADMIN_KEY" https://<server>/api/seed-counties
 
 // 🛠️ SEED ROLES ROUTE (Run this to set up Admins/Doctors)
-app.get('/api/seed-roles', async (req, res) => {
+app.post('/api/seed-roles', requireAdminKey, async (req, res) => {
   try {
     console.log("⚠️ SEEDING USER ROLES...");
 
@@ -118,7 +122,7 @@ app.get('/api/seed-roles', async (req, res) => {
 });
 
 // 🛠️ SEED COUNTIES ROUTE (Run this to fix the Dropdown!)
-app.get('/api/seed-counties', async (req, res) => {
+app.post('/api/seed-counties', requireAdminKey, async (req, res) => {
   const kenyaCounties = [
     { code: 1, name: "Mombasa" }, { code: 2, name: "Kwale" }, { code: 3, name: "Kilifi" },
     { code: 4, name: "Tana River" }, { code: 5, name: "Lamu" }, { code: 6, name: "Taita Taveta" },
@@ -157,8 +161,11 @@ app.get('/api/seed-counties', async (req, res) => {
   }
 });
 
-// 🛠️ HARD RESET ROUTE
-app.get('/api/hard-reset', async (req, res) => {
+// 🛠️ HARD RESET ROUTE: drops every table, including all patient records.
+app.post('/api/hard-reset', requireAdminKey, async (req, res) => {
+  if (req.get('X-Confirm-Reset') !== 'drop-all-tables') {
+    return res.status(400).send('Send the header X-Confirm-Reset: drop-all-tables to confirm.');
+  }
   try {
     console.log("⚠️ STARTING HARD DATABASE RESET...");
     await db.query('DROP TABLE IF EXISTS user_settings CASCADE');
@@ -234,7 +241,7 @@ app.get('/api/hard-reset', async (req, res) => {
 // 5. MULTER & CLOUDINARY
 // ==========================================
 const storage = multer.memoryStorage();
-const upload = multer({ storage });
+const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024, files: MAX_SPOTS + 1 } });
 
 const uploadToCloudinary = (buffer, folder = 'audio') => {
   return new Promise((resolve, reject) => {
@@ -263,6 +270,18 @@ const verifyToken = async (req, res, next) => {
     next();
   } catch (e) {
     return res.status(403).send('Invalid Token');
+  }
+};
+
+// Staff-only routes: a signed-in (not anonymous) user whose row in users has role ADMIN.
+const requireAdmin = async (req, res, next) => {
+  if (isAnonymous(req.user)) return res.status(403).send('Admins only');
+  try {
+    const r = await db.query('SELECT role FROM users WHERE email = $1', [req.user.email]);
+    if (r.rows[0]?.role !== 'ADMIN') return res.status(403).send('Admins only');
+    return next();
+  } catch (err) {
+    return res.status(500).send('Server Error');
   }
 };
 
@@ -323,7 +342,10 @@ app.get('/api/system-config', verifyToken, async (req, res) => {
 
 // ✅ SAVE PATIENT (BULLETPROOF VERSION)
 // This updated version handles upload failures gracefully so the app doesn't crash.
-app.post('/api/patients', verifyToken, upload.single('file'), async (req, res) => {
+// Audio: up to four chest spots as `files` (with their places on the back as a JSON array in
+// `recording_spots`), or one legacy `file`. Each spot's URL is kept in biomarkers.recordings;
+// recording_url keeps the first one so older readers still find a recording.
+app.post('/api/patients', verifyToken, upload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_SPOTS }]), async (req, res) => {
   try {
     console.log("📝 Received Save Request for:", req.body.name);
 
@@ -335,10 +357,26 @@ app.post('/api/patients', verifyToken, upload.single('file'), async (req, res) =
     // --- 1. SAFE AUDIO UPLOAD ---
     // If audio upload fails (timeout/network), we log it but continue saving the record.
     let recordingUrl = null;
-    if (req.file) {
+    const spotFiles = req.files?.files || [];
+    const legacyFile = req.files?.file?.[0];
+    let recordings = [];
+    if (spotFiles.length) {
+        const positions = parseSpots(req.body.recording_spots, spotFiles.length);
+        console.log(`🔹 Uploading ${spotFiles.length} spot recordings to Cloudinary...`);
+        recordings = await Promise.all(spotFiles.map(async (f, i) => {
+            try {
+                const result = await uploadToCloudinary(f.buffer, 'sautiyaafya-audio');
+                return { spot: positions[i], url: result.secure_url };
+            } catch (audioErr) {
+                console.error(`⚠️ SPOT ${positions[i]} AUDIO UPLOAD FAILED (Skipping):`, audioErr.message);
+                return { spot: positions[i], url: null };
+            }
+        }));
+        recordingUrl = recordings.find((r) => r.url)?.url || null;
+    } else if (legacyFile) {
         try {
             console.log("🔹 Uploading Audio to Cloudinary...");
-            const result = await uploadToCloudinary(req.file.buffer, 'sautiyaafya-audio');
+            const result = await uploadToCloudinary(legacyFile.buffer, 'sautiyaafya-audio');
             recordingUrl = result.secure_url; 
             console.log(`✅ Audio Uploaded: ${recordingUrl}`);
         } catch (audioErr) {
@@ -378,6 +416,7 @@ app.post('/api/patients', verifyToken, upload.single('file'), async (req, res) =
         console.error("⚠️ JSON Parse Error (Using empty obj):", parseErr.message);
         safeBiomarkers = {}; 
     }
+    if (recordings.length) safeBiomarkers = { ...safeBiomarkers, recordings };
 
     // --- 4. SAFE DATE HANDLING ---
     // Postgres throws error on empty string dates. Convert "" to NULL.
@@ -437,7 +476,7 @@ app.get('/api/patients', verifyToken, async (req, res) => {
     }
 });
 
-app.get('/api/users', verifyToken, async (req, res) => {
+app.get('/api/users', verifyToken, requireAdmin, async (req, res) => {
   try {
     const result = await db.query('SELECT id, email, role, county_id, firebase_uid FROM users ORDER BY role');
     res.json(result.rows);
@@ -446,7 +485,7 @@ app.get('/api/users', verifyToken, async (req, res) => {
   }
 });
 
-app.delete('/api/users/:id', verifyToken, async (req, res) => {
+app.delete('/api/users/:id', verifyToken, requireAdmin, async (req, res) => {
   try {
     await db.query('DELETE FROM users WHERE id = $1', [req.params.id]);
     res.json({ message: "User deleted" });
