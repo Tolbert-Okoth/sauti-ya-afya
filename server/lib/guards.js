@@ -26,7 +26,7 @@ function adminKeyMatches(given, expected) {
   return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
-// Express middleware for the reset and seed routes: they answer 404 unless ADMIN_KEY is set,
+// Express middleware for the reset, seed and staff-list routes: they answer 404 unless ADMIN_KEY is set,
 // and 403 unless the X-Admin-Key header matches it.
 function requireAdminKey(req, res, next) {
   const expected = process.env.ADMIN_KEY;
@@ -35,9 +35,4 @@ function requireAdminKey(req, res, next) {
   return next();
 }
 
-// Anonymous Firebase users (the no-sign-in client) are never staff.
-function isAnonymous(user) {
-  return !user || user.firebase?.sign_in_provider === 'anonymous' || !user.email;
-}
-
-module.exports = { MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey, isAnonymous };
+module.exports = { MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey };

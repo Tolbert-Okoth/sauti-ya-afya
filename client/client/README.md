@@ -21,7 +21,7 @@ The old addresses `/chw`, `/doctor`, `/doctor/patients` and `/doctor/analytics` 
 
 ```bash
 npm install
-cp .env.example .env   # then fill in the Firebase keys
+cp .env.example .env   # only needed to point at other servers
 npm start              # http://localhost:3000
 npm test               # IMCI and display logic
 npm run build          # production build in build/
@@ -31,15 +31,13 @@ On localhost the app talks to the server on port 5000 and the engine on port 800
 uses the Render services, or `REACT_APP_SERVER_URL` and `REACT_APP_AI_URL` when set. The existing
 `REACT_APP_*` variables keep working with Vite.
 
-## No sign-in, but the server stays protected
+## No sign-in at all
 
-There are no login screens in this prototype. The app signs in to Firebase anonymously in the
-background, so the server still checks a Firebase token on every route and patient records are
-not open to the internet.
-
-Before deploying, turn on anonymous sign-in: Firebase console, Authentication, Sign-in method,
-Anonymous, Enable. Until then the app can still record and check a child, but it cannot send
-records to the clinic or load the queue, and it says so on screen.
+There are no logins in this prototype, and Firebase is gone from both the app and the server.
+The server answers patient requests from anyone who can reach it. That means anyone with the
+server's address can list every child's record (names and phone numbers included) and delete
+them, from a browser or a tool like curl. Use test data only until some form of access control
+comes back.
 
 ## Things to know
 
@@ -66,8 +64,10 @@ records to the clinic or load the queue, and it says so on screen.
 - `/api/hard-reset`, `/api/seed-roles` and `/api/seed-counties` are now POST only and shut unless
   the server has an `ADMIN_KEY` of 16 or more characters and the request sends it as `X-Admin-Key`.
   The reset also needs the header `X-Confirm-Reset: drop-all-tables`.
-- `/api/users` (list and delete) is limited to signed-in users whose role is ADMIN, so the
-  anonymous sign-in this client uses cannot reach it.
+- `/api/users` (list and delete) needs the same `X-Admin-Key` as the reset and seed routes.
+- Firebase is removed: no token check, and `/api/login`, `/api/register` and `/api/settings` are
+  gone because nothing uses them now. New records get county 47 (Nairobi) as `county_id`; the
+  county the health worker picked is kept in `location`, as before.
 
 ## Removed from the old client
 

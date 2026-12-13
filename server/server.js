@@ -2,11 +2,10 @@
 const express = require('express');
 const cors = require('cors'); 
 const { Pool } = require('pg');
-const admin = require('firebase-admin'); 
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2; 
 const stream = require('stream'); 
-const { MAX_SPOTS, parseSpots, requireAdminKey, isAnonymous } = require('./lib/guards');
+const { MAX_SPOTS, parseSpots, requireAdminKey } = require('./lib/guards');
 require('dotenv').config();
 
 const app = express();
@@ -22,20 +21,6 @@ cloudinary.config({
   secure: true
 });
 
-let serviceAccount;
-try {
-  if (process.env.FIREBASE_SERVICE_ACCOUNT) {
-    serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
-  } else {
-    serviceAccount = require('./config/serviceAccountKey.json');
-  }
-
-  admin.initializeApp({
-    credential: admin.credential.cert(serviceAccount)
-  });
-} catch (error) {
-  console.error("Firebase Init Error:", error.message);
-}
 
 // ==========================================
 // 2. MIDDLEWARE (DYNAMIC CORS)
@@ -87,7 +72,7 @@ const db = new Pool(dbConfig);
 // ==========================================
 // 4. DATABASE SEEDING & RESET
 // ==========================================
-// These change or wipe the database, so they are POST only and shut unless ADMIN_KEY is set
+// These change or wipe the database (as do /api/users below), so they are shut unless ADMIN_KEY is set
 // (16+ characters) and the request sends it in the X-Admin-Key header, for example:
 //   curl -X POST -H "X-Admin-Key: $ADMIN_KEY" https://<server>/api/seed-counties
 
@@ -259,31 +244,10 @@ const uploadToCloudinary = (buffer, folder = 'audio') => {
 };
 
 // ==========================================
-// 6. AUTH MIDDLEWARE
+// 6. NO SIGN-IN
 // ==========================================
-const verifyToken = async (req, res, next) => {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).send('Unauthorized');
-  try {
-    const decodedValue = await admin.auth().verifyIdToken(token);
-    req.user = decodedValue;
-    next();
-  } catch (e) {
-    return res.status(403).send('Invalid Token');
-  }
-};
-
-// Staff-only routes: a signed-in (not anonymous) user whose row in users has role ADMIN.
-const requireAdmin = async (req, res, next) => {
-  if (isAnonymous(req.user)) return res.status(403).send('Admins only');
-  try {
-    const r = await db.query('SELECT role FROM users WHERE email = $1', [req.user.email]);
-    if (r.rows[0]?.role !== 'ADMIN') return res.status(403).send('Admins only');
-    return next();
-  } catch (err) {
-    return res.status(500).send('Server Error');
-  }
-};
+// The prototype has no logins: patient routes answer anyone who can reach the server.
+// Only the reset, seed and staff routes are guarded, by ADMIN_KEY (see section 4).
 
 // ==========================================
 // 7. ROUTES
@@ -293,41 +257,7 @@ app.get('/', (req, res) => res.send("🛡️ SautiYaAfya Backend Online"));
 app.get('/health', (req, res) => res.status(200).send('OK'));
 
 // ✅ SMART LOGIN ROUTE
-app.post('/api/login', verifyToken, async (req, res) => {
-  const { email, uid } = req.user;
-  try {
-    const user = await db.query(
-      `INSERT INTO users (email, role, firebase_uid) 
-       VALUES ($1, 'CHW', $2) 
-       ON CONFLICT (email) 
-       DO UPDATE SET 
-         firebase_uid = EXCLUDED.firebase_uid
-       RETURNING *`,
-      [email, uid]
-    );
-    res.json({ role: user.rows[0].role });
-  } catch (err) {
-    console.error("Login DB Error:", err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
-app.post('/api/register', verifyToken, async (req, res) => {
-    const { role, county_id } = req.body;
-    const { email, uid } = req.user;
-    try {
-        const newUser = await db.query(
-            "INSERT INTO users (firebase_uid, email, role, county_id) VALUES ($1, $2, $3, $4) RETURNING *",
-            [uid, email, role || 'CHW', county_id || 1]
-        );
-        res.json(newUser.rows[0]);
-    } catch (err) {
-        console.error("Registration Error:", err);
-        res.status(500).json({ message: "Server Error" });
-    }
-});
-
-app.get('/api/counties', verifyToken, async (req, res) => {
+app.get('/api/counties', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM counties ORDER BY code ASC');
         res.json(result.rows);
@@ -336,7 +266,7 @@ app.get('/api/counties', verifyToken, async (req, res) => {
     }
 });
 
-app.get('/api/system-config', verifyToken, async (req, res) => {
+app.get('/api/system-config', async (req, res) => {
     res.json({ confidence_threshold: 0.75 });
 });
 
@@ -345,7 +275,7 @@ app.get('/api/system-config', verifyToken, async (req, res) => {
 // Audio: up to four chest spots as `files` (with their places on the back as a JSON array in
 // `recording_spots`), or one legacy `file`. Each spot's URL is kept in biomarkers.recordings;
 // recording_url keeps the first one so older readers still find a recording.
-app.post('/api/patients', verifyToken, upload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_SPOTS }]), async (req, res) => {
+app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_SPOTS }]), async (req, res) => {
   try {
     console.log("📝 Received Save Request for:", req.body.name);
 
@@ -422,14 +352,8 @@ app.post('/api/patients', verifyToken, upload.fields([{ name: 'file', maxCount: 
     // Postgres throws error on empty string dates. Convert "" to NULL.
     const safeDob = dob === "" ? null : dob;
 
-    const email = req.user.email;
-    let county_id = 47; // Default Nairobi
-    try {
-        const userRes = await db.query('SELECT county_id FROM users WHERE email = $1', [email]);
-        if (userRes.rows.length > 0) county_id = userRes.rows[0].county_id;
-    } catch (dbErr) {
-        console.error("⚠️ County Lookup Failed (Using default):", dbErr.message);
-    }
+    // No sign-in, so no user to take a county from: the county name is kept in `location`.
+    const county_id = 47;
 
     // --- 5. DATABASE INSERT ---
     const query = `
@@ -458,7 +382,7 @@ app.post('/api/patients', verifyToken, upload.fields([{ name: 'file', maxCount: 
   }
 });
 
-app.delete('/api/patients/:id', verifyToken, async (req, res) => {
+app.delete('/api/patients/:id', async (req, res) => {
     try {
         await db.query('DELETE FROM patients WHERE id = $1', [req.params.id]);
         res.json({ message: "Case Resolved" });
@@ -467,7 +391,7 @@ app.delete('/api/patients/:id', verifyToken, async (req, res) => {
     }
 });
 
-app.get('/api/patients', verifyToken, async (req, res) => {
+app.get('/api/patients', async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM patients ORDER BY created_at DESC');
         res.json(result.rows);
@@ -476,7 +400,7 @@ app.get('/api/patients', verifyToken, async (req, res) => {
     }
 });
 
-app.get('/api/users', verifyToken, requireAdmin, async (req, res) => {
+app.get('/api/users', requireAdminKey, async (req, res) => {
   try {
     const result = await db.query('SELECT id, email, role, county_id, firebase_uid FROM users ORDER BY role');
     res.json(result.rows);
@@ -485,7 +409,7 @@ app.get('/api/users', verifyToken, requireAdmin, async (req, res) => {
   }
 });
 
-app.delete('/api/users/:id', verifyToken, requireAdmin, async (req, res) => {
+app.delete('/api/users/:id', requireAdminKey, async (req, res) => {
   try {
     await db.query('DELETE FROM users WHERE id = $1', [req.params.id]);
     res.json({ message: "User deleted" });
@@ -494,7 +418,7 @@ app.delete('/api/users/:id', verifyToken, requireAdmin, async (req, res) => {
   }
 });
 
-app.get('/api/analytics', verifyToken, async (req, res) => {
+app.get('/api/analytics', async (req, res) => {
   try {
     const riskQuery = await db.query('SELECT risk_level, COUNT(*) FROM patients GROUP BY risk_level');
     const locQuery = await db.query('SELECT location, COUNT(*) FROM patients GROUP BY location');
@@ -504,57 +428,6 @@ app.get('/api/analytics', verifyToken, async (req, res) => {
   }
 });
 
-app.get('/api/settings', verifyToken, async (req, res) => {
-  try {
-    const { email } = req.user;
-    const userRes = await db.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (userRes.rows.length === 0) return res.status(404).send('User not found');
-    const userId = userRes.rows[0].id;
-    const settingsRes = await db.query('SELECT * FROM user_settings WHERE user_id = $1', [userId]);
-    
-    if (settingsRes.rows.length === 0) {
-        const newSettings = await db.query(`INSERT INTO user_settings (user_id) VALUES ($1) RETURNING *`, [userId]);
-        return res.json(newSettings.rows[0]);
-    }
-    res.json(settingsRes.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Server Error');
-  }
-});
-
-app.put('/api/settings', verifyToken, async (req, res) => {
-  try {
-    const { email } = req.user;
-    const { 
-      language, offline_mode, auto_upload, notifications_enabled,
-      confidence_threshold, export_moh, retain_logs 
-    } = req.body;
-
-    const userRes = await db.query('SELECT id FROM users WHERE email = $1', [email]);
-    if (userRes.rows.length === 0) return res.status(404).send('User not found');
-    const userId = userRes.rows[0].id;
-
-    const updateRes = await db.query(
-      `UPDATE user_settings 
-       SET language = COALESCE($1, language),
-           offline_mode = COALESCE($2, offline_mode),
-           auto_upload = COALESCE($3, auto_upload),
-           notifications_enabled = COALESCE($4, notifications_enabled),
-           confidence_threshold = COALESCE($5, confidence_threshold),
-           export_moh = COALESCE($6, export_moh),
-           retain_logs = COALESCE($7, retain_logs),
-           updated_at = CURRENT_TIMESTAMP
-       WHERE user_id = $8
-       RETURNING *`,
-      [language, offline_mode, auto_upload, notifications_enabled, confidence_threshold, export_moh, retain_logs, userId]
-    );
-    res.json(updateRes.rows[0]);
-  } catch (err) {
-    console.error(err);
-    res.status(500).send('Server Error');
-  }
-});
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

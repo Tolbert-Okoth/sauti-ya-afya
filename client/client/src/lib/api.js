@@ -1,15 +1,17 @@
+// No sign-in in this prototype: the server answers every request without a token.
 import config from '../config';
-import { getIdToken, ServerAccessError } from './firebase';
+
+export class ServerAccessError extends Error {
+  constructor(code, message) {
+    super(message);
+    this.code = code;
+  }
+}
 
 async function request(path, { method = 'GET', body } = {}) {
-  const token = await getIdToken();
   let res;
   try {
-    res = await fetch(`${config.API_BASE_URL}${path}`, {
-      method,
-      body,
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    res = await fetch(`${config.API_BASE_URL}${path}`, { method, body });
   } catch {
     throw new ServerAccessError('offline', 'The server could not be reached. It may be starting up; try again in a minute.');
   }

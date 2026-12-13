@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { parseSpots, adminKeyMatches, requireAdminKey, isAnonymous } = require('./guards');
+const { parseSpots, adminKeyMatches, requireAdminKey } = require('./guards');
 
 test('parseSpots keeps valid positions in upload order', () => {
   assert.deepStrictEqual(parseSpots('[1,3,4]', 3), [1, 3, 4]);
@@ -44,10 +44,4 @@ test('requireAdminKey answers 404 with no key set and 403 with a wrong key', () 
   requireAdminKey({ get: () => 'a-long-admin-key-123' }, fakeRes(), next);
   assert.strictEqual(called, true);
   if (saved === undefined) delete process.env.ADMIN_KEY; else process.env.ADMIN_KEY = saved;
-});
-
-test('isAnonymous', () => {
-  assert.strictEqual(isAnonymous({ firebase: { sign_in_provider: 'anonymous' } }), true);
-  assert.strictEqual(isAnonymous({ email: 'a@b.c', firebase: { sign_in_provider: 'password' } }), false);
-  assert.strictEqual(isAnonymous(null), true);
 });

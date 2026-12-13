@@ -117,8 +117,8 @@ More detail: [`ai-engine/README.md`](ai-engine/README.md).
 | Part | Technology |
 |---|---|
 | AI engine | Python, PyTorch (MobileNetV2), torchaudio, FastAPI, Groq LLM |
-| Frontend | React 19, React Router, Bootstrap, Recharts, React-Leaflet |
-| Backend | Node.js, Express, PostgreSQL, Firebase Auth, Cloudinary |
+| Frontend | React 19, React Router, Vite |
+| Backend | Node.js, Express, PostgreSQL, Cloudinary (no sign-in in the prototype) |
 | Deployment | Vercel (frontend), Render (API and AI engine) |
 
 ## Run it locally
@@ -137,7 +137,7 @@ cd server && npm install && npm start
 cd client/client && npm install && npm start
 ```
 
-Each part needs its own `.env` (API URLs, Firebase keys, database URL, Groq key).
+Each part needs its own `.env` (API URLs, database URL, Cloudinary and Groq keys).
 
 ## Author
 
