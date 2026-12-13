@@ -1,70 +1,64 @@
-# Getting Started with Create React App
+# Sauti ya Afya client: Ramani ya Kifua
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+The web app health workers and clinicians use. A health worker counts breaths, checks the IMCI
+danger signs and records up to four spots on a child's back with the phone. The listening engine
+marks crackles, wheeze and possible stridor on a chest map, and the record goes to the clinic
+queue. It is a screening aid for trained health workers, not a diagnosis.
 
-## Available Scripts
+## Screens
 
-In the project directory, you can run:
+| Address | Who | What |
+| --- | --- | --- |
+| `/` | everyone | Choose "I'm with a child" or "I'm at the clinic", and the language |
+| `/today` | health worker | Children seen on this phone today, and Send again for any not sent |
+| `/visit` | health worker | Child, breaths, danger signs, chest, result |
+| `/clinic` | clinician | Queue in IMCI bands (refer, review, home care) with the chest map, scores and recording |
+| `/clinic/trends` | clinician | Counts by band, by county and by what the phones heard |
 
-### `npm start`
+The old addresses `/chw`, `/doctor`, `/doctor/patients` and `/doctor/analytics` redirect to the new ones.
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+## Run it
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+```bash
+npm install
+cp .env.example .env   # then fill in the Firebase keys
+npm start              # http://localhost:3000
+npm test               # IMCI and display logic
+npm run build          # production build in build/
+```
 
-### `npm test`
+On localhost the app talks to the server on port 5000 and the engine on port 8000. Elsewhere it
+uses the Render services, or `REACT_APP_SERVER_URL` and `REACT_APP_AI_URL` when set. The existing
+`REACT_APP_*` variables keep working with Vite.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## No sign-in, but the server stays protected
 
-### `npm run build`
+There are no login screens in this prototype. The app signs in to Firebase anonymously in the
+background, so the server still checks a Firebase token on every route and patient records are
+not open to the internet.
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+Before deploying, turn on anonymous sign-in: Firebase console, Authentication, Sign-in method,
+Anonymous, Enable. Until then the app can still record and check a child, but it cannot send
+records to the clinic or load the queue, and it says so on screen.
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Things to know
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+- **One recording per child on the server.** The server keeps one audio file per record, so only
+  the first recorded spot's audio is uploaded. All spots are analysed and their results are kept.
+- **Spot numbers are places on the back.** The engine numbers spots in upload order. The app
+  rewrites them to 1 upper left, 2 upper right, 3 lower left, 4 lower right before saving, and
+  marks such records with `client: "v2"` in the biomarkers.
+- **Resolve deletes.** Resolving a child in the queue deletes the record from the server, as the
+  old app did.
+- **Kiswahili is a first draft.** Every screen has Kiswahili text for the health worker's side, but
+  it needs checking by a Kiswahili-speaking health worker. The clinic screens fall back to English
+  for some lines.
+- **Accuracy is shown as tested.** In testing on 212 children, crackles were found in about 64 in
+  100 children who had them (specificity 0.84) and wheeze in about 71 in 100 (specificity 0.92).
+  Stridor was checked on very few children, so the app says so wherever it appears.
 
-### `npm run eject`
+## Removed from the old client
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+Login, sign-up and Google sign-in; staff management and the settings pages; the Leaflet county
+map (now a county table on Trends); made-up chart data shown when the server had no records; the
+spectrogram view; and two components no screen used.
