@@ -16,10 +16,13 @@ SR = ap.SAMPLE_RATE
 
 
 def breath_like(seconds=10, seed=0):
-    """Band-limited noise with a slow breathing envelope plus a faint tone."""
+    """Noise low-passed at 600 Hz, as the chest wall filters breath sounds, with a slow breathing envelope
+    plus a faint tone. Broadband noise would sound like an air recording and the not-a-chest check would
+    (rightly) reject it."""
     rng = np.random.default_rng(seed)
     t = np.arange(int(seconds * SR)) / SR
-    noise = np.convolve(rng.standard_normal(len(t)), np.ones(8) / 8, mode="same")
+    spectrum = np.fft.rfft(rng.standard_normal(len(t)))
+    noise = np.fft.irfft(spectrum * (np.fft.rfftfreq(len(t), 1 / SR) <= 600), n=len(t))
     envelope = 0.5 + 0.5 * np.sin(2 * np.pi * 0.3 * t)
     y = 0.1 * envelope * noise + 0.02 * np.sin(2 * np.pi * 400 * t)
     return (y / np.max(np.abs(y)) * 0.5).astype(np.float32)

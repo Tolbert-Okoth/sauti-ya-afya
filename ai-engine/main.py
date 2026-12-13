@@ -74,7 +74,8 @@ def _run_job(job_id: str, file_paths: list, analyse):
         _set_job(job_id, status="completed", result=result)
         log.info("Job %s completed: %s", job_id, result["biomarkers"]["ai_diagnosis"])
     except (RecordingUnusable, AudioDecodeError) as e:
-        _set_job(job_id, status="failed", error=f"Recording unusable: {e}", retake=True)
+        _set_job(job_id, status="failed", error=f"Recording unusable: {e}", retake=True,
+                 reason=getattr(e, "reason", "unusable"))
         log.info("Job %s rejected: %s", job_id, e)
     except Exception:
         _set_job(job_id, status="failed", error="Analysis failed. Please try again.")

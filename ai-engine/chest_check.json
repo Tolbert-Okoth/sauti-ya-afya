@@ -1,0 +1,42 @@
+{
+ "feature_names": [
+  "high_low_ratio_db",
+  "mid_low_ratio_db",
+  "centroid_khz_median",
+  "flatness_median",
+  "burst_db_p95_p50",
+  "burst_fraction",
+  "voiced_fraction"
+ ],
+ "mean": [
+  -46.571254764882,
+  -34.01890741191286,
+  0.30593874944333155,
+  0.020178767982403856,
+  17.36783061309815,
+  0.07688594133809208,
+  0.8288626005922668
+ ],
+ "std": [
+  20.93562117037546,
+  16.658407187658746,
+  0.3504570300058729,
+  0.09332689312108598,
+  13.100729101218976,
+  0.09464307132020705,
+  0.24587510147890815
+ ],
+ "weights": [
+  3.103105495435404,
+  1.1382606452081083,
+  3.190505860315639,
+  0.9400173103454739,
+  -0.1656692231953714,
+  0.932435405369596,
+  1.3019036759639429
+ ],
+ "bias": -2.4514521013733797,
+ "threshold": 0.913741863006901,
+ "fitted_on": "chest: SPRSound (v7 split) + other stethoscopes; not chest: Coswara + West China coughs; train split, threshold on validation chest recordings",
+ "report": "benchmarks/chest_check.json"
+}

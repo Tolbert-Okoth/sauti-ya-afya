@@ -1,0 +1,204 @@
+{
+ "threshold": 0.913741863006901,
+ "max_chest_reject_on_validation": 0.005,
+ "feature_names": [
+  "high_low_ratio_db",
+  "mid_low_ratio_db",
+  "centroid_khz_median",
+  "flatness_median",
+  "burst_db_p95_p50",
+  "burst_fraction",
+  "voiced_fraction"
+ ],
+ "weights_on_standardised_features": {
+  "high_low_ratio_db": 3.103,
+  "mid_low_ratio_db": 1.138,
+  "centroid_khz_median": 3.191,
+  "flatness_median": 0.94,
+  "burst_db_p95_p50": -0.166,
+  "burst_fraction": 0.932,
+  "voiced_fraction": 1.302
+ },
+ "by_source_split": {
+  "coswara/train": {
+   "n": 1091,
+   "flagged_not_chest": 980,
+   "rate": 0.8983
+  },
+  "coswara/val": {
+   "n": 427,
+   "flagged_not_chest": 387,
+   "rate": 0.9063
+  },
+  "coswara/test": {
+   "n": 357,
+   "flagged_not_chest": 329,
+   "rate": 0.9216
+  },
+  "icbhi/train": {
+   "n": 46,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "icbhi/val": {
+   "n": 20,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "icbhi/test": {
+   "n": 20,
+   "flagged_not_chest": 1,
+   "rate": 0.05
+  },
+  "kauh/train": {
+   "n": 66,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "kauh/val": {
+   "n": 24,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "kauh/test": {
+   "n": 23,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "p_healthy/train": {
+   "n": 305,
+   "flagged_not_chest": 6,
+   "rate": 0.0197
+  },
+  "p_healthy/val": {
+   "n": 131,
+   "flagged_not_chest": 2,
+   "rate": 0.0153
+  },
+  "p_healthy/test": {
+   "n": 99,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "sprsound/train": {
+   "n": 4315,
+   "flagged_not_chest": 7,
+   "rate": 0.0016
+  },
+  "sprsound/val": {
+   "n": 800,
+   "flagged_not_chest": 2,
+   "rate": 0.0025
+  },
+  "sprsound/test": {
+   "n": 1219,
+   "flagged_not_chest": 5,
+   "rate": 0.0041
+  },
+  "teaching_clips/train": {
+   "n": 11,
+   "flagged_not_chest": 2,
+   "rate": 0.1818
+  },
+  "teaching_clips/val": {
+   "n": 3,
+   "flagged_not_chest": 0,
+   "rate": 0.0
+  },
+  "westchina/train": {
+   "n": 91,
+   "flagged_not_chest": 91,
+   "rate": 1.0
+  },
+  "westchina/val": {
+   "n": 28,
+   "flagged_not_chest": 28,
+   "rate": 1.0
+  },
+  "westchina/test": {
+   "n": 35,
+   "flagged_not_chest": 35,
+   "rate": 1.0
+  }
+ },
+ "by_kind_test": {
+  "breathing-deep": {
+   "n": 39,
+   "flagged_not_chest": 39,
+   "rate": 1.0
+  },
+  "breathing-shallow": {
+   "n": 40,
+   "flagged_not_chest": 39,
+   "rate": 0.975
+  },
+  "cough": {
+   "n": 35,
+   "flagged_not_chest": 35,
+   "rate": 1.0
+  },
+  "cough-heavy": {
+   "n": 40,
+   "flagged_not_chest": 40,
+   "rate": 1.0
+  },
+  "cough-shallow": {
+   "n": 40,
+   "flagged_not_chest": 40,
+   "rate": 1.0
+  },
+  "counting-fast": {
+   "n": 39,
+   "flagged_not_chest": 37,
+   "rate": 0.9487
+  },
+  "counting-normal": {
+   "n": 39,
+   "flagged_not_chest": 38,
+   "rate": 0.9744
+  },
+  "vowel-a": {
+   "n": 40,
+   "flagged_not_chest": 38,
+   "rate": 0.95
+  },
+  "vowel-e": {
+   "n": 40,
+   "flagged_not_chest": 30,
+   "rate": 0.75
+  },
+  "vowel-o": {
+   "n": 40,
+   "flagged_not_chest": 28,
+   "rate": 0.7
+  }
+ },
+ "leave_one_chest_source_out": {
+  "icbhi": {
+   "n": 86,
+   "rejected_as_not_chest": 0.0116,
+   "not_chest_test_caught": 0.9133
+  },
+  "kauh": {
+   "n": 113,
+   "rejected_as_not_chest": 0.0,
+   "not_chest_test_caught": 0.9286
+  },
+  "p_healthy": {
+   "n": 535,
+   "rejected_as_not_chest": 0.0318,
+   "not_chest_test_caught": 0.9286
+  },
+  "sprsound": {
+   "n": 6334,
+   "rejected_as_not_chest": 0.0033,
+   "not_chest_test_caught": 0.8852
+  },
+  "teaching_clips": {
+   "n": 14,
+   "rejected_as_not_chest": 0.1429,
+   "not_chest_test_caught": 0.926
+  }
+ },
+ "auc_test": 0.9963
+}

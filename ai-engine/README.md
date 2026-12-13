@@ -28,6 +28,9 @@ Steps 4 to 7 describe v7. The current engine differs in the front end, the outpu
 3. The signal is cut into 5 s windows. Silent, clipped or mostly-noise windows are skipped. If none is usable, the
    job fails with `retake: true` and a message telling the health worker what to fix and to record again (never a
    "Low risk" result).
+   Then the **not-a-chest-recording check** runs (see [below](#not-a-chest-recording-check)): a cough, talking or
+   crying recorded in the air fails the job with `retake: true`, `reason: "not_chest"` and a message asking for the
+   phone to be pressed on the chest, instead of returning scores.
 4. Each window is band-passed (100–2000 Hz) and turned into an 8-bit mel spectrogram, scaled relative to its own peak so
    phone volume doesn't matter.
 5. MobileNetV2 scores each window and the window probabilities are averaged (`raw_model_probabilities`).
@@ -98,6 +101,33 @@ test children are under 1 year. An earlier draft quoted wheeze 0.31 / 0.97 for a
 one random draw of spots, which made the validation threshold swing between about 0.2 and 0.6. The single-recording
 `POST /analyze` endpoint uses calibrated scores and per-finding thresholds (see above).
 
+## Not-a-chest-recording check
+
+`chest_check.py` decides, before the lung model runs, whether a recording sounds like it was made on the chest.
+Air recordings fooled the lung model: 70 of 99 children's coughs recorded in the air were flagged as **stridor**.
+
+- **How:** the recording is resampled to 8 kHz (so a phone's extra treble can't count against it) and described by
+  7 numbers: treble-to-bass and mid-to-bass energy ratios, spectral centroid and flatness, how bursty the loudness
+  is, and how much of the loud part is voiced. The chest wall filters out treble and coughs are bursts, so these
+  separate well. Nothing below 100 Hz is used, because phones and stethoscopes differ most there. A logistic
+  regression (`chest_check.json`, fitted by `train_chest_check.py` on features from `build_chest_check_data.py`)
+  turns them into a probability; the threshold rejects at most 0.5% of validation chest recordings.
+- **Data:** chest = SPRSound (lung-model splits, so test children stay test children) plus 908 recordings from
+  other stethoscopes (ICBHI, King Abdullah University Hospital, teaching clips). Not chest = Coswara (CC BY 4.0;
+  218 people: coughs, breathing, counting, vowels, recorded in the air on phones and laptops) and the West China
+  children's cough set (173 children; Liao et al., PLoS ONE 2022). Split by child or participant.
+- **Results on test** (`benchmarks/chest_check.json`): rejects 5 of 1,219 SPRSound test recordings (0.4%) and
+  1 of 142 from other stethoscopes. Catches 100% of coughs, 98–100% of breathing, 95–97% of counting, 95% of "a",
+  75% of "e" and 70% of "o" vowels; AUC 0.996. Refitted without one chest device at a time, it rejects 0–3% of that
+  unseen device's recordings (14% of the 14 teaching clips).
+- **Effect on the lung results:** with the 5 rejected test recordings removed, crackle false alarms on normals stay
+  14.7%, macro recall goes 0.684 → 0.683: one of the five is a correctly detected wheeze whose spectrum is unlike
+  any other chest recording.
+- **Limits:** no phone-on-chest recordings exist to test on, so how often it rejects real phone recordings is
+  unknown. Long sustained vowels and a child talking quietly are the misses most likely to get through.
+  `CHEST_CHECK=off` switches it off. `/analyze_child` skips spots that fail the check (`reason: "not_chest"` in
+  `spots`) and fails only if every spot fails.
+
 ## Noise handling
 
 Removing "all noise" blindly also removes crackles and wheezes, so each noise type is treated separately
@@ -131,6 +161,7 @@ gunicorn -c gunicorn_config.py main:app  # or: python main.py
 | `MAX_UPLOAD_MB` | `10` | Upload size limit. |
 | `JOB_TTL_SECONDS` | `3600` | Finished jobs are forgotten after this. |
 | `MAX_JOBS` | `500` | Jobs held in memory at once. |
+| `CHEST_CHECK` | `on` | `off` skips the not-a-chest-recording check (for example if it turns out to reject real phone-on-chest recordings). |
 | `MODEL_FILE` | `sauti_mobilenet_v8.pth` | Checkpoint to load. Its calibration file can name a second model for wheeze (`wheeze_from`); the shipped one names `sauti_mobilenet_v7.pth`. `MODEL_FILE=sauti_mobilenet_v7.pth` runs v7 alone as before. |
 
 Keep **one** worker: the job store is in memory.

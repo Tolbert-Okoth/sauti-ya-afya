@@ -97,7 +97,7 @@ Earlier versions of this README reported 71.8% accuracy (742 recordings) and per
 ## How it works
 
 1. **Audio cleaning** ([`denoise.py`](ai-engine/denoise.py)): each noise type is handled separately (mains hum, background hiss, heart sounds, voices and crying) so that crackles and wheezes survive. Tests check this.
-2. **Quality gate:** silent, clipped or noisy recordings are rejected with a "please record again" message, never a false "low risk".
+2. **Quality gate:** silent, clipped or noisy recordings are rejected with a "please record again" message, never a false "low risk". A second check ([`chest_check.py`](ai-engine/chest_check.py)) rejects coughs, talking and crying recorded in the air rather than on the chest; it rejects 0.4% of real test chest recordings and catches all coughs and over 90% of air recordings (not yet tested on phone-on-chest recordings).
 3. **Model:** 5-second windows → band-pass 100–2000 Hz → mel spectrograms → MobileNetV2. v8 (25 ms and 64 ms frames) scores crackles and stridor, v7 (128 ms frames) scores wheeze. Window scores are averaged, then calibrated ([`calibration.py`](ai-engine/calibration.py)); each finding has its own threshold, and a stridor flag means urgent referral.
 4. **Clinical logic** ([`imci.py`](ai-engine/imci.py)): WHO IMCI rules combine the sound findings with age, breathing rate, chest indrawing and danger signs. Any danger sign means urgent referral.
 5. **Explanation:** an LLM writes a short plain-language summary for the health worker. It never changes the probabilities.

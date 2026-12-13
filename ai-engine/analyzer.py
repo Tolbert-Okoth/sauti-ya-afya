@@ -14,6 +14,7 @@ from torchvision import models
 
 import audio_pipeline as ap
 import calibration as cal
+import chest_check
 import imci
 
 torch.set_num_threads(1)
@@ -34,6 +35,19 @@ MULTILABEL_OUTPUTS = ["crackle", "wheeze", "stridor"]
 
 class RecordingUnusable(Exception):
     """The recording cannot be analysed; the health worker should record again."""
+    reason = "unusable"
+
+
+class NotChestRecording(RecordingUnusable):
+    """The recording does not sound like it was made on the chest (cough, voice, crying or breathing in the air)."""
+    reason = "not_chest"
+
+
+NOT_CHEST_MESSAGE = ("This does not sound like a chest recording (it sounds like coughing, talking or crying "
+                     "recorded in the air). Press the phone firmly on the chest, wait until the child is calm "
+                     "and not coughing, and record again.")
+# Not-a-chest-recording check (chest_check.py + chest_check.json); CHEST_CHECK=off skips it.
+CHEST_CHECK = None if os.environ.get("CHEST_CHECK", "on").lower() == "off" else chest_check.load()
 
 
 # ---------------------------------------------------------------------------
@@ -214,6 +228,9 @@ def score_recording(file_path):
     rejected = Counter(rejected)
     if n_windows == 0:
         raise RecordingUnusable("Recording is too short. Please record at least 5 seconds.")
+    is_chest, _ = chest_check.check(y, CHEST_CHECK)
+    if not is_chest:
+        raise NotChestRecording(NOT_CHEST_MESSAGE)
     if not usable:
         worst = rejected.most_common(1)[0][0]
         message = {
@@ -391,7 +408,7 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
         try:
             probs, usable, rejected, n_windows, _, raw = score_recording(path)
         except (RecordingUnusable, ap.AudioDecodeError) as e:
-            spots.append({"spot": i, "usable": False, "message": str(e)})
+            spots.append({"spot": i, "usable": False, "reason": getattr(e, "reason", "unusable"), "message": str(e)})
             continue
         scored.append(raw)
         spots.append({"spot": i, "usable": True, "sound_finding": sound_finding(probs),
@@ -401,6 +418,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
                       "raw_model_probabilities": {SOUND_FINDING[c]: round(p, 3) for c, p in raw.items()},
                       "segments_analyzed": len(usable)})
     if not scored:
+        if all(s["reason"] == "not_chest" for s in spots):
+            raise NotChestRecording(NOT_CHEST_MESSAGE)
         raise RecordingUnusable(next(s["message"] for s in spots))
 
     crackle_score = combine_spots([p["Pneumonia"] for p in scored], CRACKLE_COMBINE)
