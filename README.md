@@ -13,7 +13,7 @@ A health worker records 2 to 4 spots on a child's chest. The AI engine cleans th
 
 ## Results (held-out test children)
 
-Retraining on children's sound labels (crackles, wheeze-type, normal) nearly doubled performance on held-out children compared with the earlier adult-trained model: macro recall went from **0.37** (v5, 87 children) to **0.67** (v7, current).
+Retraining on children's sound labels (crackles, wheeze-type, normal) nearly doubled performance on held-out children compared with the earlier adult-trained model: macro recall went from **0.37** (v5, 87 children) to **0.67** (v7). The current engine (December 2026) adds model v8 for crackles and stridor and keeps v7 for wheeze; see [Model v8](#model-v8-shorter-frames-for-crackles-and-a-stridor-flag) below.
 
 Test set: **1,219 recordings from 212 children** the model never saw in training (128 children with a patient number, plus 387 anonymised recordings grouped into 84 children by release, age and sex). None were rejected. 95% intervals resample whole children. Produced by [`ai-engine/evaluate_model.py`](ai-engine/evaluate_model.py); full report in [`ai-engine/benchmarks/baseline_v7.json`](ai-engine/benchmarks/baseline_v7.json).
 
@@ -64,9 +64,30 @@ The model was trained with balanced classes, so its crackle score ran about twic
 
 "Low risk" for a single recording now needs a calibrated normal score of at least 0.90 (and at least the admin threshold), chosen on validation so recordings with crackles or wheeze are called Low risk no more often than before (test: 5.5% vs 5.0% of crackle recordings, 4 vs 2 of 77 wheeze recordings). Downsides: with its lower threshold, crackles are now also flagged on 27 of 77 wheeze recordings (11 before; these show "crackles and wheeze"), and wheeze sensitivity in children under 1 fell from 16 to 11 of 20 recordings. Calibration does not change how well the model ranks children, so the per-child rules above stay on the raw scores; a rule re-chosen on calibrated validation children gave lower crackle sensitivity on test (0.54 vs 0.68) and was not adopted.
 
+### Model v8: shorter frames for crackles and a stridor flag
+
+v8 looks at the sound with 25 ms frames (crackles last a few milliseconds and were blurred by v7's 128 ms frames) next to 64 ms frames and an onset channel, without the 8-bit, 224x224 image step. It has separate yes/no outputs for crackles, wheeze and stridor, trained on window labels so a window with both crackles and wheeze teaches both. Same training, validation and test children as v7. Its wheeze was worse on test children (per child 0.54 vs 0.71), and a second run aimed at wheeze (v9: 128 ms frames, wheeze-rich sampling) was worse still, so **the engine runs v8 for crackles and stridor and v7 for wheeze**. Both models score every window, so analysis takes about twice the compute. Produced by [`ai-engine/train_multilabel.py`](ai-engine/train_multilabel.py) and [`ai-engine/calibrate_multilabel.py`](ai-engine/calibrate_multilabel.py); full report in [`ai-engine/benchmarks/retrain_v8_hybrid.json`](ai-engine/benchmarks/retrain_v8_hybrid.json) (v8 alone and v9 in `retrain_v8_alone.json` and `retrain_v9.json`).
+
+| Test (1,219 recordings, 212 children) | v7 (before) | v8 + v7 wheeze (now) |
+|---|---|---|
+| Normal recordings flagged as crackles | 18.0% (14.4 to 22.0) | **14.7%** (11.3 to 18.3) |
+| Crackle sensitivity, per recording | 0.64 (0.55 to 0.72) | 0.65 (0.57 to 0.75) |
+| Crackle precision | 0.42 | 0.47 |
+| AUC: crackles | 0.78 (0.74 to 0.83) | **0.83** (0.78 to 0.87) |
+| Wheeze, per recording (sensitivity / normals flagged) | 0.61 / 2.4% | 0.66 / 2.9% |
+| Macro recall (3 classes, thresholds tuned on validation) | 0.675 (0.63 to 0.72), top class | 0.684 (0.63 to 0.73) |
+| Per child, crackles (sens / spec) | 0.68 / 0.78 | 0.64 / 0.84 (max spot ≥ 0.45) |
+| Per child, wheeze (sens / spec) | 0.71 / 0.92 | 0.71 / 0.92 (unchanged, v7) |
+
+Crackle AUC improved in every age band (under 1: 0.78 to 0.80). Single-recording thresholds: calibrated crackles ≥ 0.30, wheeze ≥ 0.26, "Low risk" needs a calibrated normal score ≥ 0.83. Trade-offs: per child, crackle sensitivity is a little lower and specificity higher; 18 of 219 crackle recordings are now called Low risk (12 before).
+
+**Stridor is not validated.** SPRSound has stridor in 21 training recordings (8 children), 8 validation recordings (1 child) and 2 test recordings (1 child). Both test recordings were flagged, but so were 13 of the other 1,217 recordings (1.1%) and 2.9% of children without stridor in a simulated visit. A flag gives "Possible stridor - confirm and refer urgently" and sets the risk to High, so a health worker should listen and confirm before referring.
+
+Caveats: v8 starts from v7's weights (the ImageNet weights could not be downloaded in the training environment; v7 was trained on the same children, so nothing leaks from test). Background noise during training was synthetic hiss and hum. The test set was looked at for v8 alone, v9 and this setup, in an order fixed beforehand.
+
 **What these numbers do not show yet**
 
-- **Crackles still cause most false alarms.** After calibration about 18% of normal recordings are flagged as crackles (22% before). Calibration makes the scores honest; it cannot make the model hear crackles better. That needs the crackle-friendly spectrogram (shorter frames) planned next.
+- **Crackles still cause most false alarms.** About 15% of normal recordings are flagged as crackles (22% with the original model, 18% after calibration).
 - **Infants are barely tested** (15 children under 1 year), and this is the age group where pneumonia is most dangerous.
 - **The anonymised recordings are an assumption.** SPRSound gives 387 test recordings no patient number. They are grouped by release, age and sex here; some of these children could also appear under a patient number in the training data. Results without them are reported alongside.
 - **No phone or field data.** All results are on stethoscope audio up to 4 kHz.
@@ -77,7 +98,7 @@ Earlier versions of this README reported 71.8% accuracy (742 recordings) and per
 
 1. **Audio cleaning** ([`denoise.py`](ai-engine/denoise.py)): each noise type is handled separately (mains hum, background hiss, heart sounds, voices and crying) so that crackles and wheezes survive. Tests check this.
 2. **Quality gate:** silent, clipped or noisy recordings are rejected with a "please record again" message, never a false "low risk".
-3. **Model:** 5-second windows → band-pass 100–2000 Hz → mel spectrogram → MobileNetV2. Window probabilities are averaged, then calibrated ([`calibration.py`](ai-engine/calibration.py)); each finding has its own threshold.
+3. **Model:** 5-second windows → band-pass 100–2000 Hz → mel spectrograms → MobileNetV2. v8 (25 ms and 64 ms frames) scores crackles and stridor, v7 (128 ms frames) scores wheeze. Window scores are averaged, then calibrated ([`calibration.py`](ai-engine/calibration.py)); each finding has its own threshold, and a stridor flag means urgent referral.
 4. **Clinical logic** ([`imci.py`](ai-engine/imci.py)): WHO IMCI rules combine the sound findings with age, breathing rate, chest indrawing and danger signs. Any danger sign means urgent referral.
 5. **Explanation:** an LLM writes a short plain-language summary for the health worker. It never changes the probabilities.
 

@@ -12,10 +12,15 @@ FastAPI service that classifies a lung-sound recording as **Asthma/wheeze**, **N
 | API class | Sound detected |
 |---|---|
 | `Pneumonia` | crackles (fine or coarse) |
-| `Asthma` | wheeze-type: wheeze, rhonchi, stridor |
+| `Asthma` | wheeze-type: wheeze, rhonchi (and stridor with v7) |
 | `Normal` | normal breath sounds |
 
+With the current engine (v8 + v7 wheeze, see below) stridor has its own score: `prob_stridor` and `stridor_flag` (new keys; the existing keys are unchanged).
+
 ## How a recording is analysed
+
+Steps 4 to 7 describe v7. The current engine differs in the front end, the outputs and the thresholds; see
+[Current engine](#current-engine-v8-for-crackles-and-stridor-v7-for-wheeze).
 
 1. `audio_pipeline.load_audio` decodes the upload with ffmpeg (local files only) to 16 kHz mono, first 30 s.
 2. `denoise.py` cleans the whole recording (details below) and marks stretches covered by voices, crying or
@@ -126,7 +131,7 @@ gunicorn -c gunicorn_config.py main:app  # or: python main.py
 | `MAX_UPLOAD_MB` | `10` | Upload size limit. |
 | `JOB_TTL_SECONDS` | `3600` | Finished jobs are forgotten after this. |
 | `MAX_JOBS` | `500` | Jobs held in memory at once. |
-| `MODEL_FILE` | `sauti_mobilenet_v7.pth` | Checkpoint to load. |
+| `MODEL_FILE` | `sauti_mobilenet_v8.pth` | Checkpoint to load. Its calibration file can name a second model for wheeze (`wheeze_from`); the shipped one names `sauti_mobilenet_v7.pth`. `MODEL_FILE=sauti_mobilenet_v7.pth` runs v7 alone as before. |
 
 Keep **one** worker: the job store is in memory.
 
@@ -161,7 +166,42 @@ python -m pytest -q tests
 - `python cross_validate.py --sprsound-dir ... --folds 5` trains the recipe 5 times on patient-grouped folds and
   reports the mean and spread of the test results (slow on CPU: roughly 2 hours per fold with the v7 settings).
 
-## Current model (`sauti_mobilenet_v7.pth`)
+## Current engine: v8 for crackles and stridor, v7 for wheeze
+
+`sauti_mobilenet_v8.pth` (pipeline v5): 5 s windows band-passed to 100–2000 Hz, then three float channels on a
+10 ms grid, 128 mel bands 50–2000 Hz: a 25 ms-frame spectrogram (crackles last a few ms), a 64 ms-frame spectrogram,
+and an onset channel (frame-to-frame rises of the 25 ms one). No 8-bit step and no 224x224 stretch. Three sigmoid
+outputs (crackles, wheeze, stridor), trained on window labels from SPRSound's event annotations, so a window with
+both crackles and wheeze teaches both. Same patient split as v7. Started from v7's weights (ImageNet weights could
+not be downloaded where it was trained), 10 epochs, synthetic hiss/hum noise, epoch 7 chosen on validation AUC.
+
+v8's own wheeze output did worse on test children (per child 0.54 vs 0.71), so `sauti_mobilenet_v8.calibration.json`
+names v7 as the wheeze source (`wheeze_from`, SHA-256 checked): both models score every window (about twice the
+compute), and the wheeze score is v7's `Asthma` probability. Calibration is Platt scaling per output, fitted on
+validation recordings (`calibrate_multilabel.py --wheeze-from-v7`). Single-recording decision: crackles ≥ 0.30,
+wheeze ≥ 0.26, "Low risk" needs normal = (1 − crackles)(1 − wheeze) ≥ max(admin threshold, 0.83). Stridor ≥ 0.14
+gives "Possible stridor - confirm and refer urgently" with risk **High**; per child, any spot at or above it does
+the same. Child rules (raw scores): crackles max spot ≥ 0.45, wheeze mean of 2 highest ≥ 0.32 (v7's rule).
+
+Test, 1,219 recordings from 212 children (`benchmarks/retrain_v8_hybrid.json`; v7 values in brackets): normal
+recordings flagged as crackles 14.7% (18.0%), crackle sensitivity 0.65 (0.64), precision 0.47 (0.42), crackle AUC
+0.83 (0.78); wheeze per recording 0.66 / 2.9% of normals flagged (0.61 / 2.4%); macro recall with thresholds tuned on
+validation 0.684 (0.675 for v7's top class). Per child: crackles 0.64 / 0.84 (0.68 / 0.78), wheeze 0.71 / 0.92
+(unchanged). 18 of 219 crackle recordings are called Low risk (12 with v7).
+
+Stridor is **not validated**: 21 training recordings (8 children), 8 validation (1 child), 2 test (1 child). Both test
+recordings were flagged; 13 of the other 1,217 recordings (1.1%) and 2.9% of children without stridor were also
+flagged. The threshold was set so at most 1% of validation recordings without stridor are flagged.
+
+Tried and not shipped: v8 alone (`benchmarks/retrain_v8_alone.json`) and v9 (`benchmarks/retrain_v9.json`: 25 ms +
+128 ms frames, `--frontend v6`, 30% wheeze windows per epoch), whose per-child wheeze sensitivity was 0.37. The test
+set was looked at for v8 alone, v9 and the shipped setup, in an order fixed beforehand.
+
+Retrain: `python train_multilabel.py --sprsound-dir ... --model-out X.pth`, then
+`python calibrate_multilabel.py --sprsound-dir ... --model X.pth --scores X.scores.json --v7-probs benchmarks/probs_v7_val_test.json
+[--wheeze-from-v7] --report benchmarks/retrain_X.json` (writes `X.calibration.json`).
+
+## Model v7 (`sauti_mobilenet_v7.pth`, wheeze in the current engine)
 
 Pipeline v4, trained only on children: SPRSound recordings labelled per 5 s window from paediatricians' sound
 annotations (`python train_robust.py --labels sound --sprsound-dir ... --noise-aug-dir ...`), with noise augmentation.

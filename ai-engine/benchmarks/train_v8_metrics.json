@@ -1,0 +1,150 @@
+{
+  "model": "sauti_mobilenet_v8.pth",
+  "outputs": [
+    "crackle",
+    "wheeze",
+    "stridor"
+  ],
+  "output_type": "sigmoid",
+  "frontend": "v5",
+  "pipeline_version": 5,
+  "init": "sauti_mobilenet_v7.pth",
+  "seed": 42,
+  "epochs": 10,
+  "best_epoch": 7,
+  "pos_weight": [
+    2.184,
+    3.032,
+    10.0
+  ],
+  "training_windows": 18744,
+  "noise_augmentation": {
+    "dir": null,
+    "synthetic": [
+      "white_hiss",
+      "mains_hum"
+    ],
+    "copies": 1,
+    "snr_db": [
+      0,
+      20
+    ]
+  },
+  "split": {
+    "manifest": "sprsound_v7_seed42.json",
+    "anonymised": "group"
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.427,
+      "val_auc": {
+        "crackle": 0.813,
+        "wheeze": 0.871,
+        "stridor": 0.985
+      },
+      "seconds": 857
+    },
+    {
+      "epoch": 2,
+      "train_loss": 0.3271,
+      "val_auc": {
+        "crackle": 0.841,
+        "wheeze": 0.88,
+        "stridor": 0.957
+      },
+      "seconds": 875
+    },
+    {
+      "epoch": 3,
+      "train_loss": 0.2994,
+      "val_auc": {
+        "crackle": 0.845,
+        "wheeze": 0.892,
+        "stridor": 0.978
+      },
+      "seconds": 899
+    },
+    {
+      "epoch": 4,
+      "train_loss": 0.2737,
+      "val_auc": {
+        "crackle": 0.847,
+        "wheeze": 0.888,
+        "stridor": 0.976
+      },
+      "seconds": 847
+    },
+    {
+      "epoch": 5,
+      "train_loss": 0.2615,
+      "val_auc": {
+        "crackle": 0.835,
+        "wheeze": 0.884,
+        "stridor": 0.92
+      },
+      "seconds": 853
+    },
+    {
+      "epoch": 6,
+      "train_loss": 0.2448,
+      "val_auc": {
+        "crackle": 0.849,
+        "wheeze": 0.885,
+        "stridor": 0.822
+      },
+      "seconds": 838
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.2302,
+      "val_auc": {
+        "crackle": 0.852,
+        "wheeze": 0.887,
+        "stridor": 0.91
+      },
+      "seconds": 834
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.2202,
+      "val_auc": {
+        "crackle": 0.844,
+        "wheeze": 0.885,
+        "stridor": 0.885
+      },
+      "seconds": 872
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.2153,
+      "val_auc": {
+        "crackle": 0.844,
+        "wheeze": 0.888,
+        "stridor": 0.924
+      },
+      "seconds": 832
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.2086,
+      "val_auc": {
+        "crackle": 0.841,
+        "wheeze": 0.889,
+        "stridor": 0.938
+      },
+      "seconds": 863
+    }
+  ],
+  "validation_auc_used_for_epoch_selection": {
+    "crackle": 0.852,
+    "wheeze": 0.887,
+    "stridor": 0.91
+  },
+  "test_auc_mean_pooled": {
+    "crackle": 0.827,
+    "wheeze": 0.902,
+    "stridor": 1.0
+  },
+  "note": "Thresholds, calibration and child rules are chosen on validation by calibrate_multilabel.py."
+}

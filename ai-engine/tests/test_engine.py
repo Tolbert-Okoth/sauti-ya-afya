@@ -56,13 +56,18 @@ def test_windows_pad_tail_and_drop_tiny_pieces():
 
 # --- analysis -------------------------------------------------------------
 
-def test_analysis_is_deterministic_and_probabilities_sum_to_one(tmp_path):
+def test_analysis_is_deterministic_and_probabilities_are_consistent(tmp_path):
     path = write_wav(tmp_path / "a.wav", breath_like(10))
     r1 = analyzer.analyze_audio(path)
     r2 = analyzer.analyze_audio(path)
     assert r1 == r2
     b = r1["biomarkers"]
-    assert abs(b["prob_pneumonia"] + b["prob_asthma"] + b["prob_normal"] - 1.0) < 0.01
+    if analyzer.MULTILABEL:
+        # v8: independent crackle / wheeze scores; "normal" = neither
+        assert abs(b["prob_normal"] - (1 - b["prob_pneumonia"]) * (1 - b["prob_asthma"])) < 0.01
+        assert 0.0 <= b["prob_stridor"] <= 1.0 and isinstance(b["stridor_flag"], bool)
+    else:
+        assert abs(b["prob_pneumonia"] + b["prob_asthma"] + b["prob_normal"] - 1.0) < 0.01
 
 
 def test_volume_does_not_change_the_verdict(tmp_path):
@@ -105,15 +110,25 @@ def test_symptoms_do_not_change_probabilities_but_danger_signs_escalate(tmp_path
     ({"Asthma": 0.55, "Normal": 0.3, "Pneumonia": 0.15}, 0.75, ("Suspected Asthma", "Medium")),
 ])
 def test_decide(probs, threshold, expected):
-    assert analyzer.RECORDING_THRESHOLDS == {"crackle": 0.27, "wheeze": 0.22} and analyzer.NORMAL_LOW_MIN == 0.9
-    assert analyzer.decide(probs, threshold) == expected
+    import calibration as cal
+    assert cal.decide(probs, threshold, {"crackle": 0.27, "wheeze": 0.22}, 0.9) == expected
+
+
+def test_shipped_thresholds_come_from_the_calibration_file():
+    assert analyzer.RECORDING_THRESHOLDS == {k: analyzer.CALIBRATION["recording_thresholds"][k] for k in ("crackle", "wheeze")}
+    assert analyzer.NORMAL_LOW_MIN == analyzer.CALIBRATION["normal_low_min"]
 
 
 def test_analysis_reports_calibrated_and_raw_probabilities(tmp_path):
     b = analyzer.analyze_audio(write_wav(tmp_path / "c.wav", breath_like(10, seed=5)))["biomarkers"]
     raw = b["raw_model_probabilities"]
-    assert set(raw) == {"crackles", "wheeze", "normal"} and abs(sum(raw.values()) - 1) < 0.01
-    assert b["finding_thresholds"]["crackles"] == 0.27 and b["finding_thresholds"]["normal_for_low_risk"] == 0.9
+    if analyzer.MULTILABEL:
+        assert set(raw) == {"crackles", "wheeze", "normal", "stridor"}
+        assert b["finding_thresholds"]["stridor"] == analyzer.STRIDOR_THRESHOLD
+    else:
+        assert set(raw) == {"crackles", "wheeze", "normal"} and abs(sum(raw.values()) - 1) < 0.01
+    assert b["finding_thresholds"]["crackles"] == analyzer.RECORDING_THRESHOLDS["crackle"]
+    assert b["finding_thresholds"]["normal_for_low_risk"] == max(0.75, analyzer.NORMAL_LOW_MIN)
     assert b["sound_finding"] in {"crackles", "wheeze", "crackles and wheeze", "normal"}
 
 
@@ -216,6 +231,16 @@ def test_classify_child(crackles, wheeze, fast, age, present, danger, risk, star
     assert got_risk == risk and assessment.startswith(starts) and explanation
 
 
+@pytest.mark.parametrize("crackles,wheeze,fast,danger,starts", [
+    (False, False, False, [], "Possible stridor"),
+    (True, True, None, [], "Possible stridor"),        # stridor outranks crackles / wheeze
+    (False, False, False, ["convulsions"], "Severe illness"),
+])
+def test_stridor_flag_routes_to_urgent_referral(crackles, wheeze, fast, danger, starts):
+    assessment, risk, _, explanation = analyzer.classify_child(crackles, wheeze, fast, 24, [], danger, stridor_heard=True)
+    assert risk == "High" and assessment.startswith(starts) and "refer urgently" in explanation.lower()
+
+
 def test_fast_breathing_cutoffs():
     import imci
     assert [imci.fast_breathing_cutoff(m) for m in (1, 6, 24, 72)] == [60, 50, 40, 30]
@@ -245,3 +270,67 @@ def test_api_child_happy_path_and_limits(client, tmp_path):
     assert len(job["result"]["biomarkers"]["spots"]) == 2 and job["result"]["explanation"]
     too_many = [("files", (f"s{i}.wav", open(path, "rb"), "audio/wav")) for i in range(5)]
     assert c.post("/analyze_child", files=too_many).status_code == 400
+
+
+# --- v8 front end and multi-label targets -----------------------------------
+
+def test_v5_front_end_shape_volume_and_no_quantisation():
+    y = breath_like(5)
+    loud, quiet = ap.spectrogram_channels_v5(y), ap.spectrogram_channels_v5(y * 0.05)
+    assert loud.shape == (2, ap.V5_N_MELS, ap.V5_FRAMES)
+    assert float((loud - quiet).abs().mean()) < 0.01           # volume-independent
+    assert len(np.unique(loud[0].numpy())) > 1000               # float, not 256 grey levels
+    assert ap.window_tensor_v5(y).shape == (3, ap.V5_N_MELS, ap.V5_FRAMES)
+
+
+def test_v5_short_frames_resolve_crackles_better_than_v4():
+    """Clicks of ~5 ms every 400 ms: the short-window channel shows them with more contrast."""
+    rng = np.random.default_rng(0)
+    y = (rng.standard_normal(SR * 5) * 0.003).astype(np.float32)
+    clicks = np.arange(0.3, 4.7, 0.4)
+    n = np.arange(80)
+    for t in clicks:
+        i = int(t * SR)
+        y[i:i + 80] += 0.05 * np.exp(-n / 15) * np.sin(2 * np.pi * 600 * n / SR)
+    short = ap.spectrogram_channels_v5(y)[0].mean(0).numpy()
+    on = np.zeros(len(short), bool)
+    on[(clicks * 100).astype(int)] = True
+    v5_contrast = (short[on].mean() - short[~on].mean()) * ap.TOP_DB
+    old = np.asarray(ap.spectrogram_image(y))[:, :, 0].astype(float).mean(0) / 255.0
+    on4 = np.zeros(len(old), bool)
+    on4[np.round(clicks * len(old) / 5.0).astype(int)] = True
+    v4_contrast = (old[on4].mean() - old[~on4].mean()) * ap.TOP_DB
+    assert v5_contrast > 1.5 * v4_contrast
+
+
+def test_window_targets_teach_both_findings_for_mixed_events():
+    from pediatric_data import window_targets
+    events = [(0.5, 1.5, "Wheeze+Crackle"), (6.0, 7.0, "Stridor"), (11.0, 12.0, "Normal")]
+    assert window_targets(events, 0, 5) == (1.0, 1.0, 0.0)
+    assert window_targets(events, 5, 10) == (0.0, 0.0, 1.0)
+    assert window_targets(events, 10, 15) == (0.0, 0.0, 0.0)
+    assert window_targets(events, 20, 25) is None
+
+
+def test_v6_long_frames_resolve_wheeze_pitch_better_than_v5():
+    """A steady 400 Hz tone (a wheeze) sits in fewer mel bands with the 128 ms channel than with the 64 ms one."""
+    t = np.arange(SR * 5) / SR
+    y = (0.1 * np.sin(2 * np.pi * 400 * t)).astype(np.float32)
+    v5, v6 = ap.spectrogram_channels_v5(y)[1], ap.spectrogram_channels_v6(y)[1]
+    assert v6.shape == v5.shape == (ap.V5_N_MELS, ap.V5_FRAMES)
+    assert ap.window_tensor_v6(y).shape == (3, ap.V5_N_MELS, ap.V5_FRAMES)
+    band = lambda ch: int((ch[:, 100:400].mean(1) > 0.8).sum())     # bands within ~16 dB of the peak
+    assert band(v6) < band(v5)
+
+
+@pytest.mark.skipif(not getattr(analyzer, "WHEEZE_SOURCE", None), reason="model has its own wheeze output")
+def test_wheeze_score_comes_from_the_named_wheeze_model(tmp_path):
+    """Shipped setup: v8 gives crackles and stridor, v7's Asthma probability gives wheeze."""
+    import torch
+    path = write_wav(tmp_path / "w.wav", breath_like(10, seed=3))
+    _, usable, _, _, _, raw = analyzer.score_recording(path)
+    net, wt, idx = analyzer.WHEEZE_SOURCE
+    with torch.no_grad():
+        v7 = torch.softmax(net(torch.stack([wt(w) for w in usable])), dim=1).mean(dim=0)[idx].item()
+    assert raw["Asthma"] == pytest.approx(v7, abs=1e-6)
+    assert analyzer.CALIBRATION["wheeze_from"]["model"] == "sauti_mobilenet_v7.pth"

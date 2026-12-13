@@ -171,6 +171,8 @@ def sprsound_sound_recordings(root, class_dirs, anonymised="group"):
             recordings.append({"path": wav, "key": f"{wav_dir}/{name}.wav",
                                "label": class_dirs.index(worst(c for _, _, c in events)),
                                "events": [(s, e, class_dirs.index(c)) for s, e, c in events],
+                               "event_types": [(int(e["start"]) / 1000, int(e["end"]) / 1000, e["type"])
+                                               for e in ann.get("event_annotation") or []],
                                "patient": patient_key(name, wav_dir), "source": "sprsound", "age_group": "child",
                                "age": age, "sex": name.split("_")[2], "release": wav_dir.split("/")[0],
                                "anonymised": is_anonymised(name)})
@@ -190,3 +192,30 @@ def window_label(events, start_s, end_s, class_dirs):
     if not overlapping:
         return None
     return max(overlapping, key=lambda c: SEVERITY[class_dirs[c]])
+
+
+# ---------------------------------------------------------------------------
+# Multi-label sound targets (model v8): crackles and wheeze are separate yes/no findings, so a window with
+# "Wheeze+Crackle" teaches BOTH (the 3-class labels above train it as crackles only), and stridor gets its
+# own output instead of being lumped in with wheeze: stridor in a calm child is an IMCI danger sign.
+# ---------------------------------------------------------------------------
+FINDING_NAMES = ("crackle", "wheeze", "stridor")
+FINDING_EVENTS = {
+    "crackle": {"Fine Crackle", "Coarse Crackle", "Wheeze+Crackle"},
+    "wheeze": {"Wheeze", "Rhonchi", "Wheeze+Crackle"},
+    "stridor": {"Stridor"},
+}
+
+
+def window_targets(event_types, start_s, end_s):
+    """(crackle, wheeze, stridor) 0/1 targets for one window; None if no annotated event overlaps it."""
+    overlapping = [t for s, e, t in event_types if s < end_s and e > start_s]
+    if not overlapping:
+        return None
+    return tuple(float(any(t in FINDING_EVENTS[f] for t in overlapping)) for f in FINDING_NAMES)
+
+
+def recording_findings(event_types):
+    """(crackle, wheeze, stridor) booleans for a whole recording."""
+    types = {t for _, _, t in event_types}
+    return tuple(bool(types & FINDING_EVENTS[f]) for f in FINDING_NAMES)

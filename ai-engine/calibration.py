@@ -156,6 +156,21 @@ def calibration_path(model_path):
     return os.path.splitext(model_path)[0] + ".calibration.json"
 
 
+def is_multilabel(calibration):
+    """True for model v8 calibration files (separate crackle / wheeze / stridor outputs, Platt scaling)."""
+    return "outputs" in calibration
+
+
+def apply_platt(calibration, scores):
+    """Calibrated probabilities for raw sigmoid scores in calibration['outputs'] order (v8 models):
+    q = sigmoid(a * logit(s) + b) per output, fitted on validation by calibrate_multilabel.py."""
+    s = np.clip(np.asarray(scores, float), EPS, 1 - EPS)
+    z = np.log(s / (1 - s))
+    a = np.array([calibration["platt"][o]["a"] for o in calibration["outputs"]])
+    b = np.array([calibration["platt"][o]["b"] for o in calibration["outputs"]])
+    return 1.0 / (1.0 + np.exp(-(a * z + b)))
+
+
 def load(model_path, check_hash=True):
     """Calibration file for a model; raises if it is missing or was fitted for a different model file."""
     path = calibration_path(model_path)
@@ -163,7 +178,10 @@ def load(model_path, check_hash=True):
         raise RuntimeError(f"Calibration file not found: {path}. Run calibrate.py for this model.")
     with open(path, encoding="utf-8") as fh:
         cal = json.load(fh)
-    if cal.get("classes") != CLASSES:
+    if is_multilabel(cal):
+        if cal["outputs"] != ["crackle", "wheeze", "stridor"]:
+            raise RuntimeError(f"Calibration outputs {cal['outputs']} are not crackle, wheeze, stridor")
+    elif cal.get("classes") != CLASSES:
         raise RuntimeError(f"Calibration classes {cal.get('classes')} != {CLASSES}")
     if check_hash and cal.get("model_sha256") != sha256(model_path):
         raise RuntimeError(f"{os.path.basename(path)} was fitted for a different model file. Re-run calibrate.py.")

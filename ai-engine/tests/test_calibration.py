@@ -97,3 +97,13 @@ def test_shipped_calibration_matches_shipped_model():
     c = cal.load(model)
     assert set(c["recording_thresholds"]) == {"crackle", "wheeze"}
     assert set(c["child_rules"]) == {"crackle", "wheeze"}
+
+
+def test_platt_is_order_preserving_and_identity_at_a1_b0():
+    c = {"outputs": ["crackle", "wheeze", "stridor"],
+         "platt": {"crackle": {"a": 0.8, "b": -1.0}, "wheeze": {"a": 1.0, "b": 0.0}, "stridor": {"a": 1.0, "b": 0.0}}}
+    s = np.array([[0.1, 0.2, 0.3], [0.5, 0.6, 0.7], [0.9, 0.95, 0.99]])
+    q = np.array([cal.apply_platt(c, row) for row in s])
+    np.testing.assert_allclose(q[:, 1:], s[:, 1:], atol=1e-6)
+    assert np.all(np.diff(q[:, 0]) > 0) and np.all(q[:, 0] < s[:, 0])
+    assert cal.is_multilabel(c) and not cal.is_multilabel({"classes": cal.CLASSES})

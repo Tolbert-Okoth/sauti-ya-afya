@@ -1,0 +1,2044 @@
+{
+ "model": "sauti_mobilenet_v8.pth",
+ "score_aggregation": "mean",
+ "platt": {
+  "crackle": {
+   "a": 0.91238,
+   "b": -0.29105
+  },
+  "wheeze": {
+   "a": 0.63147,
+   "b": -1.15138
+  },
+  "stridor": {
+   "a": 1.0,
+   "b": 0.0
+  }
+ },
+ "recording_thresholds": {
+  "crackle": 0.3,
+  "wheeze": 0.31,
+  "stridor": 0.14
+ },
+ "normal_low_min": 0.96,
+ "child_rules": {
+  "crackle": {
+   "strategy": "max",
+   "threshold": 0.45,
+   "scores": "raw",
+   "candidates_on_validation": [
+    {
+     "strategy": "max",
+     "threshold": 0.45,
+     "val_sensitivity": 0.81,
+     "val_specificity": 0.777,
+     "val_auc": 0.887
+    },
+    {
+     "strategy": "top2_mean",
+     "threshold": 0.34,
+     "val_sensitivity": 0.829,
+     "val_specificity": 0.768,
+     "val_auc": 0.896
+    },
+    {
+     "strategy": "mean",
+     "threshold": 0.25,
+     "val_sensitivity": 0.819,
+     "val_specificity": 0.743,
+     "val_auc": 0.876
+    }
+   ]
+  },
+  "wheeze": {
+   "strategy": "mean",
+   "threshold": 0.38,
+   "scores": "raw",
+   "candidates_on_validation": [
+    {
+     "strategy": "max",
+     "threshold": 0.63,
+     "val_sensitivity": 0.804,
+     "val_specificity": 0.905,
+     "val_auc": 0.943
+    },
+    {
+     "strategy": "top2_mean",
+     "threshold": 0.44,
+     "val_sensitivity": 0.853,
+     "val_specificity": 0.891,
+     "val_auc": 0.94
+    },
+    {
+     "strategy": "mean",
+     "threshold": 0.38,
+     "val_sensitivity": 0.818,
+     "val_specificity": 0.908,
+     "val_auc": 0.939
+    }
+   ]
+  }
+ },
+ "baseline_v7": {
+  "macro_recall_test": 0.675,
+  "crackle_false_alarms_on_normals_test": 0.18
+ },
+ "recordings": {
+  "val": 800,
+  "test": 1219
+ },
+ "children": {
+  "val": 129,
+  "test": 212
+ },
+ "test": {
+  "macro_recall_three_way_tuned_on_validation": {
+   "v8": {
+    "value": 0.682,
+    "ci95_child_bootstrap": [
+     0.621,
+     0.74
+    ],
+    "recall": {
+     "wheeze": 0.675,
+     "normal": 0.8,
+     "crackle": 0.571
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       52,
+       12,
+       13
+      ],
+      [
+       102,
+       738,
+       83
+      ],
+      [
+       22,
+       72,
+       125
+      ]
+     ]
+    },
+    "thresholds": {
+     "crackle": 0.38,
+     "wheeze": 0.1,
+     "stridor": 0.14
+    }
+   },
+   "v7_calibrated": {
+    "value": 0.646,
+    "ci95_child_bootstrap": [
+     0.597,
+     0.696
+    ],
+    "recall": {
+     "wheeze": 0.61,
+     "normal": 0.831,
+     "crackle": 0.498
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       47,
+       16,
+       14
+      ],
+      [
+       61,
+       767,
+       95
+      ],
+      [
+       20,
+       90,
+       109
+      ]
+     ]
+    },
+    "thresholds": {
+     "crackle": 0.38,
+     "wheeze": 0.09,
+     "stridor": 2.0
+    }
+   },
+   "v7_top_class_baseline": {
+    "value": 0.675,
+    "ci95_child_bootstrap": [
+     0.629,
+     0.72
+    ],
+    "recall": {
+     "wheeze": 0.649,
+     "normal": 0.751,
+     "crackle": 0.626
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       16,
+       11
+      ],
+      [
+       26,
+       693,
+       204
+      ],
+      [
+       19,
+       63,
+       137
+      ]
+     ]
+    }
+   }
+  },
+  "macro_recall_three_way_at_analyze_thresholds": {
+   "v8": {
+    "value": 0.593,
+    "ci95_child_bootstrap": [
+     0.541,
+     0.644
+    ],
+    "recall": {
+     "wheeze": 0.286,
+     "normal": 0.84,
+     "crackle": 0.653
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       22,
+       31,
+       24
+      ],
+      [
+       12,
+       775,
+       136
+      ],
+      [
+       5,
+       71,
+       143
+      ]
+     ]
+    }
+   },
+   "v7_shipped_calibrated_thresholds": {
+    "value": 0.595,
+    "ci95_child_bootstrap": [
+     0.552,
+     0.638
+    ],
+    "recall": {
+     "wheeze": 0.338,
+     "normal": 0.808,
+     "crackle": 0.639
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       26,
+       24,
+       27
+      ],
+      [
+       11,
+       746,
+       166
+      ],
+      [
+       7,
+       72,
+       140
+      ]
+     ]
+    }
+   },
+   "v7_top_class_baseline": {
+    "value": 0.675,
+    "ci95_child_bootstrap": [
+     0.629,
+     0.72
+    ],
+    "recall": {
+     "wheeze": 0.649,
+     "normal": 0.751,
+     "crackle": 0.626
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       16,
+       11
+      ],
+      [
+       26,
+       693,
+       204
+      ],
+      [
+       19,
+       63,
+       137
+      ]
+     ]
+    }
+   }
+  },
+  "recording_level": {
+   "crackle": {
+    "v8": {
+     "recall": {
+      "value": 0.653,
+      "k": 143,
+      "n": 219,
+      "ci95": [
+       0.588,
+       0.713
+      ],
+      "ci95_child_bootstrap": [
+       0.565,
+       0.747
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.147,
+      "k": 136,
+      "n": 923,
+      "ci95": [
+       0.126,
+       0.172
+      ],
+      "ci95_child_bootstrap": [
+       0.113,
+       0.183
+      ]
+     },
+     "precision": {
+      "value": 0.472,
+      "k": 143,
+      "n": 303,
+      "ci95": [
+       0.416,
+       0.528
+      ],
+      "ci95_child_bootstrap": [
+       0.35,
+       0.588
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.639,
+      "k": 140,
+      "n": 219,
+      "ci95": [
+       0.574,
+       0.7
+      ],
+      "ci95_child_bootstrap": [
+       0.55,
+       0.724
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.18,
+      "k": 166,
+      "n": 923,
+      "ci95": [
+       0.156,
+       0.206
+      ],
+      "ci95_child_bootstrap": [
+       0.144,
+       0.22
+      ]
+     },
+     "precision": {
+      "value": 0.42,
+      "k": 140,
+      "n": 333,
+      "ci95": [
+       0.369,
+       0.474
+      ],
+      "ci95_child_bootstrap": [
+       0.306,
+       0.534
+      ]
+     }
+    },
+    "auc_worst_sound_truth": {
+     "v8": {
+      "value": 0.827,
+      "ci95_child_bootstrap": [
+       0.777,
+       0.87
+      ]
+     },
+     "v7": {
+      "value": 0.784,
+      "ci95_child_bootstrap": [
+       0.735,
+       0.827
+      ]
+     }
+    },
+    "auc_any_event_truth": {
+     "v8": {
+      "value": 0.827,
+      "ci95_child_bootstrap": [
+       0.777,
+       0.87
+      ]
+     },
+     "v7": {
+      "value": 0.784,
+      "ci95_child_bootstrap": [
+       0.735,
+       0.827
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "recall": {
+      "value": 0.455,
+      "k": 35,
+      "n": 77,
+      "ci95": [
+       0.348,
+       0.565
+      ],
+      "ci95_child_bootstrap": [
+       0.323,
+       0.579
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.014,
+      "k": 13,
+      "n": 923,
+      "ci95": [
+       0.008,
+       0.024
+      ],
+      "ci95_child_bootstrap": [
+       0.006,
+       0.023
+      ]
+     },
+     "precision": {
+      "value": 0.5,
+      "k": 35,
+      "n": 70,
+      "ci95": [
+       0.386,
+       0.614
+      ],
+      "ci95_child_bootstrap": [
+       0.338,
+       0.68
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.61,
+      "k": 47,
+      "n": 77,
+      "ci95": [
+       0.499,
+       0.712
+      ],
+      "ci95_child_bootstrap": [
+       0.479,
+       0.726
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.024,
+      "k": 22,
+      "n": 923,
+      "ci95": [
+       0.016,
+       0.036
+      ],
+      "ci95_child_bootstrap": [
+       0.012,
+       0.039
+      ]
+     },
+     "precision": {
+      "value": 0.522,
+      "k": 47,
+      "n": 90,
+      "ci95": [
+       0.42,
+       0.622
+      ],
+      "ci95_child_bootstrap": [
+       0.375,
+       0.657
+      ]
+     }
+    },
+    "auc_worst_sound_truth": {
+     "v8": {
+      "value": 0.891,
+      "ci95_child_bootstrap": [
+       0.842,
+       0.934
+      ]
+     },
+     "v7": {
+      "value": 0.914,
+      "ci95_child_bootstrap": [
+       0.876,
+       0.945
+      ]
+     }
+    },
+    "auc_any_event_truth": {
+     "v8": {
+      "value": 0.902,
+      "ci95_child_bootstrap": [
+       0.856,
+       0.94
+      ]
+     },
+     "v7": {
+      "value": 0.883,
+      "ci95_child_bootstrap": [
+       0.839,
+       0.92
+      ]
+     }
+    }
+   }
+  },
+  "recordings_with_both_crackles_and_wheeze": {
+   "n": 14,
+   "v8_both_flagged": 6,
+   "v8_wheeze_flagged": 6,
+   "v7_both_flagged": 3,
+   "v7_wheeze_flagged": 4
+  },
+  "stridor": {
+   "recordings_with_stridor": 2,
+   "children_with_stridor": 1,
+   "flagged_with_stridor": 2,
+   "false_alarms_without_stridor": {
+    "value": 0.011,
+    "k": 13,
+    "n": 1217,
+    "ci95": [
+     0.006,
+     0.018
+    ]
+   },
+   "auc": 1.0,
+   "scores_of_stridor_recordings": [
+    0.822,
+    0.958
+   ]
+  },
+  "calibration_ece": {
+   "crackle": {
+    "v8_calibrated_any_event": 0.043,
+    "v7_calibrated_worst_sound": 0.049
+   },
+   "wheeze": {
+    "v8_calibrated_any_event": 0.027,
+    "v7_calibrated_worst_sound": 0.018
+   }
+  },
+  "log_loss_calibrated_any_event": {
+   "crackle": 0.351,
+   "wheeze": 0.172
+  },
+  "analyze_outcomes": {
+   "normal": {
+    "v8": {
+     "Inconclusive": 674,
+     "Suspected Pneumonia": 132,
+     "Normal": 101,
+     "Suspected Asthma": 6,
+     "Possible stridor": 6,
+     "Pneumonia": 4
+    },
+    "v7": {
+     "Inconclusive": 466,
+     "Normal": 280,
+     "Suspected Pneumonia": 152,
+     "Pneumonia": 14,
+     "Suspected Asthma": 10,
+     "Asthma": 1
+    },
+    "low_risk_share": {
+     "v8": 0.109,
+     "v7": 0.303
+    }
+   },
+   "crackle": {
+    "v8": {
+     "Suspected Pneumonia": 92,
+     "Inconclusive": 70,
+     "Pneumonia": 51,
+     "Suspected Asthma": 3,
+     "Possible stridor": 2,
+     "Normal": 1
+    },
+    "v7": {
+     "Suspected Pneumonia": 103,
+     "Inconclusive": 60,
+     "Pneumonia": 37,
+     "Normal": 12,
+     "Suspected Asthma": 7
+    },
+    "low_risk_share": {
+     "v8": 0.005,
+     "v7": 0.055
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "Inconclusive": 31,
+     "Suspected Pneumonia": 21,
+     "Suspected Asthma": 16,
+     "Possible stridor": 7,
+     "Pneumonia": 1,
+     "Asthma": 1
+    },
+    "v7": {
+     "Suspected Pneumonia": 27,
+     "Suspected Asthma": 23,
+     "Inconclusive": 20,
+     "Normal": 4,
+     "Asthma": 3
+    },
+    "low_risk_share": {
+     "v8": 0.0,
+     "v7": 0.052
+    }
+   }
+  }
+ },
+ "validation_used_for_choices": {
+  "macro_recall_three_way_tuned_on_validation": {
+   "v8": {
+    "value": 0.73,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.819,
+     "normal": 0.769,
+     "crackle": 0.602
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       59,
+       1,
+       12
+      ],
+      [
+       73,
+       405,
+       49
+      ],
+      [
+       23,
+       57,
+       121
+      ]
+     ]
+    },
+    "thresholds": {
+     "crackle": 0.38,
+     "wheeze": 0.1,
+     "stridor": 0.14
+    }
+   },
+   "v7_calibrated": {
+    "value": 0.682,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.722,
+     "normal": 0.806,
+     "crackle": 0.517
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       52,
+       5,
+       15
+      ],
+      [
+       54,
+       425,
+       48
+      ],
+      [
+       26,
+       71,
+       104
+      ]
+     ]
+    },
+    "thresholds": {
+     "crackle": 0.38,
+     "wheeze": 0.09,
+     "stridor": 2.0
+    }
+   },
+   "v7_top_class_baseline": {
+    "value": 0.707,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.694,
+     "normal": 0.725,
+     "crackle": 0.701
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       10,
+       12
+      ],
+      [
+       31,
+       382,
+       114
+      ],
+      [
+       18,
+       42,
+       141
+      ]
+     ]
+    }
+   }
+  },
+  "macro_recall_three_way_at_analyze_thresholds": {
+   "v8": {
+    "value": 0.679,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.5,
+     "normal": 0.835,
+     "crackle": 0.701
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       36,
+       17,
+       19
+      ],
+      [
+       11,
+       440,
+       76
+      ],
+      [
+       8,
+       52,
+       141
+      ]
+     ]
+    }
+   },
+   "v7_shipped_calibrated_thresholds": {
+    "value": 0.645,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.444,
+     "normal": 0.78,
+     "crackle": 0.711
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       32,
+       13,
+       27
+      ],
+      [
+       11,
+       411,
+       105
+      ],
+      [
+       4,
+       54,
+       143
+      ]
+     ]
+    }
+   },
+   "v7_top_class_baseline": {
+    "value": 0.707,
+    "ci95_child_bootstrap": [
+     null,
+     null
+    ],
+    "recall": {
+     "wheeze": 0.694,
+     "normal": 0.725,
+     "crackle": 0.701
+    },
+    "confusion_matrix": {
+     "rows_true_cols_pred": [
+      "wheeze",
+      "normal",
+      "crackle"
+     ],
+     "matrix": [
+      [
+       50,
+       10,
+       12
+      ],
+      [
+       31,
+       382,
+       114
+      ],
+      [
+       18,
+       42,
+       141
+      ]
+     ]
+    }
+   }
+  },
+  "recording_level": {
+   "crackle": {
+    "v8": {
+     "recall": {
+      "value": 0.701,
+      "k": 141,
+      "n": 201,
+      "ci95": [
+       0.635,
+       0.76
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.144,
+      "k": 76,
+      "n": 527,
+      "ci95": [
+       0.117,
+       0.177
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.597,
+      "k": 141,
+      "n": 236,
+      "ci95": [
+       0.534,
+       0.658
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.711,
+      "k": 143,
+      "n": 201,
+      "ci95": [
+       0.645,
+       0.77
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.199,
+      "k": 105,
+      "n": 527,
+      "ci95": [
+       0.167,
+       0.235
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.52,
+      "k": 143,
+      "n": 275,
+      "ci95": [
+       0.461,
+       0.578
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "auc_worst_sound_truth": {
+     "v8": {
+      "value": 0.852,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "v7": {
+      "value": 0.801,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "auc_any_event_truth": {
+     "v8": {
+      "value": 0.852,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "v7": {
+      "value": 0.801,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.023,
+      "k": 12,
+      "n": 527,
+      "ci95": [
+       0.013,
+       0.039
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.532,
+      "k": 50,
+      "n": 94,
+      "ci95": [
+       0.432,
+       0.63
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.694,
+      "k": 50,
+      "n": 72,
+      "ci95": [
+       0.58,
+       0.789
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.034,
+      "k": 18,
+      "n": 527,
+      "ci95": [
+       0.022,
+       0.053
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "precision": {
+      "value": 0.543,
+      "k": 50,
+      "n": 92,
+      "ci95": [
+       0.442,
+       0.641
+      ],
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "auc_worst_sound_truth": {
+     "v8": {
+      "value": 0.936,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "v7": {
+      "value": 0.909,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    },
+    "auc_any_event_truth": {
+     "v8": {
+      "value": 0.887,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     },
+     "v7": {
+      "value": 0.794,
+      "ci95_child_bootstrap": [
+       null,
+       null
+      ]
+     }
+    }
+   }
+  },
+  "recordings_with_both_crackles_and_wheeze": {
+   "n": 35,
+   "v8_both_flagged": 12,
+   "v8_wheeze_flagged": 13,
+   "v7_both_flagged": 8,
+   "v7_wheeze_flagged": 8
+  },
+  "stridor": {
+   "recordings_with_stridor": 8,
+   "children_with_stridor": 1,
+   "flagged_with_stridor": 1,
+   "false_alarms_without_stridor": {
+    "value": 0.01,
+    "k": 8,
+    "n": 792,
+    "ci95": [
+     0.005,
+     0.02
+    ]
+   },
+   "auc": 0.91,
+   "scores_of_stridor_recordings": [
+    0.015,
+    0.047,
+    0.024,
+    0.001,
+    0.069,
+    0.079,
+    0.189,
+    0.052
+   ]
+  },
+  "calibration_ece": {
+   "crackle": {
+    "v8_calibrated_any_event": 0.028,
+    "v7_calibrated_worst_sound": 0.034
+   },
+   "wheeze": {
+    "v8_calibrated_any_event": 0.029,
+    "v7_calibrated_worst_sound": 0.016
+   }
+  },
+  "log_loss_calibrated_any_event": {
+   "crackle": 0.402,
+   "wheeze": 0.246
+  },
+  "analyze_outcomes": {
+   "normal": {
+    "v8": {
+     "Inconclusive": 383,
+     "Suspected Pneumonia": 75,
+     "Normal": 57,
+     "Suspected Asthma": 7,
+     "Possible stridor": 3,
+     "Asthma": 1,
+     "Pneumonia": 1
+    },
+    "v7": {
+     "Inconclusive": 240,
+     "Normal": 171,
+     "Suspected Pneumonia": 102,
+     "Suspected Asthma": 11,
+     "Pneumonia": 3
+    },
+    "low_risk_share": {
+     "v8": 0.108,
+     "v7": 0.324
+    }
+   },
+   "crackle": {
+    "v8": {
+     "Suspected Pneumonia": 92,
+     "Inconclusive": 49,
+     "Pneumonia": 48,
+     "Suspected Asthma": 5,
+     "Normal": 3,
+     "Possible stridor": 3,
+     "Asthma": 1
+    },
+    "v7": {
+     "Suspected Pneumonia": 106,
+     "Inconclusive": 42,
+     "Pneumonia": 37,
+     "Normal": 12,
+     "Suspected Asthma": 3,
+     "Asthma": 1
+    },
+    "low_risk_share": {
+     "v8": 0.015,
+     "v7": 0.06
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "Suspected Asthma": 20,
+     "Inconclusive": 17,
+     "Asthma": 14,
+     "Suspected Pneumonia": 11,
+     "Pneumonia": 7,
+     "Possible stridor": 3
+    },
+    "v7": {
+     "Suspected Pneumonia": 23,
+     "Suspected Asthma": 18,
+     "Asthma": 14,
+     "Inconclusive": 13,
+     "Pneumonia": 4
+    },
+    "low_risk_share": {
+     "v8": 0.0,
+     "v7": 0.0
+    }
+   }
+  }
+ },
+ "test_by_age": {
+  "<1 y": {
+   "recordings": 65,
+   "children": 15,
+   "crackle": {
+    "v8": {
+     "recall": {
+      "value": 0.769,
+      "k": 10,
+      "n": 13,
+      "ci95": [
+       0.497,
+       0.918
+      ],
+      "ci95_child_bootstrap": [
+       0.369,
+       1.0
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.344,
+      "k": 11,
+      "n": 32,
+      "ci95": [
+       0.204,
+       0.517
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       0.529
+      ]
+     },
+     "precision": {
+      "value": 0.37,
+      "k": 10,
+      "n": 27,
+      "ci95": [
+       0.215,
+       0.558
+      ],
+      "ci95_child_bootstrap": [
+       0.269,
+       0.458
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.769,
+      "k": 10,
+      "n": 13,
+      "ci95": [
+       0.497,
+       0.918
+      ],
+      "ci95_child_bootstrap": [
+       0.369,
+       1.0
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.438,
+      "k": 14,
+      "n": 32,
+      "ci95": [
+       0.282,
+       0.607
+      ],
+      "ci95_child_bootstrap": [
+       0.143,
+       0.733
+      ]
+     },
+     "precision": {
+      "value": 0.323,
+      "k": 10,
+      "n": 31,
+      "ci95": [
+       0.186,
+       0.499
+      ],
+      "ci95_child_bootstrap": [
+       0.25,
+       0.375
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.803,
+     "v7": 0.781
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "recall": {
+      "value": 0.45,
+      "k": 9,
+      "n": 20,
+      "ci95": [
+       0.258,
+       0.658
+      ],
+      "ci95_child_bootstrap": [
+       0.229,
+       0.667
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.156,
+      "k": 5,
+      "n": 32,
+      "ci95": [
+       0.069,
+       0.318
+      ],
+      "ci95_child_bootstrap": [
+       0.048,
+       0.228
+      ]
+     },
+     "precision": {
+      "value": 0.529,
+      "k": 9,
+      "n": 17,
+      "ci95": [
+       0.31,
+       0.738
+      ],
+      "ci95_child_bootstrap": [
+       0.3,
+       0.786
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.55,
+      "k": 11,
+      "n": 20,
+      "ci95": [
+       0.342,
+       0.742
+      ],
+      "ci95_child_bootstrap": [
+       0.333,
+       0.725
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.188,
+      "k": 6,
+      "n": 32,
+      "ci95": [
+       0.089,
+       0.353
+      ],
+      "ci95_child_bootstrap": [
+       0.059,
+       0.35
+      ]
+     },
+     "precision": {
+      "value": 0.524,
+      "k": 11,
+      "n": 21,
+      "ci95": [
+       0.324,
+       0.717
+      ],
+      "ci95_child_bootstrap": [
+       0.286,
+       0.782
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.734,
+     "v7": 0.826
+    }
+   }
+  },
+  "1-<5 y": {
+   "recordings": 586,
+   "children": 95,
+   "crackle": {
+    "v8": {
+     "recall": {
+      "value": 0.709,
+      "k": 56,
+      "n": 79,
+      "ci95": [
+       0.601,
+       0.797
+      ],
+      "ci95_child_bootstrap": [
+       0.551,
+       0.846
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.132,
+      "k": 61,
+      "n": 461,
+      "ci95": [
+       0.104,
+       0.166
+      ],
+      "ci95_child_bootstrap": [
+       0.083,
+       0.18
+      ]
+     },
+     "precision": {
+      "value": 0.421,
+      "k": 56,
+      "n": 133,
+      "ci95": [
+       0.341,
+       0.506
+      ],
+      "ci95_child_bootstrap": [
+       0.236,
+       0.581
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.658,
+      "k": 52,
+      "n": 79,
+      "ci95": [
+       0.548,
+       0.753
+      ],
+      "ci95_child_bootstrap": [
+       0.518,
+       0.82
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.163,
+      "k": 75,
+      "n": 461,
+      "ci95": [
+       0.132,
+       0.199
+      ],
+      "ci95_child_bootstrap": [
+       0.118,
+       0.208
+      ]
+     },
+     "precision": {
+      "value": 0.361,
+      "k": 52,
+      "n": 144,
+      "ci95": [
+       0.287,
+       0.442
+      ],
+      "ci95_child_bootstrap": [
+       0.206,
+       0.511
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.832,
+     "v7": 0.797
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "recall": {
+      "value": 0.522,
+      "k": 24,
+      "n": 46,
+      "ci95": [
+       0.381,
+       0.659
+      ],
+      "ci95_child_bootstrap": [
+       0.339,
+       0.667
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.013,
+      "k": 6,
+      "n": 461,
+      "ci95": [
+       0.006,
+       0.028
+      ],
+      "ci95_child_bootstrap": [
+       0.004,
+       0.025
+      ]
+     },
+     "precision": {
+      "value": 0.533,
+      "k": 24,
+      "n": 45,
+      "ci95": [
+       0.391,
+       0.671
+      ],
+      "ci95_child_bootstrap": [
+       0.313,
+       0.771
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.717,
+      "k": 33,
+      "n": 46,
+      "ci95": [
+       0.575,
+       0.827
+      ],
+      "ci95_child_bootstrap": [
+       0.571,
+       0.842
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.026,
+      "k": 12,
+      "n": 461,
+      "ci95": [
+       0.015,
+       0.045
+      ],
+      "ci95_child_bootstrap": [
+       0.007,
+       0.053
+      ]
+     },
+     "precision": {
+      "value": 0.611,
+      "k": 33,
+      "n": 54,
+      "ci95": [
+       0.478,
+       0.73
+      ],
+      "ci95_child_bootstrap": [
+       0.434,
+       0.778
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.891,
+     "v7": 0.9
+    }
+   }
+  },
+  "5-<18 y": {
+   "recordings": 568,
+   "children": 102,
+   "crackle": {
+    "v8": {
+     "recall": {
+      "value": 0.606,
+      "k": 77,
+      "n": 127,
+      "ci95": [
+       0.519,
+       0.687
+      ],
+      "ci95_child_bootstrap": [
+       0.472,
+       0.714
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.149,
+      "k": 64,
+      "n": 430,
+      "ci95": [
+       0.118,
+       0.186
+      ],
+      "ci95_child_bootstrap": [
+       0.105,
+       0.211
+      ]
+     },
+     "precision": {
+      "value": 0.538,
+      "k": 77,
+      "n": 143,
+      "ci95": [
+       0.457,
+       0.618
+      ],
+      "ci95_child_bootstrap": [
+       0.338,
+       0.695
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.614,
+      "k": 78,
+      "n": 127,
+      "ci95": [
+       0.527,
+       0.694
+      ],
+      "ci95_child_bootstrap": [
+       0.472,
+       0.707
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.179,
+      "k": 77,
+      "n": 430,
+      "ci95": [
+       0.146,
+       0.218
+      ],
+      "ci95_child_bootstrap": [
+       0.128,
+       0.24
+      ]
+     },
+     "precision": {
+      "value": 0.494,
+      "k": 78,
+      "n": 158,
+      "ci95": [
+       0.417,
+       0.571
+      ],
+      "ci95_child_bootstrap": [
+       0.301,
+       0.661
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.823,
+     "v7": 0.771
+    }
+   },
+   "wheeze": {
+    "v8": {
+     "recall": {
+      "value": 0.182,
+      "k": 2,
+      "n": 11,
+      "ci95": [
+       0.051,
+       0.477
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       0.571
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.005,
+      "k": 2,
+      "n": 430,
+      "ci95": [
+       0.001,
+       0.017
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       0.011
+      ]
+     },
+     "precision": {
+      "value": 0.25,
+      "k": 2,
+      "n": 8,
+      "ci95": [
+       0.071,
+       0.591
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       1.0
+      ]
+     }
+    },
+    "v7_shipped_calibrated": {
+     "recall": {
+      "value": 0.273,
+      "k": 3,
+      "n": 11,
+      "ci95": [
+       0.097,
+       0.566
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       0.667
+      ]
+     },
+     "false_alarm_rate_on_normal_recordings": {
+      "value": 0.009,
+      "k": 4,
+      "n": 430,
+      "ci95": [
+       0.004,
+       0.024
+      ],
+      "ci95_child_bootstrap": [
+       0.002,
+       0.017
+      ]
+     },
+     "precision": {
+      "value": 0.2,
+      "k": 3,
+      "n": 15,
+      "ci95": [
+       0.07,
+       0.452
+      ],
+      "ci95_child_bootstrap": [
+       0.0,
+       0.462
+      ]
+     }
+    },
+    "auc": {
+     "v8": 0.82,
+     "v7": 0.903
+    }
+   }
+  }
+ },
+ "child_level_test": {
+  "crackle": {
+   "v8": {
+    "strategy": "max",
+    "threshold": 0.45,
+    "children": 212,
+    "draws": 200,
+    "children_with_finding_per_draw": 46.29,
+    "sensitivity": {
+     "value": 0.64,
+     "ci95_child_bootstrap": [
+      0.508,
+      0.763
+     ],
+     "single_draw_p5_p95": [
+      0.595,
+      0.688
+     ]
+    },
+    "specificity": {
+     "value": 0.843,
+     "ci95_child_bootstrap": [
+      0.791,
+      0.889
+     ],
+     "single_draw_p5_p95": [
+      0.819,
+      0.867
+     ]
+    },
+    "ppv": {
+     "value": 0.532,
+     "ci95_child_bootstrap": [
+      0.405,
+      0.645
+     ],
+     "single_draw_p5_p95": [
+      0.481,
+      0.585
+     ]
+    },
+    "npv": {
+     "value": 0.893,
+     "ci95_child_bootstrap": [
+      0.846,
+      0.936
+     ],
+     "single_draw_p5_p95": [
+      0.88,
+      0.906
+     ]
+    },
+    "auc": {
+     "value": 0.8,
+     "ci95_child_bootstrap": [
+      0.722,
+      0.875
+     ]
+    }
+   },
+   "v7_shipped": {
+    "strategy": "top2_mean",
+    "threshold": 0.46,
+    "children": 212,
+    "draws": 200,
+    "children_with_finding_per_draw": 46.29,
+    "sensitivity": {
+     "value": 0.68,
+     "ci95_child_bootstrap": [
+      0.551,
+      0.794
+     ],
+     "single_draw_p5_p95": [
+      0.633,
+      0.723
+     ]
+    },
+    "specificity": {
+     "value": 0.783,
+     "ci95_child_bootstrap": [
+      0.73,
+      0.835
+     ],
+     "single_draw_p5_p95": [
+      0.754,
+      0.812
+     ]
+    },
+    "ppv": {
+     "value": 0.466,
+     "ci95_child_bootstrap": [
+      0.359,
+      0.57
+     ],
+     "single_draw_p5_p95": [
+      0.417,
+      0.508
+     ]
+    },
+    "npv": {
+     "value": 0.897,
+     "ci95_child_bootstrap": [
+      0.849,
+      0.94
+     ],
+     "single_draw_p5_p95": [
+      0.884,
+      0.911
+     ]
+    },
+    "auc": {
+     "value": 0.794,
+     "ci95_child_bootstrap": [
+      0.705,
+      0.858
+     ]
+    }
+   }
+  },
+  "wheeze": {
+   "v8": {
+    "strategy": "mean",
+    "threshold": 0.38,
+    "children": 212,
+    "draws": 200,
+    "children_with_finding_per_draw": 28.15,
+    "sensitivity": {
+     "value": 0.535,
+     "ci95_child_bootstrap": [
+      0.366,
+      0.694
+     ],
+     "single_draw_p5_p95": [
+      0.467,
+      0.607
+     ]
+    },
+    "specificity": {
+     "value": 0.937,
+     "ci95_child_bootstrap": [
+      0.902,
+      0.967
+     ],
+     "single_draw_p5_p95": [
+      0.929,
+      0.946
+     ]
+    },
+    "ppv": {
+     "value": 0.566,
+     "ci95_child_bootstrap": [
+      0.381,
+      0.737
+     ],
+     "single_draw_p5_p95": [
+      0.517,
+      0.615
+     ]
+    },
+    "npv": {
+     "value": 0.929,
+     "ci95_child_bootstrap": [
+      0.894,
+      0.959
+     ],
+     "single_draw_p5_p95": [
+      0.914,
+      0.941
+     ]
+    },
+    "auc": {
+     "value": 0.912,
+     "ci95_child_bootstrap": [
+      0.869,
+      0.954
+     ]
+    }
+   },
+   "v7_shipped": {
+    "strategy": "top2_mean",
+    "threshold": 0.32,
+    "children": 212,
+    "draws": 200,
+    "children_with_finding_per_draw": 28.15,
+    "sensitivity": {
+     "value": 0.713,
+     "ci95_child_bootstrap": [
+      0.557,
+      0.853
+     ],
+     "single_draw_p5_p95": [
+      0.655,
+      0.778
+     ]
+    },
+    "specificity": {
+     "value": 0.918,
+     "ci95_child_bootstrap": [
+      0.883,
+      0.951
+     ],
+     "single_draw_p5_p95": [
+      0.902,
+      0.93
+     ]
+    },
+    "ppv": {
+     "value": 0.571,
+     "ci95_child_bootstrap": [
+      0.407,
+      0.718
+     ],
+     "single_draw_p5_p95": [
+      0.514,
+      0.625
+     ]
+    },
+    "npv": {
+     "value": 0.954,
+     "ci95_child_bootstrap": [
+      0.926,
+      0.979
+     ],
+     "single_draw_p5_p95": [
+      0.943,
+      0.966
+     ]
+    },
+    "auc": {
+     "value": 0.914,
+     "ci95_child_bootstrap": [
+      0.858,
+      0.963
+     ]
+    }
+   }
+  },
+  "stridor_false_alarm_rate_children_without_stridor": 0.029
+ },
+ "push_rule": {
+  "test_macro_recall_v8 (three-way, thresholds tuned on validation)": 0.682,
+  "baseline": 0.675,
+  "extra_guard_macro_recall_at_analyze_thresholds": {
+   "v8": 0.593,
+   "v7_shipped": 0.595
+  },
+  "test_crackle_false_alarms_on_normals_v8": 0.147,
+  "baseline_false_alarms": 0.18,
+  "passes_metrics": false
+ },
+ "notes": [
+  "All thresholds, calibration and child rules were chosen on VALIDATION children; this model was not shipped (see retrain_v8_hybrid.json).",
+  "Same patient split as v7 (splits/sprsound_v7_seed42.json); only recordings both models could score.",
+  "Recording thresholds use v7's calibration target (validation recall >= v7's old top-class recall), so false alarms are compared at matched sensitivity.",
+  "Stridor: 2 test recordings from 1 child and 8 validation recordings from 1 child; its numbers are anecdotes, not a validation."
+ ]
+}

@@ -19,13 +19,17 @@ import imci
 torch.set_num_threads(1)
 
 MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          os.environ.get("MODEL_FILE", "sauti_mobilenet_v7.pth"))
+                          os.environ.get("MODEL_FILE", "sauti_mobilenet_v8.pth"))
 CLASSES = ['Asthma', 'Normal', 'Pneumonia']
 DEFAULT_THRESHOLD = 0.75
 MIN_THRESHOLD, MAX_THRESHOLD = 0.5, 0.99
 DISCLAIMER = "AI Analysis Only. Consult a Doctor."
 # The model detects audible sound patterns; the class names are kept for API compatibility.
-SOUND_FINDING = {"Asthma": "wheeze", "Normal": "normal", "Pneumonia": "crackles"}
+SOUND_FINDING = {"Asthma": "wheeze", "Normal": "normal", "Pneumonia": "crackles", "Stridor": "stridor"}
+# Front end per checkpoint pipeline version: v4 = 8-bit 224x224 image (v7), v5 = 25+64 ms float input (v8),
+# v6 = 25+128 ms float input (v9).
+FRONT_ENDS = {4: ap.window_tensor, 5: ap.window_tensor_v5, 6: ap.window_tensor_v6}
+MULTILABEL_OUTPUTS = ["crackle", "wheeze", "stridor"]
 
 
 class RecordingUnusable(Exception):
@@ -39,28 +43,50 @@ def _load_model(path):
     if not os.path.exists(path):
         raise RuntimeError(f"Model file not found: {path}")
     checkpoint = torch.load(path, map_location="cpu", weights_only=False)
-    if checkpoint.get("pipeline_version") != ap.PIPELINE_VERSION:
-        raise RuntimeError(
-            f"Model was trained with pipeline v{checkpoint.get('pipeline_version')}, "
-            f"engine uses v{ap.PIPELINE_VERSION}. Retrain with train_robust.py.")
-    if checkpoint.get("classes") != CLASSES:
+    version = checkpoint.get("pipeline_version")
+    if version not in FRONT_ENDS:
+        raise RuntimeError(f"Model was trained with pipeline v{version}; this engine supports {sorted(FRONT_ENDS)}.")
+    multilabel = checkpoint.get("output_type") == "sigmoid"
+    if multilabel and checkpoint.get("outputs") != MULTILABEL_OUTPUTS:
+        raise RuntimeError(f"Model outputs {checkpoint.get('outputs')} != {MULTILABEL_OUTPUTS}")
+    if not multilabel and checkpoint.get("classes") != CLASSES:
         raise RuntimeError(f"Model classes {checkpoint.get('classes')} != {CLASSES}")
     net = models.mobilenet_v2(weights=None)
-    net.classifier = torch.nn.Sequential(torch.nn.Dropout(0.2), torch.nn.Linear(net.last_channel, len(CLASSES)))
+    n_out = len(MULTILABEL_OUTPUTS) if multilabel else len(CLASSES)
+    net.classifier = torch.nn.Sequential(torch.nn.Dropout(0.2), torch.nn.Linear(net.last_channel, n_out))
     net.load_state_dict(checkpoint["state_dict"])
     net.eval()
-    return net, checkpoint.get("metrics", {})
+    return net, checkpoint.get("metrics", {}), FRONT_ENDS[version], multilabel
 
 
 print("🔄 Loading Medical Brain...")
-model, MODEL_METRICS = _load_model(MODEL_PATH)
+model, MODEL_METRICS, window_tensor, MULTILABEL = _load_model(MODEL_PATH)
 # Calibration + thresholds fitted on validation children by calibrate.py (<model>.calibration.json).
 # Refuses to start if the file is missing or was fitted for another model file.
 CALIBRATION = cal.load(MODEL_PATH)
-RECORDING_THRESHOLDS = CALIBRATION["recording_thresholds"]
+if cal.is_multilabel(CALIBRATION) != MULTILABEL:
+    raise RuntimeError("Calibration file and model disagree on the output type. Re-run the calibration script.")
+RECORDING_THRESHOLDS = {k: CALIBRATION["recording_thresholds"][k] for k in ("crackle", "wheeze")}
 NORMAL_LOW_MIN = CALIBRATION["normal_low_min"]
-print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} (pipeline v{ap.PIPELINE_VERSION}, "
-      f"{CALIBRATION['method']} calibration, thresholds {RECORDING_THRESHOLDS})")
+# Stridor (v8 only): calibrated stridor score at or above this flags "possible stridor" (urgent referral pathway).
+# Chosen on validation to flag at most 1% of recordings without stridor; stridor is rare in SPRSound, so its
+# detection is NOT validated (see benchmarks/retrain_v8.json).
+STRIDOR_THRESHOLD = CALIBRATION["recording_thresholds"].get("stridor") if MULTILABEL else None
+# Optional wheeze source: the calibration may say that the wheeze score comes from another (3-class) model, e.g.
+# v7's Asthma probability, while this model gives crackles and stridor. Both models then run on every window.
+WHEEZE_SOURCE = None
+if MULTILABEL and CALIBRATION.get("wheeze_from"):
+    _wf = CALIBRATION["wheeze_from"]
+    _wf_path = os.path.join(os.path.dirname(MODEL_PATH), _wf["model"])
+    if not os.path.exists(_wf_path) or cal.sha256(_wf_path) != _wf["model_sha256"]:
+        raise RuntimeError(f"Wheeze model {_wf['model']} is missing or is not the file the calibration was fitted with.")
+    _net, _, _wt, _ml = _load_model(_wf_path)
+    if _ml or _wf.get("output") not in CLASSES:
+        raise RuntimeError("The wheeze model must be a 3-class model and name its wheeze class.")
+    WHEEZE_SOURCE = (_net, _wt, CLASSES.index(_wf["output"]))
+print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} ({'separate crackle/wheeze/stridor outputs' if MULTILABEL else '3 classes'}, "
+      f"{CALIBRATION['method']} calibration, thresholds {CALIBRATION['recording_thresholds']}"
+      f"{', wheeze from ' + CALIBRATION['wheeze_from']['model'] if WHEEZE_SOURCE else ''})")
 
 
 # ---------------------------------------------------------------------------
@@ -198,11 +224,36 @@ def score_recording(file_path):
         }[worst]
         raise RecordingUnusable(f"Recording is {message} and record again.")
 
-    batch = torch.stack([ap.window_tensor(w) for w in usable])
+    batch = torch.stack([window_tensor(w) for w in usable])
+    if MULTILABEL:
+        # v8: independent yes/no scores for crackles, wheeze and stridor (mean over windows); the wheeze score is
+        # replaced by v7's Asthma probability when the calibration names v7 as the wheeze source (shipped setup). In the API dicts
+        # "Pneumonia" = crackles, "Asthma" = wheeze, "Normal" = neither ((1-c)(1-w)), "Stridor" = stridor.
+        # They do NOT sum to 1: a recording can have crackles and wheeze.
+        scores = torch.sigmoid(model(batch)).mean(dim=0).numpy()
+        if WHEEZE_SOURCE:
+            net, wt, idx = WHEEZE_SOURCE
+            scores[1] = float(torch.softmax(net(torch.stack([wt(w) for w in usable])), dim=1).mean(dim=0)[idx])
+        raw = _multilabel_dict(scores)
+        probs = _multilabel_dict(cal.apply_platt(CALIBRATION, scores))
+        return probs, usable, rejected, n_windows, noise_report, raw
     mean_probs = torch.softmax(model(batch), dim=1).mean(dim=0).numpy()
     raw = {c: float(p) for c, p in zip(CLASSES, mean_probs)}
     probs = {c: float(p) for c, p in zip(CLASSES, cal.apply(CALIBRATION, mean_probs))}
     return probs, usable, rejected, n_windows, noise_report, raw
+
+
+def _multilabel_dict(s):
+    c, w, st = (float(v) for v in s)
+    return {"Asthma": w, "Normal": (1 - c) * (1 - w), "Pneumonia": c, "Stridor": st}
+
+
+def stridor_flag(probs):
+    return STRIDOR_THRESHOLD is not None and probs.get("Stridor", 0.0) >= STRIDOR_THRESHOLD
+
+
+STRIDOR_NOTE = ("Possible stridor heard (harsh noise on breathing in). If the child is calm and you hear it too, "
+                "this is an IMCI danger sign: refer urgently. The stridor detector is not yet validated.")
 
 
 def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOLD):
@@ -220,6 +271,10 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
     if danger:
         risk = "High"
         notes.append("IMCI danger sign reported: refer urgently regardless of the sound analysis.")
+    stridor = stridor_flag(probs)
+    if stridor:
+        risk = "High"
+        notes.append(STRIDOR_NOTE)
     if rejected:
         notes.append(f"{sum(rejected.values())} of {n_windows} segments were unusable ({dict(rejected)}).")
 
@@ -236,7 +291,11 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
             "prob_normal": round(probs["Normal"], 3),
             "raw_model_probabilities": {SOUND_FINDING[c]: round(p, 3) for c, p in raw.items()},
             "finding_thresholds": {"crackles": RECORDING_THRESHOLDS["crackle"], "wheeze": RECORDING_THRESHOLDS["wheeze"],
-                                   "normal_for_low_risk": max(threshold, NORMAL_LOW_MIN)},
+                                   "normal_for_low_risk": max(threshold, NORMAL_LOW_MIN),
+                                   **({"stridor": STRIDOR_THRESHOLD} if MULTILABEL else {})},
+            # v8 only (None for v7): calibrated stridor probability and whether it reached the stridor threshold.
+            "prob_stridor": round(probs["Stridor"], 3) if MULTILABEL else None,
+            "stridor_flag": stridor,
             "threshold_used": threshold,
             "segments_analyzed": len(usable),
             "segments_rejected": sum(rejected.values()),
@@ -261,7 +320,8 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
 # (screening target: >= 80% sensitivity, pooled over 200 simulated visits of up to 4 spots). They apply to the
 # RAW model scores of the spots: calibration barely changes how children rank, and a rule re-chosen on
 # calibrated scores did worse on test children (benchmarks/calibration_v7.json). Stored in the calibration file.
-# Test children (212): crackles sensitivity 0.68 / specificity 0.78, wheeze 0.71 / 0.92.
+# Test children (212), shipped v8 + v7 wheeze: crackles (max >= 0.45) sensitivity 0.64 / specificity 0.84
+# (v7 alone: 0.68 / 0.78), wheeze (v7, top2_mean >= 0.32) 0.71 / 0.92. See benchmarks/retrain_v8_hybrid.json.
 CRACKLE_COMBINE, CRACKLE_THRESHOLD = (CALIBRATION["child_rules"]["crackle"]["strategy"],
                                       CALIBRATION["child_rules"]["crackle"]["threshold"])
 WHEEZE_COMBINE, WHEEZE_THRESHOLD = (CALIBRATION["child_rules"]["wheeze"]["strategy"],
@@ -278,8 +338,11 @@ def combine_spots(values, strategy):
     return float(np.mean(values))
 
 
-def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger):
-    """IMCI-style classification of the whole child. Returns (assessment, risk, ai_diagnosis, explanation)."""
+def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger, stridor_heard=False):
+    """IMCI-style classification of the whole child. Returns (assessment, risk, ai_diagnosis, explanation).
+
+    stridor_heard: the model flagged possible stridor at a spot (v8). Stridor in a calm child is an IMCI general
+    danger sign, so it goes to urgent referral, with a request to confirm it by listening."""
     general = [d for d in danger if d in imci.GENERAL_DANGER_SIGNS]
     indrawing = any(d in imci.PNEUMONIA_SIGNS for d in danger)
     fever = "fever" in present
@@ -290,6 +353,10 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
     if general:
         return ("Severe illness - refer urgently", "High", sound_dx,
                 f"IMCI general danger sign reported ({', '.join(general)}). Refer urgently. Lung sounds: {heard}.")
+    if stridor_heard:
+        return ("Possible stridor - confirm and refer urgently", "High", sound_dx,
+                "The recording suggests stridor (harsh noise on breathing in). If the child is calm and you hear it, "
+                f"this is an IMCI danger sign: refer urgently. Other lung sounds: {heard}.")
     if age_months is not None and age_months < 2 and (fast_breathing or indrawing or crackles):
         return ("Young infant: possible serious infection - refer urgently", "High", sound_dx,
                 f"Under 2 months with {'fast breathing' if fast_breathing else 'chest indrawing' if indrawing else 'crackles'}."
@@ -330,6 +397,7 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
         spots.append({"spot": i, "usable": True, "sound_finding": sound_finding(probs),
                       "prob_crackles": round(probs["Pneumonia"], 3), "prob_wheeze": round(probs["Asthma"], 3),
                       "prob_normal": round(probs["Normal"], 3),     # calibrated, as in /analyze
+                      "prob_stridor": round(probs["Stridor"], 3) if MULTILABEL else None,
                       "raw_model_probabilities": {SOUND_FINDING[c]: round(p, 3) for c, p in raw.items()},
                       "segments_analyzed": len(usable)})
     if not scored:
@@ -338,9 +406,12 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     crackle_score = combine_spots([p["Pneumonia"] for p in scored], CRACKLE_COMBINE)
     wheeze_score = combine_spots([p["Asthma"] for p in scored], WHEEZE_COMBINE)
     crackles, wheeze = crackle_score >= CRACKLE_THRESHOLD, wheeze_score >= WHEEZE_THRESHOLD
+    stridor_score = max(s["prob_stridor"] for s in spots if s["usable"]) if MULTILABEL else None
+    stridor_heard = MULTILABEL and stridor_score >= STRIDOR_THRESHOLD
     present, danger = parse_symptoms(symptoms)
     fast = imci.is_fast_breathing(age_months, breaths_per_minute)
-    assessment, risk, ai_dx, explanation = classify_child(crackles, wheeze, fast, age_months, present, danger)
+    assessment, risk, ai_dx, explanation = classify_child(crackles, wheeze, fast, age_months, present, danger,
+                                                          stridor_heard)
 
     notes = []
     if len(scored) < 2:
@@ -359,6 +430,9 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "prob_pneumonia": round(crackle_score, 3),
             "prob_asthma": round(wheeze_score, 3),
             "prob_normal": round(float(np.mean([p["Normal"] for p in scored])), 3),
+            # v8: highest calibrated stridor probability over the spots, and whether it reached the threshold.
+            "prob_stridor": round(stridor_score, 3) if MULTILABEL else None,
+            "stridor_flag": bool(stridor_heard),
             "spots": spots,
             "age_months": age_months,
             "breaths_per_minute": breaths_per_minute,
@@ -367,7 +441,7 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "symptoms_reported": present,
             "danger_signs": danger,
             "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],
-                           "scores": "raw"},
+                           "scores": "raw", **({"stridor": ["max", STRIDOR_THRESHOLD, "calibrated"]} if MULTILABEL else {})},
         },
         "visualizer": {"spectrogram_image": ""},
         "preliminary_assessment": assessment,

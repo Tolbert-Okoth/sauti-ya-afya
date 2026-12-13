@@ -147,3 +147,81 @@ def spectrogram_image(w):
 
 def window_tensor(w):
     return image_to_tensor(spectrogram_image(w))
+
+
+# ---------------------------------------------------------------------------
+# Front end v5 (model v8): short frames for crackles, no 8-bit quantisation, no 224x224 stretch.
+#
+# Fine crackles last under 10 ms. The v4 spectrogram uses 128 ms frames (n_fft 2048 at 16 kHz), which smears a
+# crackle over a whole frame (synthetic test: crackle contrast 1.1 dB at 128 ms vs 4.1 dB at 16 ms), then
+# quantises to 8 bits and stretches the 157 frames to 224 pixels. v5 builds three channels on one 10 ms grid:
+#   0. short window: 25 ms Hann window (zero-padded FFT), for crackle timing
+#   1. long window: 64 ms, for the narrow tones of wheeze and stridor
+#   2. onsets: positive frame-to-frame rise of channel 0, which makes the explosive start of a crackle stand out
+# Mel bands span 50-2000 Hz, matching the 100-2000 Hz band-pass, so no bands are spent on filtered-out audio.
+# ---------------------------------------------------------------------------
+V5_HOP = 160                 # 10 ms
+V5_N_MELS = 128
+V5_F_MIN, V5_F_MAX = 50.0, 2000.0
+V5_SHORT_WIN = 400           # 25 ms
+V5_LONG_WIN = 1024           # 64 ms
+V5_N_FFT = 1024
+V5_FRAMES = WINDOW_SAMPLES // V5_HOP + 1    # 501
+V5_MEAN, V5_STD = 0.449, 0.226             # keeps inputs on the scale the ImageNet-initialised backbone saw
+
+_mel_short = T.MelSpectrogram(sample_rate=SAMPLE_RATE, n_fft=V5_N_FFT, win_length=V5_SHORT_WIN, hop_length=V5_HOP,
+                              f_min=V5_F_MIN, f_max=V5_F_MAX, n_mels=V5_N_MELS, power=2.0)
+_mel_long = T.MelSpectrogram(sample_rate=SAMPLE_RATE, n_fft=V5_N_FFT, win_length=V5_LONG_WIN, hop_length=V5_HOP,
+                             f_min=V5_F_MIN, f_max=V5_F_MAX, n_mels=V5_N_MELS, power=2.0)
+
+
+def _scaled_db(spec):
+    """Power spectrogram -> 0..1, 0 = 80 dB below the window's own peak (volume-independent), float32."""
+    db = 10.0 * torch.log10(torch.clamp(spec, min=1e-10))
+    db = db - db.max()
+    return torch.clamp((db + TOP_DB) / TOP_DB, 0.0, 1.0)
+
+
+def spectrogram_channels_v5(w):
+    """5 s window -> (2, 128, 501) float tensor: short- and long-window mel spectrograms, low frequencies first."""
+    waveform = torch.from_numpy(np.ascontiguousarray(w, dtype=np.float32)).unsqueeze(0)
+    waveform = bandpass(waveform)
+    short = _scaled_db(_mel_short(waveform)).squeeze(0)
+    long = _scaled_db(_mel_long(waveform)).squeeze(0)
+    return torch.stack([short, long])
+
+
+def channels_to_input_v5(ch):
+    """(…, 2, F, T) spectrogram channels -> (…, 3, F, T) normalised model input (adds the onset channel)."""
+    short = ch[..., 0, :, :]
+    onset = torch.zeros_like(short)
+    onset[..., :, 1:] = torch.clamp(short[..., :, 1:] - short[..., :, :-1], min=0.0) * 4.0
+    x = torch.stack([short, ch[..., 1, :, :], torch.clamp(onset, 0.0, 1.0)], dim=-3)
+    return (x - V5_MEAN) / V5_STD
+
+
+def window_tensor_v5(w):
+    return channels_to_input_v5(spectrogram_channels_v5(w))
+
+
+# ---------------------------------------------------------------------------
+# Front end v6 (model v9): as v5, but the long-window channel uses 128 ms frames (the frame length v7 used,
+# which resolves the steady pitch of a wheeze) while the 25 ms channel and the onset channel keep crackles sharp.
+# ---------------------------------------------------------------------------
+V6_LONG_WIN = 2048           # 128 ms
+V6_N_FFT = 2048
+_mel_long_v6 = T.MelSpectrogram(sample_rate=SAMPLE_RATE, n_fft=V6_N_FFT, win_length=V6_LONG_WIN, hop_length=V5_HOP,
+                                f_min=V5_F_MIN, f_max=V5_F_MAX, n_mels=V5_N_MELS, power=2.0)
+
+
+def spectrogram_channels_v6(w):
+    """5 s window -> (2, 128, 501) float tensor: 25 ms and 128 ms mel spectrograms, low frequencies first."""
+    waveform = torch.from_numpy(np.ascontiguousarray(w, dtype=np.float32)).unsqueeze(0)
+    waveform = bandpass(waveform)
+    short = _scaled_db(_mel_short(waveform)).squeeze(0)
+    long = _scaled_db(_mel_long_v6(waveform)).squeeze(0)
+    return torch.stack([short, long])
+
+
+def window_tensor_v6(w):
+    return channels_to_input_v5(spectrogram_channels_v6(w))

@@ -1,0 +1,54 @@
+{
+ "model": "sauti_mobilenet_v8.pth",
+ "model_sha256": "16d05284583cfbd4b1793fb62fd1281ddbad27c2b80a1099e48d8d6c2a863333",
+ "outputs": [
+  "crackle",
+  "wheeze",
+  "stridor"
+ ],
+ "method": "platt",
+ "platt": {
+  "crackle": {
+   "a": 0.91238,
+   "b": -0.29105
+  },
+  "wheeze": {
+   "a": 0.61075,
+   "b": -0.83222
+  },
+  "stridor": {
+   "a": 1.0,
+   "b": 0.0
+  }
+ },
+ "recording_thresholds": {
+  "crackle": 0.3,
+  "wheeze": 0.26,
+  "stridor": 0.14
+ },
+ "normal_low_min": 0.83,
+ "child_rules": {
+  "crackle": {
+   "strategy": "max",
+   "threshold": 0.45,
+   "scores": "raw"
+  },
+  "wheeze": {
+   "strategy": "top2_mean",
+   "threshold": 0.32,
+   "scores": "raw"
+  }
+ },
+ "child_stridor": {
+  "strategy": "max",
+  "threshold": 0.14,
+  "scores": "calibrated"
+ },
+ "fitted_on": "validation children of splits/sprsound_v7_seed42.json",
+ "report": "retrain_v8_hybrid.json",
+ "wheeze_from": {
+  "model": "sauti_mobilenet_v7.pth",
+  "model_sha256": "1668fcd6884628ab88c58f16ae67324ca6c73e9e09fada7f08f21e554b2b909a",
+  "output": "Asthma"
+ }
+}
