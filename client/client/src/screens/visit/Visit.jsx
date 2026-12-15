@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../../lib/i18n';
 import { analyseChild, wakeEngine } from '../../lib/engine';
-import { savePatient } from '../../lib/api';
+import { deletePatient, savePatient } from '../../lib/api';
 import { saveVisit } from '../../lib/history';
 import {
   DANGER_SIGNS, ageInMonths, bandOf, fastBreathingCutoff, headlineFromAssessment, isFastBreathing,
@@ -37,6 +37,8 @@ export default function Visit() {
   const [result, setResult] = useState(null);
   const [save, setSave] = useState({ state: 'idle', why: '' });
   const [visitId] = useState(newId);
+  const [recounting, setRecounting] = useState(false);
+  const serverIdRef = useRef(null);
   const abortRef = useRef(null);
   const savedRef = useRef(null);
 
@@ -50,7 +52,8 @@ export default function Visit() {
   const right = bpm ? t('countDone', { n: bpm }) : `${t('breathing')} ${t('notCounted')}`;
   const positions = [1, 2, 3, 4].filter((n) => recordings[n]);
 
-  const persist = useCallback(async (res, record, audios) => {
+  // replace: a re-analysis after a recount saves the new result and removes the first record from the clinic list.
+  const persist = useCallback(async (res, record, audios, replace = false) => {
     const band = bandOf(res.risk_level_output, res.preliminary_assessment);
     const visit = {
       id: visitId,
@@ -67,8 +70,11 @@ export default function Visit() {
     setSave({ state: 'saving', why: '' });
     try {
       const saved = await savePatient(record, audios);
+      const old = serverIdRef.current;
+      serverIdRef.current = saved?.id ?? null;
       saveVisit({ ...visit, sent: true, serverId: saved?.id ?? null, pending: null });
       setSave({ state: 'saved', why: '' });
+      if (replace && old && old !== saved?.id) deletePatient(old).catch(() => {});
     } catch (err) {
       setSave({ state: 'failed', why: err.message });
     }
@@ -86,7 +92,10 @@ export default function Visit() {
     biomarkers: res.biomarkers,
   });
 
-  const runAnalysis = async () => {
+  // count: the breathing count to send (a recount passes the new one before state has updated). Any new
+  // analysis in the same visit (a recount, or recording again) replaces the record already sent to the clinic.
+  const runAnalysis = async (count = bpm) => {
+    const replace = serverIdRef.current !== null;
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
@@ -98,7 +107,7 @@ export default function Visit() {
         recordings: positions.map((n) => recordings[n]),
         symptoms: symptomText(child.notes, child.chips, danger),
         ageMonths,
-        breathsPerMinute: bpm,
+        breathsPerMinute: count,
         onStage: setStage,
         signal: controller.signal,
       });
@@ -109,7 +118,7 @@ export default function Visit() {
       };
       setResult(res);
       setStep('result');
-      persist(res, buildRecord(res), positions.map((n) => ({ spot: n, ...recordings[n] })));
+      persist(res, buildRecord(res), positions.map((n) => ({ spot: n, ...recordings[n] })), replace);
     } catch (err) {
       if (err.name === 'AbortError') return;
       setAnalysisError(err.message);
@@ -159,6 +168,24 @@ export default function Visit() {
   let body;
   if (step === 'child') {
     body = <ChildStep child={child} setChild={setChild} onNext={() => setStep('breaths')} onBack={() => navigate('/today')} />;
+  } else if (step === 'breaths' && recounting) {
+    // Recount asked for by the result screen: the new count replaces the old one and the same recordings are
+    // analysed again, so the IMCI classification uses the recount. Skipping keeps the first result.
+    body = (
+      <BreathsStep
+        name={firstName}
+        ageMonths={ageMonths}
+        initial={null}
+        recount
+        onDone={(n) => {
+          setRecounting(false);
+          if (n === null) { setStep('result'); return; }
+          setBpm(n);
+          runAnalysis(n);
+        }}
+        onBack={() => { setRecounting(false); setStep('result'); }}
+      />
+    );
   } else if (step === 'breaths') {
     body = (
       <BreathsStep
@@ -190,7 +217,7 @@ export default function Visit() {
         firstName={firstName}
         recordings={recordings}
         setRecordings={setRecordings}
-        onAnalyse={runAnalysis}
+        onAnalyse={() => runAnalysis()}
         onBack={() => setStep('danger')}
       />
     );
@@ -204,7 +231,7 @@ export default function Visit() {
         stage={stage}
         error={analysisError}
         onCancel={cancelAnalysis}
-        onRetry={runAnalysis}
+        onRetry={() => runAnalysis()}
         onBackToSpots={cancelAnalysis}
       />
     );
@@ -220,6 +247,7 @@ export default function Visit() {
         save={save}
         onSendAgain={sendAgain}
         onNextChild={() => navigate('/today')}
+        onRecount={result?.biomarkers?.recorded === false ? null : () => { setRecounting(true); setStep('breaths'); }}
       />
     );
   }

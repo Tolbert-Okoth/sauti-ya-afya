@@ -1,3 +1,4 @@
+import logging
 import os
 
 # 🚀 FORCE SINGLE THREADING (Render free tier)
@@ -13,6 +14,7 @@ import torch
 from torchvision import models
 
 import audio_pipeline as ap
+import breathing
 import calibration as cal
 import chest_check
 import imci
@@ -401,9 +403,20 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
             "No crackles or wheeze-type sounds were detected at the recorded spots." + note)
 
 
+def _audio_breathing(paths, age_months, breaths_per_minute):
+    """Audio breathing-rate block (breathing.py). A failure here never stops the lung result."""
+    try:
+        return breathing.audio_breathing([ap.load_audio(p) for p in paths], age_months, breaths_per_minute)
+    except Exception:       # noqa: BLE001 - the cross-check is optional
+        logging.getLogger("engine").exception("audio breathing rate failed")
+        return {"breaths_per_minute": None, "reason": "unavailable", "recount_advised": False,
+                "used_for_classification": False}
+
+
 def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None):
     """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style)."""
     spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
+    usable_paths = []           # for the audio breathing rate (a cross-check only; never used to classify)
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
         try:
             probs, usable, rejected, n_windows, _, raw = score_recording(path)
@@ -411,6 +424,7 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             spots.append({"spot": i, "usable": False, "reason": getattr(e, "reason", "unusable"), "message": str(e)})
             continue
         scored.append(raw)
+        usable_paths.append(path)
         spots.append({"spot": i, "usable": True, "sound_finding": sound_finding(probs),
                       "prob_crackles": round(probs["Pneumonia"], 3), "prob_wheeze": round(probs["Asthma"], 3),
                       "prob_normal": round(probs["Normal"], 3),     # calibrated, as in /analyze
@@ -431,6 +445,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     fast = imci.is_fast_breathing(age_months, breaths_per_minute)
     assessment, risk, ai_dx, explanation = classify_child(crackles, wheeze, fast, age_months, present, danger,
                                                           stridor_heard)
+
+    audio_breathing = _audio_breathing(usable_paths, age_months, breaths_per_minute)
 
     notes = []
     if len(scored) < 2:
@@ -457,6 +473,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "breaths_per_minute": breaths_per_minute,
             "fast_breathing_cutoff": imci.fast_breathing_cutoff(age_months),
             "fast_breathing": fast,
+            # Breathing rate estimated from the recordings: shown beside the hand count, never used to classify.
+            "audio_breathing": audio_breathing,
             "symptoms_reported": present,
             "danger_signs": danger,
             "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],

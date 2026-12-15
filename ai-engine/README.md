@@ -101,6 +101,46 @@ test children are under 1 year. An earlier draft quoted wheeze 0.31 / 0.97 for a
 one random draw of spots, which made the validation threshold swing between about 0.2 and 0.6. The single-recording
 `POST /analyze` endpoint uses calibrated scores and per-finding thresholds (see above).
 
+## Breathing rate from the recordings (`biomarkers.audio_breathing`)
+
+`/analyze_child` also estimates the breathing rate from the chest recordings ([`breathing.py`](breathing.py)). It is
+a **cross-check beside the health worker's one-minute count, never a replacement**: the IMCI classification still
+uses only `breaths_per_minute` from the form. A failure in this step never affects the lung result.
+
+How: each usable spot (the ones the lung model scored) is band-passed 250-1500 Hz, turned into a log-energy envelope
+at 25 Hz and autocorrelated; the spots are pooled and the breathing period is the strongest repeat between 0.75 s
+and 6 s (80 down to 10 a minute), preferring half that period when its peak is nearly as strong. numpy only; the
+band-pass reproduces the research code's Butterworth filter in the frequency domain (tests check both).
+
+| Field | Meaning |
+|---|---|
+| `breaths_per_minute` | rounded rate, or `null` with a `reason`: `too_short` (fewer than 2 usable spots or 20 s), `no_rhythm`, `unavailable` |
+| `confidence` | `medium` (4 spots and rhythm strength ≥ 0.3) or `low` |
+| `rhythm_strength`, `spots_used`, `seconds_used` | what the estimate rests on |
+| `fast_breathing` | audio rate at or above the IMCI cut-off for the age (`null` from 5 years or with no age) |
+| `agrees_with_count` | whether the audio rate and the hand count fall on the same side of the cut-off |
+| `recount_advised`, `advice` | `true` when they fall on different sides, or there is no count and the audio rate is fast |
+| `used_for_classification` | always `false` |
+
+Tested on SPRSound (`benchmarks/breathing_rate.json`; reference = spacing of physician-marked breaths over 10-15 s
+per site, not a clinical 60 s count). Settings were chosen on training children; the confidence rule on validation;
+test children were used once. With the app's rules on the first 4 sites of 184 held-out test visits:
+
+| | Visits answered | Within 5 a minute | Half or double the true rate |
+|---|---|---|---|
+| all answered | 82% | 64% | 15% |
+| `medium` confidence | 13% | 88% | 8% |
+| `low` confidence | 69% | 60% | 16% |
+
+IMCI fast breathing (2-59 months, 100 test visits, 13 fast by the reference): 8 of the 9 answered fast children
+caught, 93% specificity; 4 fast children got no rate because their SPRSound recordings were too short (the app
+records 15 s per spot, so 4 spots give about 60 s). The research run on all recorded sites caught 12 of 13 (92%
+specificity); one 10-15 s site caught only 6 of 13, which is why one spot gives no rate.
+
+Limits: about 1 visit in 5 reads at half or double the true rate (two sounds per breath, or one missed); untested on
+phone recordings, on Kenyan children and against a real 60 s count; no infants under 2 months in test; rates above
+80 a minute cannot be measured; only 13 fast-breathing test children, so the intervals are wide.
+
 ## Not-a-chest-recording check
 
 `chest_check.py` decides, before the lung model runs, whether a recording sounds like it was made on the chest.

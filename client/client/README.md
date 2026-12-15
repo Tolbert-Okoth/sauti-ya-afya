@@ -54,6 +54,15 @@ comes back.
 - **Kiswahili is a first draft.** Every screen has Kiswahili text for the health worker's side, but
   it needs checking by a Kiswahili-speaking health worker. The clinic screens fall back to English
   for some lines.
+- **Breathing rate from the recordings is a cross-check.** The result screen shows the engine's
+  audio rate (`biomarkers.audio_breathing`) beside the health worker's count, marked rough unless
+  the engine rated it medium confidence. When the two fall on different sides of the IMCI cut-off,
+  or there is no count and the recordings suggest fast breathing, it asks for a full-minute recount
+  (**Recount breaths**). The recount screen does not show the audio number, so it cannot sway the
+  count. The new count goes to the engine with the same recordings, the result is replaced, and
+  the earlier record is removed from the clinic list. The IMCI result always uses the hand count.
+  The screen says the limits in plain words: about 1 child in 5 reads at half or double the real
+  rate, and it is untested on phone recordings, Kenyan children and babies under 2 months.
 - **Accuracy is shown as tested.** In testing on 212 children, crackles were found in about 64 in
   100 children who had them (specificity 0.84) and wheeze in about 71 in 100 (specificity 0.92).
   Stridor was checked on very few children, so the app says so wherever it appears.

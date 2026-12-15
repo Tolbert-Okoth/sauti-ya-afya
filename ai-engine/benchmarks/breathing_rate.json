@@ -1,0 +1,214 @@
+{
+ "what": "Audio breathing rate (breathing.py) on SPRSound children, frozen v7 patient split. Reference = 60 / median spacing of physician-marked breath cycles (10-15 s per site), not a clinical 60 s count.",
+ "made_by": "Research run of Dec 15 2026 (estimator settings chosen on train visits, checked on val, test touched once), then the app port checked with app_check.py: ffmpeg decode at 16 kHz as the server does, first 4 sites as the app records, app rules (>= 2 spots and >= 20 s, rhythm strength >= 0.05; 'medium' = 4 spots and strength >= 0.3). Confidence rule fixed on val before test.",
+ "port_matches_research": {
+  "val_visits_within_1_per_min": 1.0,
+  "test_visits_within_1_per_min": 1.0
+ },
+ "research_test_by_amount_of_audio": {
+  "1 site": {
+   "n_visits": 100,
+   "ref_fast": 13,
+   "tp": 6,
+   "fn": 7,
+   "tn": 76,
+   "fp": 10,
+   "sensitivity": 0.46153846153846156,
+   "specificity": 0.8837209302325582,
+   "sens_ci": [
+    0.16666666666666666,
+    0.75
+   ],
+   "spec_ci": [
+    0.8117647058823529,
+    0.9473855092276143
+   ],
+   "within5": 0.45901639344262296,
+   "median_ae": 6.6877211692151555
+  },
+  "2 sites": {
+   "n_visits": 100,
+   "ref_fast": 13,
+   "tp": 10,
+   "fn": 3,
+   "tn": 78,
+   "fp": 9,
+   "sensitivity": 0.7692307692307693,
+   "specificity": 0.896551724137931,
+   "sens_ci": [
+    0.5,
+    1.0
+   ],
+   "spec_ci": [
+    0.827144746787604,
+    0.9555555555555556
+   ],
+   "within5": 0.5597826086956522,
+   "median_ae": 3.8581480880612578
+  },
+  "4 sites": {
+   "n_visits": 100,
+   "ref_fast": 13,
+   "tp": 11,
+   "fn": 2,
+   "tn": 80,
+   "fp": 7,
+   "sensitivity": 0.8461538461538461,
+   "specificity": 0.9195402298850575,
+   "sens_ci": [
+    0.625,
+    1.0
+   ],
+   "spec_ci": [
+    0.8599705882352942,
+    0.9746835443037974
+   ],
+   "within5": 0.625,
+   "median_ae": 2.982005414261039
+  },
+  "all": {
+   "n_visits": 100,
+   "ref_fast": 13,
+   "tp": 12,
+   "fn": 1,
+   "tn": 80,
+   "fp": 7,
+   "sensitivity": 0.9230769230769231,
+   "specificity": 0.9195402298850575,
+   "sens_ci": [
+    0.75,
+    1.0
+   ],
+   "spec_ci": [
+    0.8588235294117647,
+    0.974025974025974
+   ],
+   "within5": 0.6902173913043478,
+   "median_ae": 1.901064124178582
+  }
+ },
+ "app_rules_val": {
+  "visits": 118,
+  "children": 114,
+  "all_gated": {
+   "n": 96,
+   "share": 0.8135593220338984,
+   "within5": 0.6979166666666666,
+   "median_ae": 1.809158343373495,
+   "half_or_double": 0.19791666666666669
+  },
+  "medium": {
+   "n": 13,
+   "share": 0.11016949152542373,
+   "within5": 0.7692307692307693,
+   "median_ae": 0.7604641829863468,
+   "half_or_double": 0.23076923076923078
+  },
+  "low": {
+   "n": 83,
+   "share": 0.7033898305084746,
+   "within5": 0.6867469879518072,
+   "median_ae": 2.21036077499668,
+   "half_or_double": 0.1927710843373494
+  },
+  "within5_by_strength_4spots": [
+   {
+    "strength": "-1-0.05",
+    "n": 3,
+    "within5": 0.3333333333333333
+   },
+   {
+    "strength": "0.05-0.1",
+    "n": 7,
+    "within5": 0.5714285714285714
+   },
+   {
+    "strength": "0.1-0.2",
+    "n": 37,
+    "within5": 0.5945945945945946
+   },
+   {
+    "strength": "0.2-0.3",
+    "n": 33,
+    "within5": 0.7575757575757576
+   },
+   {
+    "strength": "0.3-2",
+    "n": 19,
+    "within5": 0.8421052631578947
+   }
+  ]
+ },
+ "app_rules_test": {
+  "visits": 184,
+  "children": 179,
+  "all_gated": {
+   "n": 151,
+   "share": 0.8206521739130435,
+   "within5": 0.6423841059602649,
+   "median_ae": 2.904777126092373,
+   "half_or_double": 0.1456953642384106
+  },
+  "medium": {
+   "n": 24,
+   "share": 0.13043478260869565,
+   "within5": 0.875,
+   "median_ae": 1.3604909050741316,
+   "half_or_double": 0.08333333333333333
+  },
+  "low": {
+   "n": 127,
+   "share": 0.6902173913043478,
+   "within5": 0.5984251968503937,
+   "median_ae": 3.5325717177853306,
+   "half_or_double": 0.15748031496062992
+  },
+  "within5_by_strength_4spots": [
+   {
+    "strength": "-1-0.05",
+    "n": 1,
+    "within5": 0.0
+   },
+   {
+    "strength": "0.05-0.1",
+    "n": 12,
+    "within5": 0.5
+   },
+   {
+    "strength": "0.1-0.2",
+    "n": 69,
+    "within5": 0.4927536231884058
+   },
+   {
+    "strength": "0.2-0.3",
+    "n": 39,
+    "within5": 0.7435897435897436
+   },
+   {
+    "strength": "0.3-2",
+    "n": 31,
+    "within5": 0.9032258064516129
+   }
+  ],
+  "imci_4spots": {
+   "n_visits": 100,
+   "ref_fast": 13,
+   "answered": 0.83,
+   "abstained_ref_fast": 4,
+   "tp": 8,
+   "fn": 1,
+   "tn": 69,
+   "fp": 5,
+   "sensitivity": 0.8888888888888888,
+   "specificity": 0.9324324324324325,
+   "sens_ci": [
+    0.6,
+    1.0
+   ],
+   "spec_ci": [
+    0.8714285714285714,
+    0.9857142857142858
+   ]
+  }
+ }
+}

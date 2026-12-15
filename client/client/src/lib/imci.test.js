@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {
   ageInMonths, shortAge, fastBreathingCutoff, isFastBreathing, isKenyanPhone, whatsappNumber,
   bandOf, headlineFromAssessment, spotState, spotStates, placeSpots, findings, spotsWith,
-  symptomText, generalDangerSigns, queueSort,
+  symptomText, generalDangerSigns, queueSort, audioBreathingCheck,
 } from './imci.js';
 
 test('age in whole months', () => {
@@ -89,4 +89,21 @@ test('queue order: refer, then review (High first), then home; oldest first', ()
     { id: 4, risk_level: 'High', diagnosis: 'Severe illness - refer urgently', created_at: '2026-12-13T10:00:00Z' },
   ];
   assert.deepEqual(rows.sort(queueSort).map((r) => r.id), [4, 3, 2, 1]);
+});
+
+test('audio breathing rate is compared with the hand count at the IMCI cut-off (mirrors the engine)', () => {
+  const a = (n, confidence = 'low') => ({ breaths_per_minute: n, confidence });
+  assert.equal(audioBreathingCheck(a(48), 24, 32).kind, 'recountFast');
+  assert.equal(audioBreathingCheck(a(30), 24, 44).kind, 'recountSlow');
+  assert.equal(audioBreathingCheck(a(46), 24, 42).kind, 'agree');
+  assert.equal(audioBreathingCheck(a(28), 24, 30).kind, 'agree');
+  assert.equal(audioBreathingCheck(a(52), 24, null).kind, 'countNeeded');
+  assert.equal(audioBreathingCheck(a(30), 24, null).kind, 'noCompare');
+  assert.equal(audioBreathingCheck(a(55), 8, 45).kind, 'recountFast');      // cut-off 50 at 2-11 months
+  assert.equal(audioBreathingCheck(a(70), 72, 20).kind, 'noCompare');       // 5 years and over
+  assert.equal(audioBreathingCheck(a(40), null, 30).kind, 'noCompare');     // age unknown
+  assert.equal(audioBreathingCheck({ breaths_per_minute: null, reason: 'too_short' }, 24, 30).kind, 'none');
+  assert.equal(audioBreathingCheck(undefined, 24, 30).kind, 'none');
+  assert.equal(audioBreathingCheck(a(40, 'medium'), 24, 30).rough, false);
+  assert.equal(audioBreathingCheck(a(40), 24, 30).rough, true);
 });

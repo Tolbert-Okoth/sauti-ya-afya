@@ -78,6 +78,27 @@ export function isFastBreathing(months, bpm) {
   return Number(bpm) >= cutoff;
 }
 
+// The engine's breathing rate from the recordings (biomarkers.audio_breathing) next to the health worker's
+// own count. It is a cross-check only: IMCI uses the hand count. Mirrors ai-engine/breathing.py assess().
+// kind: 'none' (no rate), 'noCompare' (no IMCI cut-off, or no count and audio not fast), 'agree',
+// 'recountFast' / 'recountSlow' (the two fall on different sides of the cut-off), 'countNeeded' (no count, audio fast).
+export function audioBreathingCheck(audio, months, bpm) {
+  const n = audio?.breaths_per_minute;
+  if (n === null || n === undefined) return { rate: null, rough: true, kind: 'none' };
+  const rate = Number(n);
+  const rough = audio.confidence !== 'medium';
+  const cutoff = fastBreathingCutoff(months);
+  if (cutoff === null || months >= 60) return { rate, rough, kind: 'noCompare' };
+  const audioFast = rate >= cutoff;
+  if (bpm === null || bpm === undefined || bpm === '') {
+    return { rate, rough, kind: audioFast ? 'countNeeded' : 'noCompare' };
+  }
+  if (audioFast === Number(bpm) >= cutoff) return { rate, rough, kind: 'agree' };
+  return { rate, rough, kind: audioFast ? 'recountFast' : 'recountSlow' };
+}
+
+export const RECOUNT_KINDS = ['recountFast', 'recountSlow', 'countNeeded'];
+
 // Kenyan mobile numbers: 07xx xxx xxx, 01xx xxx xxx, +2547..., 2547...
 const KE_PHONE = /^(?:\+?254|0)?([17]\d{8})$/;
 

@@ -189,6 +189,8 @@ h1, h2, h3, p { margin: 0; }
 .refer-flood p { font-size: 15px; line-height: 1.4; }
 .note-line { border-left: 5px solid var(--pen); padding: 2px 0 2px 12px; font-size: 15px; line-height: 1.45; }
 .note-line.pink { border-color: var(--pink-ink); }
+.note-line.recount { display: grid; gap: 8px; justify-items: start; }
+.note-line.recount p { margin: 0; }
 
 /* ---------- listen ---------- */
 .listen-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }

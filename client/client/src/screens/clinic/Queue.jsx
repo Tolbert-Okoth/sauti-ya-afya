@@ -124,6 +124,16 @@ function CaseView({ record, onResolved }) {
                 : t('notCounted')}
             </dd>
           </div>
+          {bm.audio_breathing && (
+            <div>
+              <dt>{t('audioBreathing')}</dt>
+              <dd>
+                {bm.audio_breathing.breaths_per_minute
+                  ? t(bm.audio_breathing.confidence === 'medium' ? 'audioRate' : 'audioRateRough', { n: bm.audio_breathing.breaths_per_minute })
+                  : t('audioNone')}
+              </dd>
+            </div>
+          )}
           <div>
             <dt>{t('dangerSigns')}</dt>
             <dd>{signs.length ? signs.join(', ') : t('none')}</dd>

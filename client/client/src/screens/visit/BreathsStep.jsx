@@ -10,7 +10,7 @@ function clock(s) {
 }
 
 // The whole screen is the button: tap each time the belly rises, for one minute.
-export default function BreathsStep({ name, ageMonths, initial, onDone, onBack }) {
+export default function BreathsStep({ name, ageMonths, initial, recount = false, onDone, onBack }) {
   const { t } = useLang();
   const cutoff = fastBreathingCutoff(ageMonths);
   const [mode, setMode] = useState(initial !== null && initial !== undefined ? 'done' : 'ready');
@@ -113,7 +113,7 @@ export default function BreathsStep({ name, ageMonths, initial, onDone, onBack }
 
       {(mode === 'ready' || mode === 'counting') && (
         <>
-          <p className="prompt">{mode === 'ready' ? t('tapToStart') : t('tapEachBreath')}</p>
+          <p className="prompt">{mode === 'ready' ? t(recount ? 'recountPrompt' : 'tapToStart') : t('tapEachBreath')}</p>
           <button
             type="button"
             className="tap-target"

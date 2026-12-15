@@ -1,8 +1,8 @@
 import Chest, { resultNotes } from '../../components/Chest';
 import { useLang } from '../../lib/i18n';
 import {
-  CAREGIVER_CHIPS, DANGER_SIGNS, bandOf, findings, headlineFromAssessment, isFastBreathing,
-  placeKey, spotStates, spotsWith, whatsappNumber,
+  CAREGIVER_CHIPS, DANGER_SIGNS, RECOUNT_KINDS, audioBreathingCheck, bandOf, findings, headlineFromAssessment,
+  isFastBreathing, placeKey, spotStates, spotsWith, whatsappNumber,
 } from '../../lib/imci';
 
 function where(t, spots) {
@@ -11,13 +11,17 @@ function where(t, spots) {
   return p.key ? t(p.key) : spots.map((n) => t(`spot${n}`)).join(', ');
 }
 
-export default function ResultStep({ child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onNextChild }) {
+export default function ResultStep({ child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onNextChild, onRecount }) {
   const { t } = useLang();
   const bm = result.biomarkers || {};
   const band = bandOf(result.risk_level_output, result.preliminary_assessment);
   const f = findings(bm);
   const states = spotStates(bm);
   const notes = resultNotes(states, f.stridor, t);
+  // Breathing rate from the recordings: shown beside the hand count, never used to classify.
+  const audio = bm.audio_breathing;
+  const ab = audioBreathingCheck(audio, ageMonths, bpm);
+  const recount = RECOUNT_KINDS.includes(ab.kind);
   const noisy = (bm.spots || []).filter((s) => s.usable === false).map((s) => s.spot).sort();
 
   const chips = CAREGIVER_CHIPS.filter((c) => child.chips.includes(c.key)).map((c) => t(`chip_${c.key}`));
@@ -71,6 +75,12 @@ export default function ResultStep({ child, firstName, ageMonths, bpm, danger, r
                 : t('notCounted')}
             </dd>
           </div>
+          {audio && (
+            <div>
+              <dt>{t('audioBreathing')}</dt>
+              <dd>{ab.rate !== null ? t(ab.rough ? 'audioRateRough' : 'audioRate', { n: ab.rate }) : t('audioNone')}</dd>
+            </div>
+          )}
           <div>
             <dt>{t('dangerSigns')}</dt>
             <dd>{signs.length ? signs.join(', ') : t('none')}</dd>
@@ -89,6 +99,12 @@ export default function ResultStep({ child, firstName, ageMonths, bpm, danger, r
           )}
         </dl>
 
+        {recount && (
+          <div className="note-line pink recount" role="status">
+            <p>{t(ab.kind)}</p>
+            {onRecount && <button type="button" className="btn btn-line btn-sm" onClick={onRecount}>{t('recountBtn')}</button>}
+          </div>
+        )}
         {f.stridor && (
           <p className="note-line pink"><b>{t('stridorLead')}</b> {t('stridorRest')}</p>
         )}
@@ -96,6 +112,7 @@ export default function ResultStep({ child, firstName, ageMonths, bpm, danger, r
         {band === 'refer' && <p className="note-line pink">{t('referNote')}</p>}
         {(result.notes || []).map((n) => <p key={n} className="small">{n}</p>)}
         {f.analysed && <p className="small">{t('accuracyNote')}</p>}
+        {ab.rate !== null && <p className="small">{t('audioLimits')}</p>}
 
         <p className={`save-line ${save.state === 'failed' ? 'bad' : save.state === 'saved' ? 'good' : ''}`} aria-live="polite">
           {save.state === 'saving' && t('saving')}
