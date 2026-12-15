@@ -35,4 +35,34 @@ function requireAdminKey(req, res, next) {
   return next();
 }
 
-module.exports = { MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey };
+// Health-worker prompt log entries the app sends after a result (ai-engine/prompts.py ids).
+const PROMPT_IDS = new Set(['stridor_listen', 'record_again_chest', 'breathing_recount', 'cough_14_days',
+  'crackles_listen_again', 'wheeze_ask_before', 'cough_how_long', 'record_cough_again', 'coughing_fits']);
+const PROMPT_EVENTS = new Set(['shown', 'acted', 'dismissed']);
+const MAX_PROMPT_EVENTS = 30;       // per request
+const MAX_PROMPT_LOG = 200;         // per record
+
+// Returns a clean copy of the events (only id, version, event, at and a whole-number value), or null if
+// anything is malformed. Free text is never stored.
+function cleanPromptEvents(body) {
+  const events = body && body.events;
+  if (!Array.isArray(events) || events.length === 0 || events.length > MAX_PROMPT_EVENTS) return null;
+  const out = [];
+  for (const e of events) {
+    if (!e || typeof e !== 'object') return null;
+    if (!PROMPT_IDS.has(e.id) || !PROMPT_EVENTS.has(e.event)) return null;
+    if (typeof e.version !== 'string' || !/^[a-z0-9.-]{0,20}$/.test(e.version)) return null;
+    if (typeof e.at !== 'string' || e.at.length > 30 || Number.isNaN(Date.parse(e.at))) return null;
+    const clean = { id: e.id, version: e.version, event: e.event, at: new Date(e.at).toISOString() };
+    if (e.value !== undefined) {
+      if (!Number.isInteger(e.value) || e.value < 0 || e.value > 365) return null;
+      clean.value = e.value;
+    }
+    out.push(clean);
+  }
+  return out;
+}
+
+module.exports = {
+  MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey, cleanPromptEvents, MAX_PROMPT_LOG,
+};

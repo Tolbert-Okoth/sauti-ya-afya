@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useLang } from '../../lib/i18n';
 import { analyseChild, wakeEngine } from '../../lib/engine';
-import { deletePatient, savePatient } from '../../lib/api';
+import { deletePatient, savePatient, sendPromptEvents } from '../../lib/api';
+import { parseDays, placePrompts, promptEvent } from '../../lib/prompts';
 import { saveVisit } from '../../lib/history';
 import {
   DANGER_SIGNS, ageInMonths, bandOf, fastBreathingCutoff, headlineFromAssessment, isFastBreathing,
@@ -21,7 +22,7 @@ const SEVERE_DIAGNOSIS = 'Severe illness - refer urgently';
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : `v${Date.now()}${Math.random().toString(16).slice(2)}`);
 
 const emptyChild = () => ({
-  name: '', dob: '', phone: '', county: localStorage.getItem('sauti.county') || '', chips: [], notes: '',
+  name: '', dob: '', phone: '', county: localStorage.getItem('sauti.county') || '', chips: [], notes: '', coughDays: '',
 });
 
 export default function Visit() {
@@ -41,6 +42,11 @@ export default function Visit() {
   const serverIdRef = useRef(null);
   const abortRef = useRef(null);
   const savedRef = useRef(null);
+  // Prompt log for this visit (shown / acted / dismissed). The record saved after each analysis carries the log so
+  // far; later entries are appended on the server. syncedRef: how many entries the server record already has.
+  const promptLogRef = useRef([]);
+  const syncedRef = useRef(0);
+  const flushingRef = useRef(false);
 
   useEffect(() => { wakeEngine(); }, []);
   useEffect(() => { window.scrollTo(0, 0); }, [step]);
@@ -51,6 +57,25 @@ export default function Visit() {
   const title = child.name.trim() ? `${child.name.trim()}${ageMonths !== null ? `, ${shortAge(ageMonths)}` : ''}` : t('newChild');
   const right = bpm ? t('countDone', { n: bpm }) : `${t('breathing')} ${t('notCounted')}`;
   const positions = [1, 2, 3, 4].filter((n) => recordings[n]);
+
+  const flushPromptLog = useCallback(async () => {
+    const id = serverIdRef.current;
+    const upto = promptLogRef.current.length;
+    if (id === null || syncedRef.current >= upto || flushingRef.current) return;
+    flushingRef.current = true;
+    try {
+      await sendPromptEvents(id, promptLogRef.current.slice(syncedRef.current, upto));
+      if (serverIdRef.current === id) syncedRef.current = Math.max(syncedRef.current, upto);
+    } catch { /* kept on the phone; sent with the next entry */ } finally {
+      flushingRef.current = false;
+    }
+    if (serverIdRef.current === id && syncedRef.current < promptLogRef.current.length) flushPromptLog();
+  }, []);
+
+  const logPrompt = useCallback((p, event, value) => {
+    promptLogRef.current.push(promptEvent(p, event, value));
+    flushPromptLog();
+  }, [flushPromptLog]);
 
   // replace: a re-analysis after a recount saves the new result and removes the first record from the clinic list.
   const persist = useCallback(async (res, record, audios, replace = false) => {
@@ -72,13 +97,15 @@ export default function Visit() {
       const saved = await savePatient(record, audios);
       const old = serverIdRef.current;
       serverIdRef.current = saved?.id ?? null;
+      syncedRef.current = record.biomarkers?.prompt_log?.length ?? 0;
+      flushPromptLog();
       saveVisit({ ...visit, sent: true, serverId: saved?.id ?? null, pending: null });
       setSave({ state: 'saved', why: '' });
       if (replace && old && old !== saved?.id) deletePatient(old).catch(() => {});
     } catch (err) {
       setSave({ state: 'failed', why: err.message });
     }
-  }, [visitId, child.name, ageMonths]);
+  }, [visitId, child.name, ageMonths, flushPromptLog]);
 
   const buildRecord = (res) => ({
     name: child.name.trim(),
@@ -89,7 +116,17 @@ export default function Visit() {
     symptoms: symptomText(child.notes, child.chips, danger),
     diagnosis: res.preliminary_assessment,
     risk: res.risk_level_output,
-    biomarkers: res.biomarkers,
+    biomarkers: {
+      ...res.biomarkers,
+      ...(res.prompts_version ? {
+        prompts: {
+          version: res.prompts_version,
+          shown: (res.prompts || []).map((p) => p.id),
+          not_shown: (res.prompts_not_shown || []).map((p) => p.id),
+        },
+      } : {}),
+      prompt_log: promptLogRef.current.slice(),
+    },
   });
 
   // count: the breathing count to send (a recount passes the new one before state has updated). Any new
@@ -108,6 +145,7 @@ export default function Visit() {
         symptoms: symptomText(child.notes, child.chips, danger),
         ageMonths,
         breathsPerMinute: count,
+        coughDays: child.chips.includes('cough') ? parseDays(child.coughDays) : null,
         onStage: setStage,
         signal: controller.signal,
       });
@@ -115,6 +153,8 @@ export default function Visit() {
       const res = {
         ...raw,
         biomarkers: { ...placeSpots(raw.biomarkers || {}, positions), client: 'v2', recorded_spots: positions },
+        prompts: placePrompts(raw.prompts, positions),
+        prompts_not_shown: placePrompts(raw.prompts_not_shown, positions),
       };
       setResult(res);
       setStep('result');
@@ -153,6 +193,9 @@ export default function Visit() {
     setSave({ state: 'saving', why: '' });
     try {
       const saved = await savePatient(s.record, s.audios);
+      serverIdRef.current = saved?.id ?? null;
+      syncedRef.current = s.record.biomarkers?.prompt_log?.length ?? 0;
+      flushPromptLog();
       saveVisit({ ...s.visit, sent: true, serverId: saved?.id ?? null, pending: null });
       setSave({ state: 'saved', why: '' });
     } catch (err) {
@@ -248,6 +291,8 @@ export default function Visit() {
         onSendAgain={sendAgain}
         onNextChild={() => navigate('/today')}
         onRecount={result?.biomarkers?.recorded === false ? null : () => { setRecounting(true); setStep('breaths'); }}
+        onRecordAgain={result?.biomarkers?.recorded === false ? null : () => setStep('listen')}
+        onPromptLog={logPrompt}
       />
     );
   }

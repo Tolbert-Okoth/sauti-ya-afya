@@ -18,6 +18,7 @@ import breathing
 import calibration as cal
 import chest_check
 import cough as cg
+import prompts as hp
 import imci
 
 torch.set_num_threads(1)
@@ -191,6 +192,28 @@ def parse_symptoms(text):
             if name not in danger and re.search(r"\b(" + pattern + r")", clause):
                 danger.append(name)
     return present, danger
+
+
+_UNIT_DAYS = {"day": 1, "days": 1, "siku": 1, "week": 7, "weeks": 7, "wk": 7, "wks": 7, "wiki": 7,
+              "month": 30, "months": 30, "mwezi": 30, "miezi": 30}
+_UNITS = "|".join(sorted(_UNIT_DAYS, key=len, reverse=True))
+
+
+def cough_days_from_text(text):
+    """Days of cough written in the symptoms ("cough for 3 weeks", "kikohozi siku 20"), or None.
+    Only a clause that mentions a cough and has no negation counts; used for prompts only."""
+    if not text:
+        return None
+    for clause in re.split(r"[,;.\n]|\bbut\b|\blakini\b", text.lower()):
+        if not re.search(r"\b(cough|kikohozi|kukohoa|anakohoa)", clause) or NEGATION.search(clause):
+            continue
+        m = (re.search(r"(\d{1,3})\s*(" + _UNITS + r")\b", clause)
+             or re.search(r"\b(siku|wiki|mwezi|miezi)\s*(\d{1,3})\b", clause))
+        if m:
+            a, b = m.groups()
+            n, unit = (int(a), b) if a.isdigit() else (int(b), a)
+            return n * _UNIT_DAYS[unit]
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -434,11 +457,12 @@ def analyze_cough(file_path):
     return {"usable": True, **cg.cough_summary(times, n_candidates, len(y) / ap.SAMPLE_RATE, COUGH_THRESHOLD)}
 
 
-def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None):
+def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None, cough_days=None):
     """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style).
 
-    cough_path: optional phone-microphone cough recording. It only adds prompts (questions for the health
-    worker); it never changes the assessment, the risk level or a referral."""
+    cough_path: optional phone-microphone cough recording. cough_days: days of cough entered by the health worker.
+    Both only add prompts (questions for the health worker, prompts.py); prompts never change the assessment, the
+    risk level or a referral."""
     spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
     usable_paths = []           # for the audio breathing rate (a cross-check only; never used to classify)
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
@@ -479,9 +503,15 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     if unusable:
         notes.append(f"Spot(s) {unusable} could not be analysed; see each spot's message.")
     cough_result = analyze_cough(cough_path) if cough_path else None
-    cough_prompts = cg.prompts(cough_result if cough_result and cough_result["usable"] else None, "cough" in present)
-    if cough_result and not cough_result["usable"]:
-        cough_prompts.insert(0, {"id": "cough_rerecord", "text": cough_result["message"]})
+    days_source = "entered" if cough_days is not None else None
+    if cough_days is None:
+        cough_days = cough_days_from_text(symptoms)
+        days_source = "symptoms_text" if cough_days is not None else None
+    fired = hp.build(stridor_heard=bool(stridor_heard), unusable_spots=unusable, audio_breathing=audio_breathing,
+                     crackles=bool(crackles), wheeze=bool(wheeze), cough_reported="cough" in present,
+                     cough_days=cough_days, cough=cough_result)
+    logging.getLogger("engine").info("prompts shown=%s not_shown=%s", [p["id"] for p in fired["shown"]],
+                                     [p["id"] for p in fired["not_shown"]])
     return {
         "status": "success",
         "biomarkers": {
@@ -509,11 +539,19 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
                            "scores": "raw", **({"stridor": ["max", STRIDOR_THRESHOLD, "calibrated"]} if MULTILABEL else {})},
             # Phone cough recording, if one was sent (None otherwise). See analyze_cough / cough.cough_summary.
             "cough": cough_result,
+            # Days of cough entered by the health worker (None if not asked); used only for prompts.
+            "cough_days": cough_days,
+            "cough_days_source": days_source,
         },
-        # Questions for the health worker from the cough recording and the reported symptoms. They add
-        # questions only; the assessment and risk level above do not depend on them.
-        "prompts": cough_prompts,
-        "prompts_note": cg.PROMPT_NOTE if cough_prompts else None,
+        # Questions or actions for the health worker (prompts.py), at most 3, in priority order. They add
+        # questions only: the assessment, risk level and explanation above do not depend on them.
+        "prompts": fired["shown"],
+        # Prompts whose rule fired but were held back by the cap of 3 (kept for evaluation, not shown).
+        "prompts_not_shown": fired["not_shown"],
+        # Prompts the app shows after an answer on the result screen (e.g. cough days at or over the cut-off).
+        "prompt_followups": fired["followups"],
+        "prompts_version": hp.load_config()["version"],
+        "prompts_note": hp.NOTE if fired["shown"] else None,
         "visualizer": {"spectrogram_image": ""},
         "preliminary_assessment": assessment,
         "explanation": explanation,

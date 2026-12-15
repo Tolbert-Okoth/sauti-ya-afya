@@ -1,0 +1,29 @@
+{
+ "lung_results_unchanged": {
+  "recordings": 1219,
+  "status_or_message_differs": 0,
+  "max_abs_score_diff": 0.0,
+  "status_counts": {
+   "ok": 1212,
+   "not_chest": 5,
+   "unusable": 2
+  },
+  "not_ok_reasons": {
+   "not_chest": 5,
+   "Recording is distorted (too loud)": 2
+  }
+ },
+ "visit_rates_test": {
+  "visits": 42400,
+  "children": 212,
+  "record_again_chest_per_visit": 0.0188,
+  "visits_with_no_usable_spot": 0.0047,
+  "children_ever_asked_to_record_again": 0.0283,
+  "lung_prompts_per_visit_median": 0.0,
+  "visits_over_3_lung_prompts": 0.0,
+  "stridor_listen_per_visit": 0.0331,
+  "crackles_listen_again_per_visit": 0.2636,
+  "wheeze_ask_before_per_visit": 0.1654
+ },
+ "note": "breathing_recount and cough prompts need the hand count and the cough recording, which SPRSound lacks; their rates are in the research doc"
+}

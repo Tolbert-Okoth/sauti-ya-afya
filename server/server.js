@@ -5,7 +5,9 @@ const { Pool } = require('pg');
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2; 
 const stream = require('stream'); 
-const { MAX_SPOTS, parseSpots, requireAdminKey } = require('./lib/guards');
+const {
+  MAX_SPOTS, parseSpots, requireAdminKey, cleanPromptEvents, MAX_PROMPT_LOG,
+} = require('./lib/guards');
 require('dotenv').config();
 
 const app = express();
@@ -380,6 +382,28 @@ app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 
         error: err.message 
     });
   }
+});
+
+// Health-worker prompt log: what the app showed and what the health worker did (shown / acted / dismissed).
+// Appends to biomarkers.prompt_log of an existing record; only known prompt ids and fixed fields are stored.
+app.post('/api/patients/:id/prompt-events', async (req, res) => {
+    const id = Number(req.params.id);
+    const events = cleanPromptEvents(req.body);
+    if (!Number.isInteger(id) || id < 1 || !events) return res.status(400).json({ message: 'Bad prompt events' });
+    try {
+        const result = await db.query(
+            `UPDATE patients
+                SET biomarkers = jsonb_set(COALESCE(biomarkers, '{}'::jsonb), '{prompt_log}',
+                                           COALESCE(biomarkers->'prompt_log', '[]'::jsonb) || $1::jsonb)
+              WHERE id = $2
+                AND jsonb_array_length(COALESCE(biomarkers->'prompt_log', '[]'::jsonb)) + $3 <= $4
+              RETURNING id`,
+            [JSON.stringify(events), id, events.length, MAX_PROMPT_LOG]);
+        if (!result.rows.length) return res.status(404).json({ message: 'Record not found or log full' });
+        res.json({ saved: events.length });
+    } catch (err) {
+        res.status(500).json({ message: 'Error saving prompt events' });
+    }
 });
 
 app.delete('/api/patients/:id', async (req, res) => {

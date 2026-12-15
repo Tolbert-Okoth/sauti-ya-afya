@@ -96,7 +96,12 @@ def test_audio_breathing_never_changes_the_lung_result(tmp_path, monkeypatch):
     monkeypatch.setattr(breathing, "audio_breathing", broken)
     without = analyzer.analyze_child(paths, age_months=24, breaths_per_minute=32)
     assert without["biomarkers"]["audio_breathing"]["reason"] == "unavailable"
+    # The breathing recount prompt comes from the audio rate; everything else must be identical.
+    assert "breathing_recount" in [p["id"] for p in with_rate["prompts"]]
+    assert "breathing_recount" not in [p["id"] for p in without["prompts"]]
     for r in (with_rate, without):
         r["biomarkers"].pop("audio_breathing")
+        for k in ("prompts", "prompts_not_shown", "prompt_followups", "prompts_note"):
+            r.pop(k)
     assert with_rate == without      # same scores, flags, classification and notes
     assert with_rate["biomarkers"]["fast_breathing"] is False     # IMCI still uses the hand count

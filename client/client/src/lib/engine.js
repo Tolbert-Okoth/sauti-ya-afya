@@ -9,7 +9,8 @@ export function wakeEngine() {
 }
 
 // recordings: [{ blob, ext }] in upload order. Returns the engine's result object.
-export async function analyseChild({ recordings, symptoms, ageMonths, breathsPerMinute, onStage, signal }) {
+// coughDays: days of cough entered by the health worker (optional); the engine uses it for prompts only.
+export async function analyseChild({ recordings, symptoms, ageMonths, breathsPerMinute, coughDays, onStage, signal }) {
   const form = new FormData();
   recordings.forEach((r, i) => form.append('files', r.blob, `spot${i + 1}.${r.ext}`));
   form.append('symptoms', symptoms || '');
@@ -17,6 +18,7 @@ export async function analyseChild({ recordings, symptoms, ageMonths, breathsPer
   if (breathsPerMinute !== null && breathsPerMinute !== undefined && breathsPerMinute !== '') {
     form.append('breaths_per_minute', String(breathsPerMinute));
   }
+  if (Number.isInteger(coughDays)) form.append('cough_days', String(coughDays));
 
   onStage?.('sending');
   let res;

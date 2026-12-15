@@ -105,6 +105,22 @@ export default function ChildStep({ child, setChild, onNext, onBack }) {
               </button>
             ))}
           </div>
+          {child.chips.includes('cough') && (
+            <label className="field" htmlFor="f-coughDays">
+              {t('coughDaysField')}
+              <input
+                id="f-coughDays"
+                className="hand-input"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                maxLength={3}
+                value={child.coughDays || ''}
+                onChange={(e) => setChild({ ...child, coughDays: e.target.value.replace(/[^0-9]/g, '') })}
+                autoComplete="off"
+              />
+              <span className="small">{t('coughDaysHelp')}</span>
+            </label>
+          )}
         </div>
         <label className="field">
           {t('anythingElse')}

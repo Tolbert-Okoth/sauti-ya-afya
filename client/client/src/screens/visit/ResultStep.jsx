@@ -1,4 +1,6 @@
 import Chest, { resultNotes } from '../../components/Chest';
+import Prompts from './Prompts';
+import { promptShown } from '../../lib/prompts';
 import { useLang } from '../../lib/i18n';
 import {
   CAREGIVER_CHIPS, DANGER_SIGNS, RECOUNT_KINDS, audioBreathingCheck, bandOf, findings, headlineFromAssessment,
@@ -11,7 +13,9 @@ function where(t, spots) {
   return p.key ? t(p.key) : spots.map((n) => t(`spot${n}`)).join(', ');
 }
 
-export default function ResultStep({ child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onNextChild, onRecount }) {
+export default function ResultStep({
+  child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onNextChild, onRecount, onRecordAgain, onPromptLog,
+}) {
   const { t } = useLang();
   const bm = result.biomarkers || {};
   const band = bandOf(result.risk_level_output, result.preliminary_assessment);
@@ -21,7 +25,9 @@ export default function ResultStep({ child, firstName, ageMonths, bpm, danger, r
   // Breathing rate from the recordings: shown beside the hand count, never used to classify.
   const audio = bm.audio_breathing;
   const ab = audioBreathingCheck(audio, ageMonths, bpm);
-  const recount = RECOUNT_KINDS.includes(ab.kind);
+  // The engine's prompts replace the older recount and stridor notes when they carry the same message.
+  const recount = RECOUNT_KINDS.includes(ab.kind) && !promptShown(result, 'breathing_recount');
+  const stridorNote = f.stridor && !promptShown(result, 'stridor_listen');
   const noisy = (bm.spots || []).filter((s) => s.usable === false).map((s) => s.spot).sort();
 
   const chips = CAREGIVER_CHIPS.filter((c) => child.chips.includes(c.key)).map((c) => t(`chip_${c.key}`));
@@ -105,9 +111,10 @@ export default function ResultStep({ child, firstName, ageMonths, bpm, danger, r
             {onRecount && <button type="button" className="btn btn-line btn-sm" onClick={onRecount}>{t('recountBtn')}</button>}
           </div>
         )}
-        {f.stridor && (
+        {stridorNote && (
           <p className="note-line pink"><b>{t('stridorLead')}</b> {t('stridorRest')}</p>
         )}
+        <Prompts result={result} onLog={onPromptLog} onRecount={onRecount} onRecordAgain={onRecordAgain} />
         {band === 'home' && <p className="note-line">{t('homeNote', { name: firstName })}</p>}
         {band === 'refer' && <p className="note-line pink">{t('referNote')}</p>}
         {(result.notes || []).map((n) => <p key={n} className="small">{n}</p>)}

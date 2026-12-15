@@ -227,6 +227,21 @@ const en = {
   noCounty: 'No county',
   trendsEmpty: 'No children were recorded in this period.',
   resolvedNote: 'Resolved children are deleted from the server, so they are not counted.',
+
+  promptsTitle: 'Questions for you',
+  promptsNote: 'These questions do not change the colour or the referral above.',
+  promptDone: 'Done',
+  promptNotNow: 'Not now',
+  promptSave: 'Save',
+  promptWhy: 'Why:',
+  promptSwDraft: '(Kiswahili wording is a draft.)',
+  promptNotValidated: 'Not yet tested on enough children.',
+  promptDoneNote: 'Noted.',
+  promptLaterNote: 'Left for now.',
+  recordAgainBtn: 'Record again',
+  coughDaysLabel: 'Days of cough',
+  coughDaysField: 'How many days has the child been coughing? (optional)',
+  coughDaysHelp: 'Leave empty if the caregiver is not sure.',
 };
 
 const sw = {
@@ -402,6 +417,21 @@ const sw = {
   recountBtn: 'Hesabu pumzi tena',
   recountPrompt: 'Hesabu tena kwa dakika moja kamili. Gusa tumbo linapoinuka mara ya kwanza.',
   audioLimits: 'Kiwango cha kupumua kutoka kwa rekodi ni ukaguzi wa makadirio, si hesabu. Katika majaribio kilikuwa karibu sahihi kwa watoto wengi, lakini takriban mtoto 1 kati ya 5 alisomwa nusu au mara mbili ya kiwango halisi. Kinahitaji angalau sehemu mbili (zote nne ni bora), hakiwezi kupima zaidi ya 80 kwa dakika, na bado hakijajaribiwa kwa rekodi za simu, watoto wa Kenya au watoto chini ya miezi 2.',
+
+  promptsTitle: 'Maswali kwako',
+  promptsNote: 'Maswali haya hayabadilishi rangi wala rufaa iliyo juu.',
+  promptDone: 'Imefanyika',
+  promptNotNow: 'Si sasa',
+  promptSave: 'Hifadhi',
+  promptWhy: 'Kwa nini:',
+  promptSwDraft: '(Maneno ya Kiswahili ni rasimu.)',
+  promptNotValidated: 'Bado halijajaribiwa kwa watoto wa kutosha.',
+  promptDoneNote: 'Imeandikwa.',
+  promptLaterNote: 'Imeachwa kwa sasa.',
+  recordAgainBtn: 'Rekodi tena',
+  coughDaysLabel: 'Siku za kikohozi',
+  coughDaysField: 'Mtoto amekohoa kwa siku ngapi? (si lazima)',
+  coughDaysHelp: 'Acha wazi kama mlezi hana uhakika.',
 };
 
 const DICTS = { en, sw };

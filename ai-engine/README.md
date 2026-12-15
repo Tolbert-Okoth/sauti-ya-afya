@@ -201,18 +201,17 @@ chest). `cough.py` runs three stages on it:
    thread): a 1 s window from 0.15 s before each candidate, 64-band log-mel at 16 kHz, standardised per window (the log
    floor is relative to the window's power, so phone gain doesn't matter). Threshold 0.547, set for 95% specificity
    on validation non-cough windows.
-3. **Rules**: fewer than 3 coughs → `cough_rerecord` prompt. A run of ≥ 8 coughs with gaps ≤ 0.5 s →
-   `coughing_fits` and the `cough_fits` prompt (ask about duration, vomiting after coughing, pauses in breathing or
-   blue spells, whoop, DTP doses). A cough reported or recorded → `cough_duration_tb_screen` prompt (TB symptom screen
-   if the cough has lasted 2 weeks or more). Croup bark is **not built**: `barking_cough` is always `null`.
+3. **Summary**: `coughs_detected`, `enough_coughs` (≥ 3) and `coughing_fits` (a run of ≥ 8 coughs with gaps ≤ 0.5 s).
+   Croup bark is **not built**: `barking_cough` is always `null`. The prompts these feed are in
+   [Health-worker prompts](#health-worker-prompts-promptspy) (`record_cough_again`, `cough_how_long`,
+   `cough_14_days`; the coughing-fits prompt is switched off).
 
 New response fields (existing fields are unchanged):
 
 | Field | Meaning |
 |---|---|
 | `biomarkers.cough` | `null` if no `cough_file`; else `usable`, `coughs_detected`, `candidates_checked`, `seconds_analyzed`, `cough_times_s`, `longest_cough_run`, `enough_coughs`, `coughing_fits`, `barking_cough` (`null`), `detector_threshold`, `validated_on_children` (`false`); `usable: false` + `message` if it couldn't be decoded, was under 1 s or silent |
-| `prompts` | list of `{id, text}`: `cough_rerecord`, `cough_fits`, `cough_duration_tb_screen` |
-| `prompts_note` | "These prompts add questions; they do not change the IMCI classification." (or `null`) |
+| `prompts`, `prompts_not_shown`, `prompt_followups`, `prompts_version`, `prompts_note` | see [Health-worker prompts](#health-worker-prompts-promptspy) |
 
 "Coughing fits" in the symptom text no longer counts as the convulsions danger sign ("fits" alone still does).
 
@@ -253,6 +252,47 @@ Retrain: `python prepare_cough_data.py --coswara DIR... --coswara_kids DIR --cri
 then `python train_cough.py --data WIN_DIR --kids kid_ids.txt --out sauti_cough_v1.pth` (10 epochs, ~15 min on 4 CPU
 cores), then `evaluate_cough.py`. The engine refuses a checkpoint whose `pipeline_version` differs from
 `COUGH_PIPELINE_VERSION`. Set `COUGH_MODEL_FILE` to use another file.
+
+## Health-worker prompts (`prompts.py`)
+
+> ⚠️ Prompts **add a question or an action for the health worker. They never change the IMCI classification, the
+> risk colour, a referral or any score**, and never name a disease. Research and sources: the prompt research doc
+> (8 prompts from IMCI and Kenya's Basic Paediatric Protocols 2022, alert budget set before testing).
+
+`prompts.build()` runs at the end of `analyze_child`, after the classification, and returns at most `max_shown`
+(3) prompts in this priority order:
+
+| # | id | Fires when | Validated |
+|---|---|---|---|
+| 1 | `stridor_listen` | stridor score ≥ 0.14 at any spot | **no** (1 test child with stridor) |
+| 2 | `record_again_chest` | a chest spot could not be used (too quiet, too loud, noisy, not a chest); carries `spots` | yes |
+| 3 | `breathing_recount` | audio breathing rate and hand count fall on different sides of the IMCI cut-off (variant `count_needed` when no hand count and the audio rate is fast) | yes |
+| 4 | `cough_14_days` | cough days ≥ the cut-off (setting: 14 or 30) | rule only |
+| 5 | `crackles_listen_again` | crackles found | yes |
+| 6 | `wheeze_ask_before` | wheeze found | yes |
+| 7 | `cough_how_long` | cough reported or recorded and days unknown; `answer: "days"`, follow-up `cough_14_days` in `prompt_followups` | rule only |
+| 8 | `record_cough_again` | cough recording unusable or < 3 coughs | **no** |
+| – | `coughing_fits` | switched off (no whooping-cough labels) | **no** |
+
+Each prompt has `id, priority, group, text, text_sw` (Kiswahili, `text_sw_status: "draft"` until a native clinical
+reviewer signs it off), `why`, `source`, `validated`, `changes_classification: false` and `version`.
+
+Response fields: `prompts` (shown), `prompts_not_shown` (fired but over the cap; kept for evaluation),
+`prompt_followups`, `prompts_version`, `prompts_note`, and `biomarkers.cough_days` / `cough_days_source`
+(`entered` from the new optional `cough_days` form field, 0–365, or `symptoms_text` when read from the symptom text,
+e.g. "cough for 3 weeks", "kikohozi wiki 2").
+
+Settings (`prompts_config.json`, overridable by environment): `PROMPTS_OFF=id,id` switches prompts off,
+`PROMPTS_COUGH_DAYS=14|30` sets the cough cut-off (anything else falls back to 14).
+
+Logging: the engine logs the ids shown and not shown per visit. The app saves `biomarkers.prompts` and a
+`prompt_log` of `shown` / `acted` / `dismissed` events with the record, and sends later events to
+`POST /api/patients/:id/prompt-events` (known ids only, ≤ 30 events per call, ≤ 200 kept per record).
+
+**Checked on SPRSound test** (212 held-out children, 200 simulated visits of up to 4 spots each; branch and main
+engines scored all 1,219 test recordings identically): `record_again_chest` fires on 1.9% of visits with the shipped
+clipping check (budget ≤ 5%), median 0 lung prompts per visit, never more than 3. `breathing_recount` and the cough
+prompts need a hand count or a cough recording that SPRSound lacks; their rates are in the research doc.
 
 ## Noise handling
 

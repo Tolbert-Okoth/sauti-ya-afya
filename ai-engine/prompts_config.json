@@ -1,0 +1,16 @@
+{
+  "version": "prompts-1",
+  "max_shown": 3,
+  "cough_days_threshold": 14,
+  "enabled": {
+    "stridor_listen": true,
+    "record_again_chest": true,
+    "breathing_recount": true,
+    "cough_14_days": true,
+    "crackles_listen_again": true,
+    "wheeze_ask_before": true,
+    "cough_how_long": true,
+    "record_cough_again": true,
+    "coughing_fits": false
+  }
+}

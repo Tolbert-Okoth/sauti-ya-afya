@@ -8,10 +8,10 @@ export class ServerAccessError extends Error {
   }
 }
 
-async function request(path, { method = 'GET', body } = {}) {
+async function request(path, { method = 'GET', body, headers } = {}) {
   let res;
   try {
-    res = await fetch(`${config.API_BASE_URL}${path}`, { method, body });
+    res = await fetch(`${config.API_BASE_URL}${path}`, { method, body, headers });
   } catch {
     throw new ServerAccessError('offline', 'The server could not be reached. It may be starting up; try again in a minute.');
   }
@@ -27,6 +27,13 @@ async function request(path, { method = 'GET', body } = {}) {
 export const getCounties = () => request('/counties');
 export const getPatients = () => request('/patients');
 export const deletePatient = (id) => request(`/patients/${id}`, { method: 'DELETE' });
+
+// Health-worker prompt log entries (shown / acted / dismissed), appended to the child's saved record.
+export const sendPromptEvents = (id, events) => request(`/patients/${id}/prompt-events`, {
+  method: 'POST',
+  body: JSON.stringify({ events }),
+  headers: { 'Content-Type': 'application/json' },
+});
 
 // audios: [{ spot, blob, ext }] for each recorded spot, in order. The server keeps each spot's
 // recording and lists them in biomarkers.recordings.

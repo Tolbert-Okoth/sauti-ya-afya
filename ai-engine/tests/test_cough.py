@@ -10,6 +10,7 @@ sys.path.insert(0, ENGINE_DIR)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import cough as cg  # noqa: E402
+import prompts as hp  # noqa: E402
 import analyzer  # noqa: E402
 from test_engine import breath_like, write_wav  # noqa: E402
 
@@ -69,15 +70,19 @@ def test_summary_and_prompts(times, fits, enough):
     s = cg.cough_summary(times, 10, 20.0, 0.5)
     assert s["coughing_fits"] is fits and s["enough_coughs"] is enough
     assert s["barking_cough"] is None and s["validated_on_children"] is False
-    ids = [p["id"] for p in cg.prompts(s, cough_reported=False)]
-    assert ("cough_fits" in ids) is fits
-    assert ("cough_rerecord" in ids) is (not enough)
-    assert "cough_duration_tb_screen" in ids
+    on = hp.load_config(env={})
+    on["enabled"]["coughing_fits"] = True       # off in the shipped settings; switched on here to test the rule
+    ids = [p["id"] for p in hp.build(cough={"usable": True, **s}, cfg=on, cough_days=3)["shown"]]
+    assert ("coughing_fits" in ids) is fits
+    assert ("record_cough_again" in ids) is (not enough)
+    ids_default = [p["id"] for p in hp.build(cough={"usable": True, **s}, cfg=hp.load_config(env={}))["shown"]]
+    assert "coughing_fits" not in ids_default and "cough_how_long" in ids_default
 
 
-def test_tb_prompt_from_symptoms_without_a_recording():
-    assert [p["id"] for p in cg.prompts(None, cough_reported=True)] == ["cough_duration_tb_screen"]
-    assert cg.prompts(None, cough_reported=False) == []
+def test_cough_question_from_symptoms_without_a_recording():
+    cfg = hp.load_config(env={})
+    assert [p["id"] for p in hp.build(cough_reported=True, cfg=cfg)["shown"]] == ["cough_how_long"]
+    assert hp.build(cough_reported=False, cfg=cfg)["shown"] == []
 
 
 def test_coughing_fits_text_is_not_convulsions():
@@ -103,16 +108,18 @@ def test_cough_recording_adds_prompts_but_never_changes_the_assessment(tmp_path)
     assert base["biomarkers"]["cough"] is None and base["prompts"] == [] and base["prompts_note"] is None
     c = with_cough["biomarkers"]["cough"]
     assert c["usable"] is True and c["candidates_checked"] == 5 and c["barking_cough"] is None
-    assert with_cough["prompts_note"] == cg.PROMPT_NOTE
-    assert any(p["id"] in ("cough_duration_tb_screen", "cough_rerecord") for p in with_cough["prompts"])
+    assert with_cough["prompts_note"] == hp.NOTE
+    assert any(p["id"] in ("cough_how_long", "record_cough_again") for p in with_cough["prompts"])
 
 
 def test_silent_cough_recording_asks_to_record_again(tmp_path):
     spot = write_wav(tmp_path / "a.wav", breath_like(10))
     silent = write_wav(tmp_path / "c.wav", np.zeros(5 * SR, np.float32))
-    r = analyzer.analyze_child([spot], symptoms="cough for 3 weeks", cough_path=silent)
+    r = analyzer.analyze_child([spot], symptoms="cough", cough_path=silent)
     assert r["biomarkers"]["cough"]["usable"] is False
-    assert [p["id"] for p in r["prompts"]] == ["cough_rerecord", "cough_duration_tb_screen"]
+    assert [p["id"] for p in r["prompts"]] == ["cough_how_long", "record_cough_again"]
+    r = analyzer.analyze_child([spot], symptoms="cough for 3 weeks", cough_path=silent)
+    assert [p["id"] for p in r["prompts"]] == ["cough_14_days", "record_cough_again"]
 
 
 def test_api_child_accepts_an_optional_cough_file(tmp_path):

@@ -1,5 +1,5 @@
 """
-Cough detection on phone-microphone audio, and the IMCI prompts built on it.
+Cough detection on phone-microphone audio (the prompts built on it are in prompts.py).
 
 The cough module PROMPTS the health worker; it never diagnoses and never changes the IMCI
 classification, the risk level or a referral (see the cough research doc). It does three things:
@@ -159,16 +159,7 @@ def detect(net, y, threshold):
     return times, len(onsets), scores
 
 
-# ---------------------------------------------------------------------------
-# Prompts (wording from the cough research doc; prompts add questions, never change IMCI)
-# ---------------------------------------------------------------------------
-PROMPT_TB = ("Ask how many days the child has coughed. If 14 days or more, or the child has two or more of "
-             "fever, poor weight gain, lethargy or contact with a coughing adult, follow the TB screen.")
-PROMPT_FITS = ("Coughing fits heard. Ask: how long has the cough lasted? Vomiting after coughing? Pauses in "
-               "breathing or turning blue? How many DTP doses?")
-PROMPT_RERECORD = ("Cough recording unclear (fewer than {n} coughs found). Record again with only the child near "
-                   "the phone, or continue the IMCI assessment.")
-PROMPT_NOTE = "These prompts add questions; they do not change the IMCI classification."
+# Prompts built on the cough summary are in prompts.py (record_cough_again, cough_how_long, coughing_fits).
 
 
 def cough_summary(times, n_candidates, duration_s, threshold):
@@ -190,16 +181,3 @@ def cough_summary(times, n_candidates, duration_s, threshold):
         "detector_threshold": threshold,
         "validated_on_children": False,
     }
-
-
-def prompts(summary, cough_reported):
-    """Prompts for the health worker. summary: cough_summary(...) or None (no cough recording).
-    cough_reported: the symptoms text mentions a cough."""
-    out = []
-    if summary is not None and not summary["enough_coughs"]:
-        out.append({"id": "cough_rerecord", "text": PROMPT_RERECORD.format(n=MIN_COUGHS)})
-    if summary is not None and summary["coughing_fits"]:
-        out.append({"id": "cough_fits", "text": PROMPT_FITS})
-    if cough_reported or (summary is not None and summary["coughs_detected"] > 0):
-        out.append({"id": "cough_duration_tb_screen", "text": PROMPT_TB})
-    return out
