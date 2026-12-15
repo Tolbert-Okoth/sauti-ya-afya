@@ -170,6 +170,8 @@ export function findings(biomarkers) {
     wheeze: sf.includes('wheeze'),
     stridor: Boolean(biomarkers?.stridor_flag),
     stridorChecked: biomarkers?.prob_stridor !== null && biomarkers?.prob_stridor !== undefined,
+    // "weak" when the engine called crackles just above its threshold (often a false alarm); display only.
+    weakCrackles: sf.includes('crackles') && biomarkers?.call_strength?.crackles === 'weak',
     analysed: Boolean(sf),
   };
 }

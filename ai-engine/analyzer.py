@@ -377,6 +377,20 @@ CRACKLE_COMBINE, CRACKLE_THRESHOLD = (CALIBRATION["child_rules"]["crackle"]["str
 WHEEZE_COMBINE, WHEEZE_THRESHOLD = (CALIBRATION["child_rules"]["wheeze"]["strategy"],
                                     CALIBRATION["child_rules"]["wheeze"]["threshold"])
 MAX_SPOTS = 4
+# Weak vs clear "yes" calls (benchmarks/low_confidence.json). The rules were set for 80% sensitivity, so a child score
+# just above the threshold is often a false alarm. "clear_from" is the score from which yes calls were right at least
+# 4 in 5 times on VALIDATION children; below it a yes call is "weak". Test children (212): weak crackle calls right
+# 30%, clear 72%. Wheeze has no "clear_from": its weak/clear gap was not certain on test children (11 with a clear call).
+# The strength is shown beside the finding only: it never changes the call, the assessment, the risk level or referral.
+CLEAR_FROM = {f: CALIBRATION["child_rules"][k].get("clear_from")
+              for f, k in (("crackles", "crackle"), ("wheeze", "wheeze"))}
+
+
+def call_strength(score, threshold, clear_from):
+    """'clear' or 'weak' for a yes call, None when the finding was not called or no band is validated."""
+    if score < threshold or clear_from is None:
+        return None
+    return "clear" if score >= clear_from else "weak"
 
 
 def combine_spots(values, strategy):
@@ -526,6 +540,10 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             # v8: highest calibrated stridor probability over the spots, and whether it reached the threshold.
             "prob_stridor": round(stridor_score, 3) if MULTILABEL else None,
             "stridor_flag": bool(stridor_heard),
+            # How sure a yes call is: "weak" (just above the threshold, often a false alarm), "clear", or None
+            # (not called, or no validated band for that finding). Display only.
+            "call_strength": {"crackles": call_strength(crackle_score, CRACKLE_THRESHOLD, CLEAR_FROM["crackles"]),
+                              "wheeze": call_strength(wheeze_score, WHEEZE_THRESHOLD, CLEAR_FROM["wheeze"])},
             "spots": spots,
             "age_months": age_months,
             "breaths_per_minute": breaths_per_minute,

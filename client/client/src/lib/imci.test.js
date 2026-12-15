@@ -70,7 +70,7 @@ test('spot markers and positions', () => {
 
 test('child findings', () => {
   const f = findings({ sound_finding: 'crackles and wheeze', stridor_flag: false, prob_stridor: 0.1 });
-  assert.deepEqual(f, { crackles: true, wheeze: true, stridor: false, stridorChecked: true, analysed: true });
+  assert.deepEqual(f, { crackles: true, wheeze: true, stridor: false, stridorChecked: true, analysed: true, weakCrackles: false });
   assert.equal(findings({ sound_finding: 'normal', prob_stridor: null }).stridorChecked, false);
 });
 
@@ -106,4 +106,11 @@ test('audio breathing rate is compared with the hand count at the IMCI cut-off (
   assert.equal(audioBreathingCheck(undefined, 24, 30).kind, 'none');
   assert.equal(audioBreathingCheck(a(40, 'medium'), 24, 30).rough, false);
   assert.equal(audioBreathingCheck(a(40), 24, 30).rough, true);
+});
+
+test('weak crackle call is shown only when crackles were called', () => {
+  assert.equal(findings({ sound_finding: 'crackles', call_strength: { crackles: 'weak', wheeze: null } }).weakCrackles, true);
+  assert.equal(findings({ sound_finding: 'crackles', call_strength: { crackles: 'clear', wheeze: null } }).weakCrackles, false);
+  assert.equal(findings({ sound_finding: 'normal', call_strength: { crackles: 'weak' } }).weakCrackles, false);
+  assert.equal(findings({ sound_finding: 'crackles' }).weakCrackles, false);   // older engine: no strength
 });

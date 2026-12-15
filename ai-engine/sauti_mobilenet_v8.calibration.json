@@ -31,7 +31,8 @@
   "crackle": {
    "strategy": "max",
    "threshold": 0.45,
-   "scores": "raw"
+   "scores": "raw",
+   "clear_from": 0.61
   },
   "wheeze": {
    "strategy": "top2_mean",

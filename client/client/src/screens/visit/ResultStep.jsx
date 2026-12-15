@@ -56,7 +56,7 @@ export default function ResultStep({
         <ul className="find-list" style={{ background: 'var(--paper)' }}>
           {f.analysed ? (
             <>
-              <li><b>{t('crackles')}</b><span>{f.crackles ? where(t, spotsWith(bm, 'crackles')) || t('possible') : t('notHeard')}</span></li>
+              <li><b>{t('crackles')}</b><span>{f.crackles ? where(t, spotsWith(bm, 'crackles')) || t('possible') : t('notHeard')}{f.weakCrackles && ` · ${t('weakSignal')}`}</span></li>
               <li><b>{t('wheeze')}</b><span>{f.wheeze ? where(t, spotsWith(bm, 'wheeze')) || t('possible') : t('notHeard')}</span></li>
               <li>
                 <b className={f.stridor ? 'alarm' : ''}>{t('stridor')}</b>
@@ -111,6 +111,7 @@ export default function ResultStep({
             {onRecount && <button type="button" className="btn btn-line btn-sm" onClick={onRecount}>{t('recountBtn')}</button>}
           </div>
         )}
+        {f.weakCrackles && <p className="note-line">{t('weakCracklesNote')}</p>}
         {stridorNote && (
           <p className="note-line pink"><b>{t('stridorLead')}</b> {t('stridorRest')}</p>
         )}

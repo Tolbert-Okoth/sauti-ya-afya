@@ -1,0 +1,228 @@
+{
+ "edges_chosen_on_val": {
+  "crackle": {
+   "lo": 0.45,
+   "hi": 0.61
+  },
+  "wheeze": {
+   "lo": 0.32,
+   "hi": 0.68
+  }
+ },
+ "val": {
+  "crackle": {
+   "band": [
+    0.45,
+    0.61
+   ],
+   "threshold": 0.45,
+   "fires_share_of_visits": 0.168,
+   "fires_share_children_with_finding": 0.178,
+   "fires_share_children_without": 0.165,
+   "error_inside": 0.716,
+   "error_outside": 0.112,
+   "accuracy_inside": 0.284,
+   "accuracy_outside": 0.888,
+   "error_ratio": 6.37,
+   "diff_ci95_child_bootstrap": [
+    0.42,
+    0.759
+   ],
+   "share_of_all_wrong_calls_caught": 0.563,
+   "missed_cases_caught": 0.0,
+   "false_alarms_caught": 0.741,
+   "by_side": {
+    "below_threshold": {
+     "visit_share": 0.0,
+     "error_rate": null
+    },
+    "above_threshold": {
+     "visit_share": 0.168,
+     "error_rate": 0.716
+    }
+   },
+   "children": 129,
+   "rule_check": [
+    0.81,
+    0.777
+   ]
+  },
+  "wheeze": {
+   "band": [
+    0.32,
+    0.68
+   ],
+   "threshold": 0.32,
+   "fires_share_of_visits": 0.148,
+   "fires_share_children_with_finding": 0.373,
+   "fires_share_children_without": 0.114,
+   "error_inside": 0.671,
+   "error_outside": 0.044,
+   "accuracy_inside": 0.329,
+   "accuracy_outside": 0.956,
+   "error_ratio": 15.197,
+   "diff_ci95_child_bootstrap": [
+    0.443,
+    0.806
+   ],
+   "share_of_all_wrong_calls_caught": 0.725,
+   "missed_cases_caught": 0.0,
+   "false_alarms_caught": 0.877,
+   "by_side": {
+    "below_threshold": {
+     "visit_share": 0.0,
+     "error_rate": null
+    },
+    "above_threshold": {
+     "visit_share": 0.148,
+     "error_rate": 0.671
+    }
+   },
+   "children": 129,
+   "rule_check": [
+    0.819,
+    0.87
+   ]
+  }
+ },
+ "val_within_yes": {
+  "crackle": {
+   "weak_yes_share_of_visits": 0.168,
+   "clear_yes_share_of_visits": 0.212,
+   "weak_yes_right": 0.284,
+   "clear_yes_right": 0.801,
+   "error_ratio_weak_vs_clear": 3.598,
+   "diff_ci95_child_bootstrap": [
+    0.298,
+    0.711
+   ],
+   "children_with_weak_yes": 38,
+   "children_with_clear_yes": 33
+  },
+  "wheeze": {
+   "weak_yes_share_of_visits": 0.148,
+   "clear_yes_share_of_visits": 0.072,
+   "weak_yes_right": 0.329,
+   "clear_yes_right": 0.808,
+   "error_ratio_weak_vs_clear": 3.488,
+   "diff_ci95_child_bootstrap": [
+    0.172,
+    0.733
+   ],
+   "children_with_weak_yes": 32,
+   "children_with_clear_yes": 14
+  }
+ },
+ "test": {
+  "crackle": {
+   "band": [
+    0.45,
+    0.61
+   ],
+   "threshold": 0.45,
+   "fires_share_of_visits": 0.117,
+   "fires_share_children_with_finding": 0.161,
+   "fires_share_children_without": 0.105,
+   "error_inside": 0.703,
+   "error_outside": 0.132,
+   "accuracy_inside": 0.297,
+   "accuracy_outside": 0.868,
+   "error_ratio": 5.337,
+   "diff_ci95_child_bootstrap": [
+    0.409,
+    0.716
+   ],
+   "share_of_all_wrong_calls_caught": 0.414,
+   "missed_cases_caught": 0.0,
+   "false_alarms_caught": 0.661,
+   "by_side": {
+    "below_threshold": {
+     "visit_share": 0.0,
+     "error_rate": null
+    },
+    "above_threshold": {
+     "visit_share": 0.117,
+     "error_rate": 0.703
+    }
+   },
+   "children": 211,
+   "rule_check_sens_spec": [
+    0.656,
+    0.841
+   ]
+  },
+  "wheeze": {
+   "band": [
+    0.32,
+    0.68
+   ],
+   "threshold": 0.32,
+   "fires_share_of_visits": 0.128,
+   "fires_share_children_with_finding": 0.498,
+   "fires_share_children_without": 0.071,
+   "error_inside": 0.483,
+   "error_outside": 0.05,
+   "accuracy_inside": 0.517,
+   "accuracy_outside": 0.95,
+   "error_ratio": 9.712,
+   "diff_ci95_child_bootstrap": [
+    0.262,
+    0.609
+   ],
+   "share_of_all_wrong_calls_caught": 0.588,
+   "missed_cases_caught": 0.0,
+   "false_alarms_caught": 0.928,
+   "by_side": {
+    "below_threshold": {
+     "visit_share": 0.0,
+     "error_rate": null
+    },
+    "above_threshold": {
+     "visit_share": 0.128,
+     "error_rate": 0.483
+    }
+   },
+   "children": 211,
+   "rule_check_sens_spec": [
+    0.711,
+    0.923
+   ]
+  },
+  "either_fires_share_of_visits": 0.221
+ },
+ "test_within_yes": {
+  "crackle": {
+   "weak_yes_share_of_visits": 0.117,
+   "clear_yes_share_of_visits": 0.149,
+   "weak_yes_right": 0.297,
+   "clear_yes_right": 0.716,
+   "error_ratio_weak_vs_clear": 2.477,
+   "diff_ci95_child_bootstrap": [
+    0.229,
+    0.605
+   ],
+   "children_with_weak_yes": 50,
+   "children_with_clear_yes": 42
+  },
+  "wheeze": {
+   "weak_yes_share_of_visits": 0.128,
+   "clear_yes_share_of_visits": 0.033,
+   "weak_yes_right": 0.517,
+   "clear_yes_right": 0.856,
+   "error_ratio_weak_vs_clear": 3.343,
+   "diff_ci95_child_bootstrap": [
+    -0.006,
+    0.604
+   ],
+   "children_with_weak_yes": 40,
+   "children_with_clear_yes": 11
+  }
+ },
+ "about": "Weak vs clear yes calls at child level (crackle max>=0.45, wheeze top2_mean>=0.32, raw scores; v8 crackle + v7 wheeze, 0.1% clip gate). 200 simulated visits per child (<=4 spots). Bands chosen on validation children (CRITERIA in the research folder, revision 1: clear_from = lowest score from which yes calls are right >=80% on validation). Ship test on test children: weak-yes error >= 2x clear-yes error with child-bootstrap CI of the difference excluding 0, and firing <= 25% of visits. Crackle passes (shipped, clear_from 0.61); wheeze CI touches 0 (not shipped).",
+ "shipped": {
+  "crackle": {
+   "clear_from": 0.61
+  },
+  "wheeze": null
+ }
+}

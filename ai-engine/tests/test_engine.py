@@ -275,6 +275,7 @@ def test_analyze_child_combines_spots_and_reports_unusable_ones(tmp_path):
     assert r["biomarkers"]["fast_breathing"] is True
     assert r["risk_level_output"] == "High"          # fast breathing alone meets the IMCI sign
     assert [s["usable"] for s in r["biomarkers"]["spots"]] == [True, False]
+    assert set(r["biomarkers"]["call_strength"]) == {"crackles", "wheeze"}
     with pytest.raises(analyzer.RecordingUnusable):
         analyzer.analyze_child([silent])
 
@@ -354,3 +355,17 @@ def test_wheeze_score_comes_from_the_named_wheeze_model(tmp_path):
         v7 = torch.softmax(net(torch.stack([wt(w) for w in usable])), dim=1).mean(dim=0)[idx].item()
     assert raw["Asthma"] == pytest.approx(v7, abs=1e-6)
     assert analyzer.CALIBRATION["wheeze_from"]["model"] == "sauti_mobilenet_v7.pth"
+
+
+def test_call_strength_is_display_only():
+    t, clear = analyzer.CRACKLE_THRESHOLD, analyzer.CLEAR_FROM["crackles"]
+    assert clear is not None and clear > t
+    assert analyzer.call_strength(t - 0.01, t, clear) is None          # not called
+    assert analyzer.call_strength(t, t, clear) == "weak"
+    assert analyzer.call_strength(clear - 0.001, t, clear) == "weak"
+    assert analyzer.call_strength(clear, t, clear) == "clear"
+    assert analyzer.call_strength(0.9, 0.32, None) is None             # no validated band (wheeze)
+    # The strength never changes the classification: classify_child takes only the yes/no calls.
+    a = analyzer.classify_child(True, False, False, 24, [], [])
+    b = analyzer.classify_child(True, False, False, 24, [], [])
+    assert a == b

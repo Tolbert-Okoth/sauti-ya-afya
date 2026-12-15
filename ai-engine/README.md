@@ -102,6 +102,25 @@ test children are under 1 year. An earlier draft quoted wheeze 0.31 / 0.97 for a
 one random draw of spots, which made the validation threshold swing between about 0.2 and 0.6. The single-recording
 `POST /analyze` endpoint uses calibrated scores and per-finding thresholds (see above).
 
+### Weak vs clear crackle calls (`biomarkers.call_strength`)
+
+The child rules were set for 80% sensitivity, so a child score just above the threshold is often a false alarm.
+`call_strength` marks each yes call `"weak"` or `"clear"` (`null` when the finding was not called or has no validated
+band). Display only: it never changes the call, the assessment, the risk colour, referral or the prompts, and it is
+not a prompt (the cap of 3 is unaffected).
+
+| Finding | Weak | Clear | Test children: weak calls right | clear calls right | weak calls in visits |
+|---|---|---|---|---|---|
+| Crackles | 0.45 to < 0.61 | ≥ 0.61 | 30% | 72% | 11.7% |
+| Wheeze | not shown | | (52%) | (86%) | |
+
+`clear_from` (in `child_rules` of the calibration file) is the score from which yes calls were right at least 4 in 5
+times on VALIDATION children. On the 212 test children the crackle gap holds (difference 0.42, child bootstrap
+0.23–0.61): weak crackle calls hold two thirds of the crackle false alarms. Wheeze showed the same direction but only 11
+test children had a clear wheeze call and the interval touched zero, so wheeze gets no strength until more data.
+Just below the thresholds "no" calls were right 92% (crackles) and 97% (wheeze) of the time on validation, so there is no
+"weak no" band. Report: `benchmarks/low_confidence.json`.
+
 ## Breathing rate from the recordings (`biomarkers.audio_breathing`)
 
 `/analyze_child` also estimates the breathing rate from the chest recordings ([`breathing.py`](breathing.py)). It is
