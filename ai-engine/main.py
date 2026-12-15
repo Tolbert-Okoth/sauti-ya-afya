@@ -173,9 +173,11 @@ async def submit_child_job(
     symptoms: str = Form("", max_length=2000),
     age_months: Optional[float] = Form(None, ge=0, le=216),
     breaths_per_minute: Optional[float] = Form(None, ge=5, le=150),
+    cough_file: Optional[UploadFile] = File(None),
     x_api_key: str = Header(default=""),
 ):
-    """One child: 1-4 chest-spot recordings + breathing rate + symptoms -> one IMCI-style result."""
+    """One child: 1-4 chest-spot recordings + breathing rate + symptoms -> one IMCI-style result.
+    cough_file (optional): a 20-60 s phone-microphone recording of the child coughing; adds prompts only."""
     _check_api_key(x_api_key)
     if not 1 <= len(files) <= MAX_SPOTS:
         raise HTTPException(status_code=400, detail=f"Send 1 to {MAX_SPOTS} recordings")
@@ -184,13 +186,18 @@ async def submit_child_job(
     try:
         for i, f in enumerate(files):
             paths.append(await _save_upload(f, f"{job_id}_{i}"))
+        cough_path = None
+        if cough_file is not None and cough_file.filename:
+            cough_path = await _save_upload(cough_file, f"{job_id}_cough")
+            paths.append(cough_path)        # removed with the others when the job ends
     except BaseException:
         for path in paths:
             os.remove(path)
         raise
+    spot_paths = paths[:len(files)]
     return _queue(job_id, background_tasks, _run_job, job_id, paths,
-                  lambda: analyze_child(paths, symptoms=symptoms, age_months=age_months,
-                                        breaths_per_minute=breaths_per_minute))
+                  lambda: analyze_child(spot_paths, symptoms=symptoms, age_months=age_months,
+                                        breaths_per_minute=breaths_per_minute, cough_path=cough_path))
 
 
 @app.get("/status/{job_id}")

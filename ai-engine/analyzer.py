@@ -14,6 +14,7 @@ from torchvision import models
 
 import audio_pipeline as ap
 import calibration as cal
+import cough as cg
 import imci
 
 torch.set_num_threads(1)
@@ -84,6 +85,12 @@ if MULTILABEL and CALIBRATION.get("wheeze_from"):
     if _ml or _wf.get("output") not in CLASSES:
         raise RuntimeError("The wheeze model must be a 3-class model and name its wheeze class.")
     WHEEZE_SOURCE = (_net, _wt, CLASSES.index(_wf["output"]))
+# Cough detector (phone microphone, optional cough recording per child). Prompts only: it never changes the
+# IMCI classification or the risk level. Its threshold was chosen on validation people (train_cough.py).
+COUGH_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                os.environ.get("COUGH_MODEL_FILE", "sauti_cough_v1.pth"))
+cough_model, _cough_ck = cg.load_model(COUGH_MODEL_PATH)
+COUGH_THRESHOLD = float(_cough_ck["threshold"])
 print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} ({'separate crackle/wheeze/stridor outputs' if MULTILABEL else '3 classes'}, "
       f"{CALIBRATION['method']} calibration, thresholds {CALIBRATION['recording_thresholds']}"
       f"{', wheeze from ' + CALIBRATION['wheeze_from']['model'] if WHEEZE_SOURCE else ''})")
@@ -143,7 +150,8 @@ SYMPTOM_PATTERNS = {
 DANGER_SIGN_PATTERNS = {
     "unable_to_drink_or_breastfeed": r"(unable|can'?t|cannot|not able) to (drink|feed|breastfeed)|hawezi kunywa|hawezi kunyonya",
     "vomits_everything": r"vomit\w* everything|anatapika kila kitu",
-    "convulsions": r"convuls\w*|seizure\w*|fits?\b|degedege",
+    # "coughing fits" is a cough pattern, not convulsions
+    "convulsions": r"convuls\w*|seizure\w*|(?<!coughing )(?<!cough )fits?\b|degedege",
     "lethargic_or_unconscious": r"letharg\w*|unconscious|not (waking|responsive)|amelegea|hana fahamu",
     "chest_indrawing": r"(chest|lower chest|subcostal) (wall )?in-?drawing|indrawing|retraction\w*",
     "stridor": r"stridor",
@@ -384,8 +392,24 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
             "No crackles or wheeze-type sounds were detected at the recorded spots." + note)
 
 
-def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None):
-    """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style)."""
+def analyze_cough(file_path):
+    """Coughs in one phone-microphone cough recording (20-60 s, 25-50 cm from the child's mouth).
+    Returns cough.cough_summary(...) plus "usable"; an undecodable or silent file gives usable False."""
+    try:
+        y = ap.load_audio(file_path, max_seconds=cg.MAX_SECONDS)
+    except ap.AudioDecodeError as e:
+        return {"usable": False, "message": str(e)}
+    if len(y) < ap.SAMPLE_RATE or float(np.sqrt(np.mean(y ** 2))) < ap.SILENCE_RMS:
+        return {"usable": False, "message": "The cough recording is too short or silent. Record again."}
+    times, n_candidates, _ = cg.detect(cough_model, y, COUGH_THRESHOLD)
+    return {"usable": True, **cg.cough_summary(times, n_candidates, len(y) / ap.SAMPLE_RATE, COUGH_THRESHOLD)}
+
+
+def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None):
+    """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style).
+
+    cough_path: optional phone-microphone cough recording. It only adds prompts (questions for the health
+    worker); it never changes the assessment, the risk level or a referral."""
     spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
         try:
@@ -419,6 +443,10 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     unusable = [s["spot"] for s in spots if not s["usable"]]
     if unusable:
         notes.append(f"Spot(s) {unusable} could not be analysed; see each spot's message.")
+    cough_result = analyze_cough(cough_path) if cough_path else None
+    cough_prompts = cg.prompts(cough_result if cough_result and cough_result["usable"] else None, "cough" in present)
+    if cough_result and not cough_result["usable"]:
+        cough_prompts.insert(0, {"id": "cough_rerecord", "text": cough_result["message"]})
     return {
         "status": "success",
         "biomarkers": {
@@ -442,7 +470,13 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "danger_signs": danger,
             "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],
                            "scores": "raw", **({"stridor": ["max", STRIDOR_THRESHOLD, "calibrated"]} if MULTILABEL else {})},
+            # Phone cough recording, if one was sent (None otherwise). See analyze_cough / cough.cough_summary.
+            "cough": cough_result,
         },
+        # Questions for the health worker from the cough recording and the reported symptoms. They add
+        # questions only; the assessment and risk level above do not depend on them.
+        "prompts": cough_prompts,
+        "prompts_note": cg.PROMPT_NOTE if cough_prompts else None,
         "visualizer": {"spectrogram_image": ""},
         "preliminary_assessment": assessment,
         "explanation": explanation,

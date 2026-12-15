@@ -1,0 +1,1207 @@
+{
+ "model": "sauti_cough_v1.pth",
+ "threshold": 0.5471,
+ "training_metrics": {
+  "val_auc": 0.9911,
+  "val_sensitivity_at_threshold": 0.971,
+  "val_specificity_target": 0.95,
+  "best_epoch": 9,
+  "history": [
+   {
+    "epoch": 1,
+    "loss": 0.6792,
+    "val_auc": 0.97,
+    "seconds": 84
+   },
+   {
+    "epoch": 2,
+    "loss": 0.4058,
+    "val_auc": 0.979,
+    "seconds": 85
+   },
+   {
+    "epoch": 3,
+    "loss": 0.3456,
+    "val_auc": 0.9808,
+    "seconds": 81
+   },
+   {
+    "epoch": 4,
+    "loss": 0.3194,
+    "val_auc": 0.9867,
+    "seconds": 88
+   },
+   {
+    "epoch": 5,
+    "loss": 0.294,
+    "val_auc": 0.9855,
+    "seconds": 86
+   },
+   {
+    "epoch": 6,
+    "loss": 0.2775,
+    "val_auc": 0.9902,
+    "seconds": 86
+   },
+   {
+    "epoch": 7,
+    "loss": 0.2655,
+    "val_auc": 0.9907,
+    "seconds": 84
+   },
+   {
+    "epoch": 8,
+    "loss": 0.2489,
+    "val_auc": 0.9903,
+    "seconds": 83
+   },
+   {
+    "epoch": 9,
+    "loss": 0.2397,
+    "val_auc": 0.9911,
+    "seconds": 83
+   },
+   {
+    "epoch": 10,
+    "loss": 0.2298,
+    "val_auc": 0.9909,
+    "seconds": 81
+   }
+  ]
+ },
+ "note": "Cough window labels are a proxy: loud bursts in Coswara cough recordings. Coswara is adults 15-90 plus a few children, recorded on their own phones in India; no African data, no clinic recordings, almost no under-5s. Coughing fits and croup bark are not validated.",
+ "window_level": {
+  "test_adults_and_cries": {
+   "windows": 9291,
+   "people_or_devices": 169,
+   "cough_windows": 1760,
+   "auc": 0.985,
+   "auc_ci95_people_bootstrap": [
+    0.979,
+    0.99
+   ],
+   "sensitivity": {
+    "value": 0.937,
+    "k": 1649,
+    "n": 1760,
+    "ci95": [
+     0.925,
+     0.947
+    ]
+   },
+   "specificity_by_sound": {
+    "breathing": {
+     "value": 0.944,
+     "k": 2076,
+     "n": 2199,
+     "ci95": [
+      0.934,
+      0.953
+     ]
+    },
+    "counting": {
+     "value": 0.987,
+     "k": 3217,
+     "n": 3260,
+     "ci95": [
+      0.982,
+      0.99
+     ]
+    },
+    "cry": {
+     "value": 0.962,
+     "k": 358,
+     "n": 372,
+     "ci95": [
+      0.938,
+      0.977
+     ]
+    },
+    "quiet_in_cough_file": {
+     "value": 0.626,
+     "k": 254,
+     "n": 406,
+     "ci95": [
+      0.578,
+      0.671
+     ]
+    },
+    "vowel": {
+     "value": 0.971,
+     "k": 1256,
+     "n": 1294,
+     "ci95": [
+      0.96,
+      0.979
+     ]
+    }
+   },
+   "specificity_all_non_cough": {
+    "value": 0.951,
+    "k": 7161,
+    "n": 7531,
+    "ci95": [
+     0.946,
+     0.956
+    ]
+   }
+  },
+  "validation_optimistic": {
+   "windows": 8902,
+   "people_or_devices": 160,
+   "cough_windows": 1667,
+   "auc": 0.991,
+   "auc_ci95_people_bootstrap": [
+    0.987,
+    0.995
+   ],
+   "sensitivity": {
+    "value": 0.971,
+    "k": 1618,
+    "n": 1667,
+    "ci95": [
+     0.961,
+     0.978
+    ]
+   },
+   "specificity_by_sound": {
+    "breathing": {
+     "value": 0.945,
+     "k": 2137,
+     "n": 2261,
+     "ci95": [
+      0.935,
+      0.954
+     ]
+    },
+    "counting": {
+     "value": 0.985,
+     "k": 2956,
+     "n": 3001,
+     "ci95": [
+      0.98,
+      0.989
+     ]
+    },
+    "cry": {
+     "value": 0.966,
+     "k": 372,
+     "n": 385,
+     "ci95": [
+      0.943,
+      0.98
+     ]
+    },
+    "quiet_in_cough_file": {
+     "value": 0.687,
+     "k": 301,
+     "n": 438,
+     "ci95": [
+      0.642,
+      0.729
+     ]
+    },
+    "vowel": {
+     "value": 0.963,
+     "k": 1107,
+     "n": 1150,
+     "ci95": [
+      0.95,
+      0.972
+     ]
+    }
+   },
+   "specificity_all_non_cough": {
+    "value": 0.95,
+    "k": 6873,
+    "n": 7235,
+    "ci95": [
+     0.945,
+     0.955
+    ]
+   }
+  },
+  "children_under_18": {
+   "windows": 3419,
+   "people_or_devices": 58,
+   "cough_windows": 566,
+   "auc": 0.977,
+   "auc_ci95_people_bootstrap": [
+    0.966,
+    0.986
+   ],
+   "sensitivity": {
+    "value": 0.898,
+    "k": 508,
+    "n": 566,
+    "ci95": [
+     0.87,
+     0.92
+    ]
+   },
+   "specificity_by_sound": {
+    "breathing": {
+     "value": 0.93,
+     "k": 841,
+     "n": 904,
+     "ci95": [
+      0.912,
+      0.945
+     ]
+    },
+    "counting": {
+     "value": 0.982,
+     "k": 1228,
+     "n": 1250,
+     "ci95": [
+      0.973,
+      0.988
+     ]
+    },
+    "quiet_in_cough_file": {
+     "value": 0.681,
+     "k": 124,
+     "n": 182,
+     "ci95": [
+      0.61,
+      0.745
+     ]
+    },
+    "vowel": {
+     "value": 0.954,
+     "k": 493,
+     "n": 517,
+     "ci95": [
+      0.932,
+      0.969
+     ]
+    }
+   },
+   "specificity_all_non_cough": {
+    "value": 0.941,
+    "k": 2686,
+    "n": 2853,
+    "ci95": [
+     0.932,
+     0.95
+    ]
+   }
+  }
+ },
+ "recording_level": {
+  "test_adults": {
+   "breathing": {
+    "recordings": 288,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.243,
+     "k": 70,
+     "n": 288,
+     "ci95": [
+      0.197,
+      0.296
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.066,
+     "k": 19,
+     "n": 288,
+     "ci95": [
+      0.043,
+      0.101
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 288,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    }
+   },
+   "cough": {
+    "recordings": 287,
+    "median_coughs_detected": 6.0,
+    "at_least_1_cough": {
+     "value": 0.972,
+     "k": 279,
+     "n": 287,
+     "ci95": [
+      0.946,
+      0.986
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.937,
+     "k": 269,
+     "n": 287,
+     "ci95": [
+      0.903,
+      0.96
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.052,
+     "k": 15,
+     "n": 287,
+     "ci95": [
+      0.032,
+      0.084
+     ]
+    }
+   },
+   "speech": {
+    "recordings": 288,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.191,
+     "k": 55,
+     "n": 288,
+     "ci95": [
+      0.15,
+      0.24
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.024,
+     "k": 7,
+     "n": 288,
+     "ci95": [
+      0.012,
+      0.049
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 288,
+     "ci95": [
+      0.0,
+      0.013
+     ]
+    }
+   },
+   "vowel": {
+    "recordings": 432,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.072,
+     "k": 31,
+     "n": 432,
+     "ci95": [
+      0.051,
+      0.1
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.0,
+     "k": 0,
+     "n": 432,
+     "ci95": [
+      0.0,
+      0.009
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 432,
+     "ci95": [
+      0.0,
+      0.009
+     ]
+    }
+   }
+  },
+  "test_infant_cries": {
+   "infant_cry": {
+    "recordings": 57,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.14,
+     "k": 8,
+     "n": 57,
+     "ci95": [
+      0.073,
+      0.253
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.018,
+     "k": 1,
+     "n": 57,
+     "ci95": [
+      0.003,
+      0.093
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.018,
+     "k": 1,
+     "n": 57,
+     "ci95": [
+      0.003,
+      0.093
+     ]
+    }
+   }
+  },
+  "children_under_18": {
+   "breathing": {
+    "recordings": 117,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.291,
+     "k": 34,
+     "n": 117,
+     "ci95": [
+      0.216,
+      0.378
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.068,
+     "k": 8,
+     "n": 117,
+     "ci95": [
+      0.035,
+      0.129
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 117,
+     "ci95": [
+      0.0,
+      0.032
+     ]
+    }
+   },
+   "cough": {
+    "recordings": 113,
+    "median_coughs_detected": 5.0,
+    "at_least_1_cough": {
+     "value": 0.947,
+     "k": 107,
+     "n": 113,
+     "ci95": [
+      0.889,
+      0.975
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.894,
+     "k": 101,
+     "n": 113,
+     "ci95": [
+      0.824,
+      0.938
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.018,
+     "k": 2,
+     "n": 113,
+     "ci95": [
+      0.005,
+      0.062
+     ]
+    }
+   },
+   "speech": {
+    "recordings": 113,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.177,
+     "k": 20,
+     "n": 113,
+     "ci95": [
+      0.118,
+      0.258
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.027,
+     "k": 3,
+     "n": 113,
+     "ci95": [
+      0.009,
+      0.075
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 113,
+     "ci95": [
+      0.0,
+      0.033
+     ]
+    }
+   },
+   "vowel": {
+    "recordings": 165,
+    "median_coughs_detected": 0.0,
+    "at_least_1_cough": {
+     "value": 0.121,
+     "k": 20,
+     "n": 165,
+     "ci95": [
+      0.08,
+      0.18
+     ]
+    },
+    "at_least_3_coughs": {
+     "value": 0.0,
+     "k": 0,
+     "n": 165,
+     "ci95": [
+      0.0,
+      0.023
+     ]
+    },
+    "coughing_fits_rule_fired": {
+     "value": 0.0,
+     "k": 0,
+     "n": 165,
+     "ci95": [
+      0.0,
+      0.023
+     ]
+    }
+   }
+  }
+ },
+ "children_under_18_ages": {
+  "n": 59,
+  "ages": [
+   1,
+   1,
+   1,
+   2,
+   2,
+   7,
+   7,
+   8,
+   8,
+   10,
+   11,
+   11,
+   11,
+   11,
+   11,
+   12,
+   12,
+   12,
+   12,
+   13,
+   13,
+   13,
+   14,
+   14,
+   14,
+   14,
+   14,
+   14,
+   14,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   15,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   16,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17,
+   17
+  ],
+  "under_5": 5
+ },
+ "west_china_children": {
+  "bronchitis": {
+   "children": 91,
+   "median_clip_seconds": 1.9,
+   "at_least_1_cough_as_given": {
+    "value": 0.802,
+    "k": 73,
+    "n": 91,
+    "ci95": [
+     0.709,
+     0.871
+    ]
+   },
+   "at_least_1_cough_with_lead_in": {
+    "value": 0.879,
+    "k": 80,
+    "n": 91,
+    "ci95": [
+     0.796,
+     0.931
+    ]
+   },
+   "at_least_3_coughs_with_lead_in": {
+    "value": 0.418,
+    "k": 38,
+    "n": 91,
+    "ci95": [
+     0.322,
+     0.52
+    ]
+   },
+   "median_coughs_detected_with_lead_in": 2.0
+  },
+  "pneumonia": {
+   "children": 82,
+   "median_clip_seconds": 2.5,
+   "at_least_1_cough_as_given": {
+    "value": 0.744,
+    "k": 61,
+    "n": 82,
+    "ci95": [
+     0.64,
+     0.826
+    ]
+   },
+   "at_least_1_cough_with_lead_in": {
+    "value": 0.768,
+    "k": 63,
+    "n": 82,
+    "ci95": [
+     0.666,
+     0.846
+    ]
+   },
+   "at_least_3_coughs_with_lead_in": {
+    "value": 0.573,
+    "k": 47,
+    "n": 82,
+    "ci95": [
+     0.465,
+     0.675
+    ]
+   },
+   "median_coughs_detected_with_lead_in": 3.0
+  },
+  "all_children": {
+   "at_least_1_cough_as_given": {
+    "value": 0.775,
+    "k": 134,
+    "n": 173,
+    "ci95": [
+     0.707,
+     0.83
+    ]
+   },
+   "at_least_1_cough_with_lead_in": {
+    "value": 0.827,
+    "k": 143,
+    "n": 173,
+    "ci95": [
+     0.763,
+     0.876
+    ]
+   }
+  },
+  "note": "Clips are pre-cut coughs, so only detection is measured. No croup or whoop labels: this set cannot test the bark or fits prompts. Licence not confirmed (figshare unreachable here); used for testing only, never for training or threshold choice."
+ },
+ "esc50_external": {
+  "share_of_clips_with_a_detected_cough": {
+   "airplane": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "breathing": {
+    "value": 0.1,
+    "k": 4,
+    "n": 40,
+    "ci95": [
+     0.04,
+     0.231
+    ]
+   },
+   "brushing_teeth": {
+    "value": 0.275,
+    "k": 11,
+    "n": 40,
+    "ci95": [
+     0.161,
+     0.428
+    ]
+   },
+   "can_opening": {
+    "value": 0.675,
+    "k": 27,
+    "n": 40,
+    "ci95": [
+     0.52,
+     0.799
+    ]
+   },
+   "car_horn": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "cat": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "chainsaw": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "chirping_birds": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "church_bells": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "clapping": {
+    "value": 0.3,
+    "k": 12,
+    "n": 40,
+    "ci95": [
+     0.181,
+     0.454
+    ]
+   },
+   "clock_alarm": {
+    "value": 0.05,
+    "k": 2,
+    "n": 40,
+    "ci95": [
+     0.014,
+     0.165
+    ]
+   },
+   "clock_tick": {
+    "value": 0.775,
+    "k": 31,
+    "n": 40,
+    "ci95": [
+     0.625,
+     0.877
+    ]
+   },
+   "coughing": {
+    "value": 0.95,
+    "k": 38,
+    "n": 40,
+    "ci95": [
+     0.835,
+     0.986
+    ]
+   },
+   "cow": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "crackling_fire": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "crickets": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "crow": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "crying_baby": {
+    "value": 0.3,
+    "k": 12,
+    "n": 40,
+    "ci95": [
+     0.181,
+     0.454
+    ]
+   },
+   "dog": {
+    "value": 0.525,
+    "k": 21,
+    "n": 40,
+    "ci95": [
+     0.375,
+     0.671
+    ]
+   },
+   "door_wood_creaks": {
+    "value": 0.25,
+    "k": 10,
+    "n": 40,
+    "ci95": [
+     0.142,
+     0.402
+    ]
+   },
+   "door_wood_knock": {
+    "value": 0.575,
+    "k": 23,
+    "n": 40,
+    "ci95": [
+     0.422,
+     0.715
+    ]
+   },
+   "drinking_sipping": {
+    "value": 0.3,
+    "k": 12,
+    "n": 40,
+    "ci95": [
+     0.181,
+     0.454
+    ]
+   },
+   "engine": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "fireworks": {
+    "value": 0.225,
+    "k": 9,
+    "n": 40,
+    "ci95": [
+     0.123,
+     0.375
+    ]
+   },
+   "footsteps": {
+    "value": 0.35,
+    "k": 14,
+    "n": 40,
+    "ci95": [
+     0.221,
+     0.505
+    ]
+   },
+   "frog": {
+    "value": 0.075,
+    "k": 3,
+    "n": 40,
+    "ci95": [
+     0.026,
+     0.199
+    ]
+   },
+   "glass_breaking": {
+    "value": 0.4,
+    "k": 16,
+    "n": 40,
+    "ci95": [
+     0.263,
+     0.554
+    ]
+   },
+   "hand_saw": {
+    "value": 0.15,
+    "k": 6,
+    "n": 40,
+    "ci95": [
+     0.071,
+     0.291
+    ]
+   },
+   "helicopter": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "hen": {
+    "value": 0.575,
+    "k": 23,
+    "n": 40,
+    "ci95": [
+     0.422,
+     0.715
+    ]
+   },
+   "insects": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "keyboard_typing": {
+    "value": 0.6,
+    "k": 24,
+    "n": 40,
+    "ci95": [
+     0.446,
+     0.737
+    ]
+   },
+   "laughing": {
+    "value": 0.65,
+    "k": 26,
+    "n": 40,
+    "ci95": [
+     0.495,
+     0.779
+    ]
+   },
+   "mouse_click": {
+    "value": 0.175,
+    "k": 7,
+    "n": 40,
+    "ci95": [
+     0.087,
+     0.32
+    ]
+   },
+   "pig": {
+    "value": 0.075,
+    "k": 3,
+    "n": 40,
+    "ci95": [
+     0.026,
+     0.199
+    ]
+   },
+   "pouring_water": {
+    "value": 0.1,
+    "k": 4,
+    "n": 40,
+    "ci95": [
+     0.04,
+     0.231
+    ]
+   },
+   "rain": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "rooster": {
+    "value": 0.25,
+    "k": 10,
+    "n": 40,
+    "ci95": [
+     0.142,
+     0.402
+    ]
+   },
+   "sea_waves": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "sheep": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "siren": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "sneezing": {
+    "value": 0.725,
+    "k": 29,
+    "n": 40,
+    "ci95": [
+     0.572,
+     0.839
+    ]
+   },
+   "snoring": {
+    "value": 0.075,
+    "k": 3,
+    "n": 40,
+    "ci95": [
+     0.026,
+     0.199
+    ]
+   },
+   "thunderstorm": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   },
+   "toilet_flush": {
+    "value": 0.05,
+    "k": 2,
+    "n": 40,
+    "ci95": [
+     0.014,
+     0.165
+    ]
+   },
+   "train": {
+    "value": 0.075,
+    "k": 3,
+    "n": 40,
+    "ci95": [
+     0.026,
+     0.199
+    ]
+   },
+   "vacuum_cleaner": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "washing_machine": {
+    "value": 0.025,
+    "k": 1,
+    "n": 40,
+    "ci95": [
+     0.004,
+     0.129
+    ]
+   },
+   "water_drops": {
+    "value": 0.275,
+    "k": 11,
+    "n": 40,
+    "ci95": [
+     0.161,
+     0.428
+    ]
+   },
+   "wind": {
+    "value": 0.0,
+    "k": 0,
+    "n": 40,
+    "ci95": [
+     -0.0,
+     0.088
+    ]
+   }
+  },
+  "coughing_clips_detected": {
+   "value": 0.95,
+   "k": 38,
+   "n": 40,
+   "ci95": [
+    0.835,
+    0.986
+   ]
+  },
+  "non_cough_clips_with_false_cough": {
+   "value": 0.186,
+   "k": 364,
+   "n": 1960,
+   "ci95": [
+    0.169,
+    0.204
+   ]
+  }
+ },
+ "speed": {
+  "seconds_per_30s_recording_1_thread": 0.183,
+  "parameters": 60465,
+  "file_kb": 247
+ }
+}
