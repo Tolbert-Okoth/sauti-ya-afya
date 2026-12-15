@@ -28,7 +28,10 @@ MAX_SECONDS = 30                       # only the first 30 s of a recording is a
 # Quality gates (on the raw, un-normalised signal)
 SILENCE_RMS = 0.001      # below this a window is treated as silence (paediatric stethoscope audio sits ~0.002-0.003)
 CLIP_LEVEL = 0.99        # |sample| at or above this counts as clipped
-MAX_CLIPPED_FRACTION = 0.05
+# A window with more than 0.1% of its samples at full scale is dropped as distorted (was 5%, which never tripped on
+# SPRSound even 20 dB too loud while clipping already cut crackle sensitivity; benchmarks/clip_gate.json).
+# Only decides which windows are used, not what the model sees inside one, so PIPELINE_VERSION is unchanged.
+MAX_CLIPPED_FRACTION = 0.001
 MAX_ARTIFACT_FRACTION = 0.4   # voices/crying/friction share above which a window is dropped
 
 TOP_DB = 80.0

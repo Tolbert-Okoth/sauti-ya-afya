@@ -57,6 +57,23 @@ def test_windows_pad_tail_and_drop_tiny_pieces():
     assert all(len(w) == ap.WINDOW_SAMPLES for w in ap.split_windows(np.zeros(SR * 12, dtype=np.float32)))
 
 
+
+def test_window_with_a_little_clipping_is_dropped():
+    """More than 0.1% of samples at full scale (here 0.5%) marks the window as distorted; a few peaks do not."""
+    w = breath_like(5) * 0.5
+    clipped = w.copy()
+    clipped[::200] = 1.0                       # 0.5% of samples at full scale
+    assert ap.window_quality(clipped) == (False, "clipped")
+    few = w.copy()
+    few[::2000] = 1.0                          # 0.05%
+    assert ap.window_quality(few) == (True, "")
+
+
+def test_too_loud_recording_asks_to_record_again(tmp_path):
+    y = np.clip(breath_like(10, seed=4) * 8, -1, 1)   # driven far past full scale
+    with pytest.raises(analyzer.RecordingUnusable, match="too loud"):
+        analyzer.analyze_audio(write_wav(tmp_path / "loud.wav", y))
+
 # --- analysis -------------------------------------------------------------
 
 def test_analysis_is_deterministic_and_probabilities_are_consistent(tmp_path):

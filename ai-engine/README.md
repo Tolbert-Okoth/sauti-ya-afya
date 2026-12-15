@@ -25,7 +25,8 @@ Steps 4 to 7 describe v7. The current engine differs in the front end, the outpu
 1. `audio_pipeline.load_audio` decodes the upload with ffmpeg (local files only) to 16 kHz mono, first 30 s.
 2. `denoise.py` cleans the whole recording (details below) and marks stretches covered by voices, crying or
    phone friction.
-3. The signal is cut into 5 s windows. Silent, clipped or mostly-noise windows are skipped. If none is usable, the
+3. The signal is cut into 5 s windows. Silent, clipped or mostly-noise windows are skipped (clipped = more than 0.1%
+   of samples at full scale; see [Too-loud recordings](#too-loud-recordings)). If none is usable, the
    job fails with `retake: true` and a message telling the health worker what to fix and to record again (never a
    "Low risk" result).
    Then the **not-a-chest-recording check** runs (see [below](#not-a-chest-recording-check)): a cough, talking or
@@ -167,6 +168,23 @@ Air recordings fooled the lung model: 70 of 99 children's coughs recorded in the
   unknown. Long sustained vowels and a child talking quietly are the misses most likely to get through.
   `CHEST_CHECK=off` switches it off. `/analyze_child` skips spots that fail the check (`reason: "not_chest"` in
   `spots`) and fails only if every spot fails.
+
+## Too-loud recordings
+
+A recording made so loud that its peaks are cut off at full scale loses crackles: with SPRSound recordings made 20 dB
+louder, crackle sensitivity was 0.42 where 0.1-1% of samples were clipped (0.61 for the same recordings as made) and
+0.26 above 1% (0.78), while the old limit (5% of samples clipped) never tripped. A window with more than 0.1% of its samples at full scale is now dropped, and a recording
+with no window left gets "distorted (too loud) - move the phone slightly away" and `retake: true`
+(`benchmarks/clip_gate.json`):
+- **At normal volume** (SPRSound as recorded) it drops 47 of the test windows in 44 recordings. Crackle false alarms
+  on normals stay 135/919 (14.7%), crackle sensitivity 143/219 → 141/217 (2 recordings now ask to record again),
+  wheeze unchanged, macro recall 0.683 → 0.686. The calibration file is unchanged: refitting it on the new validation
+  scores would lower the crackle threshold to 0.29 and raise test false alarms to 15.5%.
+- **20 dB too loud:** a quarter of test recordings now ask to record again instead of being scored, and crackle
+  sensitivity among the rest goes 0.455 → 0.562; stridor flags 1.6% → 0.1%.
+- Recording volume itself does not change the scores between 6 dB quieter and 12 dB louder (spectrograms are scaled
+  to their own peak). Quiet recordings are a separate weakness: the silence limit is absolute (-60 dBFS), so 20 dB
+  too quiet makes a third of recordings unusable; relaxing it scored them worse, so it waits for phone recordings.
 
 ## Noise handling
 

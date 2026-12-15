@@ -1,0 +1,94 @@
+{
+ "what": "MAX_CLIPPED_FRACTION 0.05 -> 0.001 in audio_pipeline.py (a 5 s window with more than 0.1% of samples at full scale is dropped as distorted). Calibration file unchanged.",
+ "how": "Every SPRSound val+test recording re-scored through the engine with both limits (clip_gate_eval.py in the research folder); only recordings with a window between the two limits change. Test recordings rejected by the not-a-chest check left out, as in the shipped numbers.",
+ "native_level": {
+  "recordings_changed": {
+   "val": 72,
+   "test": 44
+  },
+  "windows_dropped": {
+   "val": 73,
+   "test": 47
+  },
+  "test_left_with_no_usable_window": 2,
+  "at_shipped_calibration_and_thresholds": {
+   "before": {
+    "crackle_false_alarms_on_normals": "135/919 = 14.7%",
+    "crackle_recall": "143/219 = 0.653",
+    "wheeze_recall": "50/76 = 0.658"
+   },
+   "after": {
+    "crackle_false_alarms_on_normals": "135/919 = 14.7%",
+    "crackle_recall": "141/217 = 0.650",
+    "wheeze_recall": "50/76 = 0.658"
+   },
+   "crackle_recordings_changed": "2 now ask to record again (1 was detected), 2 lost detection, 1 gained"
+  },
+  "push_rule_metrics_shipped_platt": {
+   "before": {
+    "recordings_scored": 1214,
+    "macro_recall_three_way_tuned_on_validation": 0.683,
+    "macro_ci95_child_bootstrap": [
+     0.63,
+     0.733
+    ],
+    "children_crackle_sens_spec": [
+     0.642,
+     0.841
+    ],
+    "children_wheeze_sens_spec": [
+     0.711,
+     0.916
+    ],
+    "stridor_false_alarms": 0.01
+   },
+   "after": {
+    "recordings_scored": 1212,
+    "macro_recall_three_way_tuned_on_validation": 0.686,
+    "macro_ci95_child_bootstrap": [
+     0.629,
+     0.741
+    ],
+    "children_crackle_sens_spec": [
+     0.656,
+     0.841
+    ],
+    "children_wheeze_sens_spec": [
+     0.713,
+     0.921
+    ],
+    "stridor_false_alarms": 0.01
+   }
+  },
+  "if_recalibrated_on_new_validation_scores": {
+   "crackle_threshold": 0.29,
+   "crackle_false_alarms_on_normals": 0.155,
+   "note": "not adopted: the refit lowers the crackle threshold to 0.29 and raises test false alarms to 15.5%"
+  }
+ },
+ "too_loud_recordings": {
+  "method": "same recordings made 20 dB louder (hard-clipped at full scale)",
+  "test": {
+   "before": {
+    "unusable": 0.011,
+    "crackle_recall_scored": 0.455,
+    "stridor_flags": 0.016
+   },
+   "after": {
+    "unusable": 0.245,
+    "crackle_recall_scored": 0.562,
+    "stridor_flags": 0.001
+   }
+  },
+  "val": {
+   "before": {
+    "crackle_recall_scored": 0.505
+   },
+   "after": {
+    "unusable": 0.318,
+    "crackle_recall_scored": 0.558
+   }
+  },
+  "note": "after: clipped recordings get 'distorted (too loud) - move the phone slightly away' instead of a silent miss; these after numbers come from the research run that also tried a relaxed silence gate, which does not touch loud recordings"
+ }
+}
