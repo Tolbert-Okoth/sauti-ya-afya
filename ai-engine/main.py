@@ -20,7 +20,9 @@ log = logging.getLogger("engine")
 
 # ⚙️ CONFIG (environment variables)
 ALLOWED_ORIGINS = [o.strip() for o in os.environ.get("ALLOWED_ORIGINS", "*").split(",") if o.strip()]
-API_KEY = os.environ.get("ENGINE_API_KEY", "")  # when set, requests must send X-API-Key
+# When set, requests must send X-API-Key matching one of these comma-separated codes. Set it to the same clinic
+# access codes as the server's ACCESS_KEYS: the app sends the code the health worker typed to both.
+API_KEY = os.environ.get("ENGINE_API_KEY", "")
 MAX_UPLOAD_BYTES = int(float(os.environ.get("MAX_UPLOAD_MB", "10")) * 1024 * 1024)
 JOB_TTL_SECONDS = int(os.environ.get("JOB_TTL_SECONDS", "3600"))
 MAX_JOBS = int(os.environ.get("MAX_JOBS", "500"))
@@ -61,8 +63,14 @@ def _set_job(job_id, **fields):
 
 
 def _check_api_key(x_api_key):
-    if API_KEY and not secrets.compare_digest(x_api_key or "", API_KEY):
-        raise HTTPException(status_code=401, detail="Invalid or missing API key")
+    keys = [k.strip() for k in API_KEY.split(",") if k.strip()]
+    if not keys:
+        return
+    given = (x_api_key or "").encode()
+    # Every key is compared, so the time taken does not reveal which one matched.
+    matched = [secrets.compare_digest(given, k.encode()) for k in keys]
+    if not any(matched):
+        raise HTTPException(status_code=401, detail="Invalid or missing access code")
 
 
 def _run_job(job_id: str, file_paths: list, analyse):

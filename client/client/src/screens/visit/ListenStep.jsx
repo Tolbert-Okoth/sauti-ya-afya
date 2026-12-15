@@ -7,7 +7,16 @@ import { ChildBar } from './parts';
 
 const ORDER = [1, 2, 3, 4];
 
-export default function ListenStep({ title, right, firstName, recordings, setRecordings, onAnalyse, onBack }) {
+function Tick() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+      <path d="M3 9 L7.5 13.5 L15 4.5" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+// keep / setKeep: whether the caregiver agreed that the recordings may be kept. Unticked, only the result is saved.
+export default function ListenStep({ title, right, firstName, recordings, setRecordings, keep, setKeep, onAnalyse, onBack }) {
   const { t } = useLang();
   const [alert, setAlert] = useState(null);
   const [lastDone, setLastDone] = useState(null);
@@ -83,6 +92,13 @@ export default function ListenStep({ title, right, firstName, recordings, setRec
         </div>
         {alert && <p className="alert" role="alert">{alert}</p>}
         <p className="small" aria-live="polite">{message}</p>
+        {!active && recorded.length > 0 && (
+          <label className="sign">
+            <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
+            <span className="box">{keep && <Tick />}</span>
+            <span className="label" style={{ fontSize: 15 }}>{t('keepRecordings')}</span>
+          </label>
+        )}
       </main>
       <footer className="phone-foot">
         {active && (

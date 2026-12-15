@@ -226,6 +226,16 @@ def test_api_key_enforced_when_configured(client, monkeypatch):
     assert c.get("/status/abc", headers={"X-API-Key": "secret"}).status_code == 404
 
 
+def test_api_key_accepts_any_of_several_codes(client, monkeypatch):
+    c, main = client
+    monkeypatch.setattr(main, "API_KEY", "clinic-code-one, clinic-code-two")
+    assert c.get("/status/abc", headers={"X-API-Key": "clinic-code-two"}).status_code == 404
+    assert c.get("/status/abc", headers={"X-API-Key": "clinic-code-one"}).status_code == 404
+    assert c.get("/status/abc", headers={"X-API-Key": "clinic-code"}).status_code == 401
+    assert c.get("/status/abc").status_code == 401
+    assert c.get("/").status_code == 200  # the wake-up page stays open
+
+
 def test_jobs_expire(client, monkeypatch):
     c, main = client
     with main.JOBS_LOCK:

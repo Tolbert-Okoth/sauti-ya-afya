@@ -78,6 +78,38 @@ comes back.
   gone because nothing uses them now. New records get county 47 (Nairobi) as `county_id`; the
   county the health worker picked is kept in `location`, as before.
 
+## Clinic access code and saved recordings
+
+There are still no logins. Instead every route that reads, writes or deletes patient records needs a
+clinic access code:
+
+- The server keeps the codes in `ACCESS_KEYS` (comma-separated, 12+ characters each; one code per
+  clinic lets you retire one without the others). With `ACCESS_KEYS` unset the record routes answer
+  503, so a missing setting never leaves records open. 20 wrong codes in 15 minutes from one
+  address are refused with 429.
+- The app asks for the code once on each phone (first screen), checks it with
+  `GET /api/check-access`, keeps it on the phone and sends it as `X-Access-Key` (server) and
+  `X-API-Key` (engine). "Forget the access code on this phone" removes it. The code is never part
+  of the app's files, so `REACT_APP_ENGINE_API_KEY` is no longer used.
+- Locked: `GET/POST /api/patients`, `DELETE /api/patients/:id`, `POST /api/patients/:id/prompt-events`,
+  `GET /api/patients/:id/recordings/:spot`, `GET /api/analytics`, `GET /api/check-access`.
+  Open: `/`, `/health`, `/api/counties`, `/api/system-config`. Admin routes keep `ADMIN_KEY`.
+
+Recordings (`server/lib/recordings.js`):
+
+- Kept only when the health worker ticks that the caregiver agreed (unticked by default). Without
+  it the phone does not send the audio and only the result is saved.
+- Stored on Cloudinary as private (`authenticated`) raw files, byte for byte as the phone recorded
+  them and the engine heard them (WebM/Opus on most Android phones). The record keeps the file id,
+  type, size and SHA-256, never a link. The clinic plays a recording through
+  `GET /api/patients/:id/recordings/:spot`; no link to the file reaches a phone.
+- Deleted after `RECORDING_RETENTION_DAYS` (default 180) by a daily sweep, which notes the deletion in
+  the record. Deleting a record deletes its recordings first; if that fails, the record stays.
+- `SAVE_RECORDINGS=off` stops all new uploads.
+- Recordings saved before this change stay at their old public Cloudinary links. The server no longer
+  hands those links out and plays them through the same route, and deleting the record deletes them,
+  but the daily sweep leaves them alone.
+
 ## Removed from the old client
 
 Login, sign-up and Google sign-in; staff management and the settings pages; the Leaflet county

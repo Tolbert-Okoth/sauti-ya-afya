@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Chest from '../../components/Chest';
 import { useLang } from '../../lib/i18n';
-import { deletePatient, getPatients } from '../../lib/api';
-import config from '../../config';
+import { deletePatient, getPatients, getRecording } from '../../lib/api';
 import { dateTimeShort, timeOf } from '../../lib/format';
 import {
   bandOf, dangerKeyFromEngine, findings, headlineFromAssessment, parseBiomarkers, queueSort,
@@ -17,9 +16,28 @@ function withBiomarkers(rows) {
   return rows.map((r) => ({ ...r, biomarkers: parseBiomarkers(r.biomarkers) }));
 }
 
-function audioUrl(url) {
-  if (!url) return null;
-  return url.startsWith('http') ? url : `${config.SERVER_URL}/uploads/${url}`;
+// A saved recording is fetched through the server with the access code only when asked for, and played from memory.
+function RecordingPlayer({ id, spot, label }) {
+  const { t } = useLang();
+  const [src, setSrc] = useState(null);
+  const [state, setState] = useState('idle');
+  useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
+  const load = async () => {
+    setState('loading');
+    try {
+      const blob = await getRecording(id, spot);
+      setSrc(URL.createObjectURL(blob));
+      setState('ready');
+    } catch {
+      setState('failed');
+    }
+  };
+  if (src) return <audio controls autoPlay src={src} aria-label={label} />;
+  return (
+    <button type="button" className="btn btn-line btn-sm" onClick={load} disabled={state === 'loading'} aria-label={label}>
+      {state === 'loading' ? t('recordingLoading') : state === 'failed' ? t('recordingFailed') : t('recordingPlay')}
+    </button>
+  );
 }
 
 function score(spot, key) {
@@ -56,8 +74,7 @@ function CaseView({ record, onResolved }) {
   const thresholds = bm.thresholds || {};
   const c = thresholds.crackles?.[1] ?? 0.45;
   const w = thresholds.wheeze?.[1] ?? 0.32;
-  const src = audioUrl(record.recording_url);
-  const recs = (bm.recordings || []).filter((r) => r && r.url).sort((a, b) => a.spot - b.spot);
+  const recs = (bm.recordings || []).filter((r) => r && r.saved).sort((a, b) => a.spot - b.spot);
 
   const resolve = async () => {
     if (!window.confirm(t('resolveConfirm', { name: record.name }))) return;
@@ -156,14 +173,9 @@ function CaseView({ record, onResolved }) {
             {recs.map((r) => (
               <div key={r.spot}>
                 <span>{r.spot}. {t(`spot${r.spot}`)}</span>
-                <audio controls preload="none" src={audioUrl(r.url)} aria-label={t('spotN', { n: r.spot })} />
+                <RecordingPlayer key={`${record.id}-${r.spot}`} id={record.id} spot={r.spot} label={t('spotN', { n: r.spot })} />
               </div>
             ))}
-          </div>
-        ) : src ? (
-          <div>
-            <audio controls preload="none" src={src} />
-            <p className="small">{t('recordingFrom')}</p>
           </div>
         ) : (
           <p className="small">{t('noRecording')}</p>

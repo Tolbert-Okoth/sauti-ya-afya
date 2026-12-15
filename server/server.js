@@ -4,13 +4,17 @@ const cors = require('cors');
 const { Pool } = require('pg');
 const multer = require('multer');
 const cloudinary = require('cloudinary').v2; 
-const stream = require('stream'); 
+const { rateLimit } = require('express-rate-limit');
 const {
   MAX_SPOTS, parseSpots, requireAdminKey, cleanPromptEvents, MAX_PROMPT_LOG,
 } = require('./lib/guards');
+const { requireAccessKey } = require('./lib/access');
+const rec = require('./lib/recordings');
 require('dotenv').config();
 
 const app = express();
+// Render puts one proxy in front of the app; this lets the rate limit see the caller's address.
+app.set('trust proxy', 1);
 
 // ==========================================
 // 1. CONFIGURATION
@@ -45,7 +49,7 @@ const corsOptions = {
   },
   credentials: true, 
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With']
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Access-Key']
 };
 
 app.use(cors(corsOptions));
@@ -230,26 +234,24 @@ app.post('/api/hard-reset', requireAdminKey, async (req, res) => {
 const storage = multer.memoryStorage();
 const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024, files: MAX_SPOTS + 1 } });
 
-const uploadToCloudinary = (buffer, folder = 'audio') => {
-  return new Promise((resolve, reject) => {
-    const uploadStream = cloudinary.uploader.upload_stream(
-      { resource_type: "auto", folder: folder },
-      (error, result) => {
-        if (error) return reject(error);
-        resolve(result);
-      }
-    );
-    const bufferStream = new stream.PassThrough();
-    bufferStream.end(buffer);
-    bufferStream.pipe(uploadStream);
-  });
-};
 
 // ==========================================
-// 6. NO SIGN-IN
+// 6. ACCESS CODE (no logins)
 // ==========================================
-// The prototype has no logins: patient routes answer anyone who can reach the server.
-// Only the reset, seed and staff routes are guarded, by ADMIN_KEY (see section 4).
+// Every route that reads, writes or deletes patient records needs a clinic access code in the X-Access-Key
+// header (ACCESS_KEYS on Render; see lib/access.js). The app asks for it once per phone. Wrong codes are
+// limited to 20 per 15 minutes from one address. The reset, seed and staff routes still use ADMIN_KEY (section 4).
+const wrongCodeLimit = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 20,
+  standardHeaders: 'draft-8',
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (req, res) => res.statusCode !== 401,
+  message: { message: 'Too many wrong access codes. Wait 15 minutes and try again.' },
+});
+const locked = [wrongCodeLimit, requireAccessKey];
+const store = rec.cloudStore(cloudinary);
 
 // ==========================================
 // 7. ROUTES
@@ -272,14 +274,22 @@ app.get('/api/system-config', async (req, res) => {
     res.json({ confidence_threshold: 0.75 });
 });
 
+// The app checks a typed access code here before keeping it on the phone.
+app.get('/api/check-access', locked, (req, res) => {
+    res.json({ ok: true, saving_recordings: rec.savingEnabled(), retention_days: rec.retentionDays() });
+});
+
 // ✅ SAVE PATIENT (BULLETPROOF VERSION)
 // This updated version handles upload failures gracefully so the app doesn't crash.
 // Audio: up to four chest spots as `files` (with their places on the back as a JSON array in
-// `recording_spots`), or one legacy `file`. Each spot's URL is kept in biomarkers.recordings;
-// recording_url keeps the first one so older readers still find a recording.
-app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_SPOTS }]), async (req, res) => {
+// `recording_spots`), or one legacy `file`. Recordings are kept only when the caregiver agreed
+// (`keep_recordings=yes`) and saving is on; each is stored privately (lib/recordings.js) and listed in
+// biomarkers.recordings by file id, never by link. recording_url is no longer filled.
+app.post('/api/patients', locked, upload.fields([{ name: 'file', maxCount: 1 }, { name: 'files', maxCount: MAX_SPOTS }]), async (req, res) => {
+  // Recordings uploaded for a record that then fails to save are deleted again, so no file is left without a record.
+  let uploaded = [];
   try {
-    console.log("📝 Received Save Request for:", req.body.name);
+    console.log("📝 Received Save Request");  // names are patient data: not logged
 
     const { 
         name, age, dob, location, phone, symptoms, 
@@ -288,33 +298,29 @@ app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 
     
     // --- 1. SAFE AUDIO UPLOAD ---
     // If audio upload fails (timeout/network), we log it but continue saving the record.
-    let recordingUrl = null;
+    const recordingUrl = null;
     const spotFiles = req.files?.files || [];
     const legacyFile = req.files?.file?.[0];
+    const incoming = spotFiles.length
+        ? spotFiles.map((f, i) => ({ spot: parseSpots(req.body.recording_spots, spotFiles.length)[i], file: f }))
+        : legacyFile ? [{ spot: 1, file: legacyFile }] : [];
+    const keep = rec.consentGiven(req.body.keep_recordings) && rec.savingEnabled();
     let recordings = [];
-    if (spotFiles.length) {
-        const positions = parseSpots(req.body.recording_spots, spotFiles.length);
-        console.log(`🔹 Uploading ${spotFiles.length} spot recordings to Cloudinary...`);
-        recordings = await Promise.all(spotFiles.map(async (f, i) => {
+    if (incoming.length && keep) {
+        console.log(`🔹 Saving ${incoming.length} recordings privately...`);
+        recordings = await Promise.all(incoming.map(async ({ spot, file }) => {
+            const publicId = rec.newPublicId(rec.audioFormat(file).ext);
             try {
-                const result = await uploadToCloudinary(f.buffer, 'sautiyaafya-audio');
-                return { spot: positions[i], url: result.secure_url };
+                await store.upload(file.buffer, publicId);
+                return rec.recordingEntry(spot, file, publicId);
             } catch (audioErr) {
-                console.error(`⚠️ SPOT ${positions[i]} AUDIO UPLOAD FAILED (Skipping):`, audioErr.message);
-                return { spot: positions[i], url: null };
+                console.error(`⚠️ SPOT ${spot} AUDIO UPLOAD FAILED (Skipping):`, audioErr.message);
+                return { spot, saved: false, failed: true };
             }
         }));
-        recordingUrl = recordings.find((r) => r.url)?.url || null;
-    } else if (legacyFile) {
-        try {
-            console.log("🔹 Uploading Audio to Cloudinary...");
-            const result = await uploadToCloudinary(legacyFile.buffer, 'sautiyaafya-audio');
-            recordingUrl = result.secure_url; 
-            console.log(`✅ Audio Uploaded: ${recordingUrl}`);
-        } catch (audioErr) {
-            console.error("⚠️ AUDIO UPLOAD FAILED (Skipping):", audioErr.message);
-            // We continue saving even if audio upload fails!
-        }
+        uploaded = recordings.filter((r) => r.public_id);
+    } else if (incoming.length) {
+        console.log(`🔹 ${incoming.length} recordings not kept (${rec.savingEnabled() ? 'no caregiver agreement' : 'saving is off'}).`);
     }
 
     // --- 2. SAFE SPECTROGRAM HANDLING ---
@@ -348,7 +354,8 @@ app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 
         console.error("⚠️ JSON Parse Error (Using empty obj):", parseErr.message);
         safeBiomarkers = {}; 
     }
-    if (recordings.length) safeBiomarkers = { ...safeBiomarkers, recordings };
+    // The app's own copy of biomarkers never decides what was stored: only the server's list counts.
+    safeBiomarkers = { ...safeBiomarkers, recordings };
 
     // --- 4. SAFE DATE HANDLING ---
     // Postgres throws error on empty string dates. Convert "" to NULL.
@@ -369,14 +376,19 @@ app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 
         name, age, safeDob, location, phone, symptoms, diagnosis, 
         risk_level, safeBiomarkers, county_id, finalSpectrogram, recordingUrl
     ]);
+    uploaded = [];
     
     console.log("✅ Patient Saved Successfully!");
-    res.json(newPatient.rows[0]);
+    res.json(rec.publicRow(newPatient.rows[0]));
 
   } catch (err) {
     // 🛑 CRITICAL LOGGING: This will show up in Render Logs
     console.error("❌ CRITICAL SAVE ERROR:", err);
     console.error("❌ SQL State:", err.code); 
+    for (const r of uploaded) {
+        store.destroy({ public_id: r.public_id, resource_type: 'raw', type: 'authenticated' })
+            .catch((e) => console.error('⚠️ Could not remove recording of unsaved record:', r.public_id, e.message));
+    }
     res.status(500).json({ 
         message: "Failed to save patient record.",
         error: err.message 
@@ -386,7 +398,7 @@ app.post('/api/patients', upload.fields([{ name: 'file', maxCount: 1 }, { name: 
 
 // Health-worker prompt log: what the app showed and what the health worker did (shown / acted / dismissed).
 // Appends to biomarkers.prompt_log of an existing record; only known prompt ids and fixed fields are stored.
-app.post('/api/patients/:id/prompt-events', async (req, res) => {
+app.post('/api/patients/:id/prompt-events', locked, async (req, res) => {
     const id = Number(req.params.id);
     const events = cleanPromptEvents(req.body);
     if (!Number.isInteger(id) || id < 1 || !events) return res.status(400).json({ message: 'Bad prompt events' });
@@ -406,21 +418,61 @@ app.post('/api/patients/:id/prompt-events', async (req, res) => {
     }
 });
 
-app.delete('/api/patients/:id', async (req, res) => {
+// Deleting a record deletes its recordings first. If a recording cannot be deleted, the record stays, so no
+// recording is left behind without the record that explains it; the app shows the error and can try again.
+app.delete('/api/patients/:id', locked, async (req, res) => {
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id < 1) return res.status(400).json({ message: 'Bad record id' });
     try {
-        await db.query('DELETE FROM patients WHERE id = $1', [req.params.id]);
+        const found = await db.query('SELECT id, biomarkers, recording_url FROM patients WHERE id = $1', [id]);
+        if (!found.rows.length) return res.json({ message: "Case Resolved" });
+        const assets = rec.assetsOf(found.rows[0]);
+        if (assets.length && !rec.cloudinaryConfigured()) {
+            return res.status(503).json({ message: 'The recordings cannot be deleted because Cloudinary is not set up.' });
+        }
+        for (const a of assets) await store.destroy(a);
+        await db.query('DELETE FROM patients WHERE id = $1', [id]);
         res.json({ message: "Case Resolved" });
     } catch (err) {
+        console.error('❌ Delete failed:', err.message);
         res.status(500).json({ message: "Error deleting case" });
     }
 });
 
-app.get('/api/patients', async (req, res) => {
+// Records as the clinic sees them: no recording links or file ids, only which spots can be played.
+app.get('/api/patients', locked, async (req, res) => {
     try {
         const result = await db.query('SELECT * FROM patients ORDER BY created_at DESC');
-        res.json(result.rows);
+        res.json(result.rows.map(rec.publicRow));
     } catch (err) {
         res.status(500).json({ error: err.message });
+    }
+});
+
+// One saved recording, sent through the server so no link to the file ever reaches a phone.
+app.get('/api/patients/:id/recordings/:spot', locked, async (req, res) => {
+    const id = Number(req.params.id);
+    const spot = Number(req.params.spot);
+    if (!Number.isInteger(id) || id < 1 || !Number.isInteger(spot) || spot < 1 || spot > MAX_SPOTS) {
+        return res.status(400).json({ message: 'Bad record or spot' });
+    }
+    try {
+        const found = await db.query('SELECT id, biomarkers, recording_url FROM patients WHERE id = $1', [id]);
+        const hit = found.rows.length ? rec.findRecording(found.rows[0], spot) : null;
+        if (!hit) return res.status(404).json({ message: 'No saved recording for this spot' });
+        const url = hit.kind === 'private' ? store.signedUrl(hit.entry.public_id) : hit.asset.url;
+        const upstream = await fetch(url);
+        if (!upstream.ok) return res.status(502).json({ message: 'The recording could not be fetched' });
+        const body = Buffer.from(await upstream.arrayBuffer());
+        res.set({
+            'Content-Type': hit.kind === 'private' ? hit.entry.mime : hit.asset.mime,
+            'Cache-Control': 'no-store',
+            'Content-Length': String(body.length),
+        });
+        res.send(body);
+    } catch (err) {
+        console.error('❌ Recording fetch failed:', err.message);
+        res.status(500).json({ message: 'Error fetching the recording' });
     }
 });
 
@@ -442,7 +494,7 @@ app.delete('/api/users/:id', requireAdminKey, async (req, res) => {
   }
 });
 
-app.get('/api/analytics', async (req, res) => {
+app.get('/api/analytics', locked, async (req, res) => {
   try {
     const riskQuery = await db.query('SELECT risk_level, COUNT(*) FROM patients GROUP BY risk_level');
     const locQuery = await db.query('SELECT location, COUNT(*) FROM patients GROUP BY location');
@@ -453,7 +505,42 @@ app.get('/api/analytics', async (req, res) => {
 });
 
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`🚀 Orchestrator secured and running on port ${PORT}`);
-});
+// ==========================================
+// 8. RECORDING RETENTION
+// ==========================================
+// Once a day, private recordings older than RECORDING_RETENTION_DAYS (default 180) are deleted from Cloudinary
+// and the record notes when. The rest of the record stays. Recordings saved before this change are not touched.
+async function sweepRecordings() {
+    if (!rec.cloudinaryConfigured()) return;
+    const days = rec.retentionDays();
+    try {
+        const due = await db.query(
+            `SELECT id, biomarkers FROM patients
+              WHERE biomarkers->'recordings' @> $1::jsonb AND created_at < NOW() - make_interval(days => $2::int)`,
+            [JSON.stringify([{ store: rec.STORE }]), days]);
+        let removed = 0;
+        for (const row of due.rows) {
+            const { expired, recordings } = rec.expireRecordings(row.biomarkers, new Date(), days);
+            if (!expired.length) continue;
+            for (const publicId of expired) await store.destroy({ public_id: publicId, resource_type: 'raw', type: 'authenticated' });
+            await db.query(
+                `UPDATE patients SET biomarkers = jsonb_set(biomarkers, '{recordings}', $1::jsonb) WHERE id = $2`,
+                [JSON.stringify(recordings), row.id]);
+            removed += expired.length;
+        }
+        if (removed) console.log(`🧹 Deleted ${removed} recordings older than ${days} days.`);
+    } catch (err) {
+        console.error('⚠️ Recording sweep failed (will try again tomorrow):', err.message);
+    }
+}
+// Tests load this file without starting the server or the sweep (server.test.js).
+if (require.main === module) {
+    setTimeout(sweepRecordings, 60 * 1000).unref();
+    setInterval(sweepRecordings, 24 * 60 * 60 * 1000).unref();
+    const PORT = process.env.PORT || 5000;
+    app.listen(PORT, () => {
+      console.log(`🚀 Orchestrator secured and running on port ${PORT}`);
+    });
+}
+
+module.exports = { app, db, store, sweepRecordings };

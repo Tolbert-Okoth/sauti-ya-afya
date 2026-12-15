@@ -9,7 +9,6 @@ const config = {
   SERVER_URL,
   API_BASE_URL: `${SERVER_URL}/api`,
   AI_URL,
-  ENGINE_API_KEY: env.REACT_APP_ENGINE_API_KEY || '',
 };
 
 export default config;

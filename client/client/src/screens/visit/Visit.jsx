@@ -33,6 +33,8 @@ export default function Visit() {
   const [bpm, setBpm] = useState(null);
   const [danger, setDanger] = useState([]);
   const [recordings, setRecordings] = useState({});
+  // The caregiver's agreement to keep the recordings. Off by default: without it only the result is saved.
+  const [keepRecordings, setKeepRecordings] = useState(false);
   const [stage, setStage] = useState('sending');
   const [analysisError, setAnalysisError] = useState(null);
   const [result, setResult] = useState(null);
@@ -91,10 +93,10 @@ export default function Visit() {
       pending: record,
     };
     saveVisit(visit);
-    savedRef.current = { visit, record, audios };
+    savedRef.current = { visit, record, audios, keep: keepRecordings };
     setSave({ state: 'saving', why: '' });
     try {
-      const saved = await savePatient(record, audios);
+      const saved = await savePatient(record, audios, keepRecordings);
       const old = serverIdRef.current;
       serverIdRef.current = saved?.id ?? null;
       syncedRef.current = record.biomarkers?.prompt_log?.length ?? 0;
@@ -105,7 +107,7 @@ export default function Visit() {
     } catch (err) {
       setSave({ state: 'failed', why: err.message });
     }
-  }, [visitId, child.name, ageMonths, flushPromptLog]);
+  }, [visitId, child.name, ageMonths, flushPromptLog, keepRecordings]);
 
   const buildRecord = (res) => ({
     name: child.name.trim(),
@@ -192,7 +194,7 @@ export default function Visit() {
     if (!s) return;
     setSave({ state: 'saving', why: '' });
     try {
-      const saved = await savePatient(s.record, s.audios);
+      const saved = await savePatient(s.record, s.audios, s.keep);
       serverIdRef.current = saved?.id ?? null;
       syncedRef.current = s.record.biomarkers?.prompt_log?.length ?? 0;
       flushPromptLog();
@@ -260,6 +262,8 @@ export default function Visit() {
         firstName={firstName}
         recordings={recordings}
         setRecordings={setRecordings}
+        keep={keepRecordings}
+        setKeep={setKeepRecordings}
         onAnalyse={() => runAnalysis()}
         onBack={() => setStep('danger')}
       />

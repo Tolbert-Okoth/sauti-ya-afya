@@ -1,10 +1,67 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Chest from '../components/Chest';
 import LangToggle from '../components/LangToggle';
 import { useLang } from '../lib/i18n';
+import { checkAccess } from '../lib/api';
+import { clearAccessCode, cleanCode, hasAccessCode, looksLikeCode, setAccessCode } from '../lib/access';
+
+// Asks once per phone for the clinic access code, checks it with the server, then keeps it on the phone.
+function CodeForm({ onDone }) {
+  const { t } = useLang();
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!looksLikeCode(code)) { setError(t('codeTooShort')); return; }
+    setBusy(true);
+    setError('');
+    try {
+      await checkAccess(cleanCode(code));
+      setAccessCode(code);
+      onDone();
+    } catch (err) {
+      if (err.code === 'http-401') setError(t('codeWrong'));
+      else if (err.code === 'http-429') setError(t('codeTooMany'));
+      else if (err.code === 'http-503') setError(t('codeNotSet'));
+      else setError(t('serverError', { why: err.message }));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form onSubmit={submit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <label className="field" data-invalid={Boolean(error)}>
+        {t('codeLabel')}
+        <input
+          id="f-code"
+          type="password"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          aria-describedby="code-help"
+        />
+      </label>
+      <span id="code-help" className="small">{t('codeHelp')}</span>
+      {error && <p className="alert" role="alert">{error}</p>}
+      <button type="submit" className="btn btn-pen" disabled={busy}>{t('codeOpen')}</button>
+    </form>
+  );
+}
 
 export default function Door() {
   const { t } = useLang();
+  const [unlocked, setUnlocked] = useState(hasAccessCode);
+  const forget = () => {
+    if (!window.confirm(t('codeForgetConfirm'))) return;
+    clearAccessCode();
+    setUnlocked(false);
+  };
   return (
     <div className="phone">
       <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '18px 20px 0' }}>
@@ -23,12 +80,19 @@ export default function Door() {
         <p style={{ marginTop: 12, fontSize: 17, color: 'var(--muted)' }}>{t('tagline')}</p>
       </div>
       <div style={{ marginTop: 'auto', padding: '24px 20px 18px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <Link to="/today" className="door-choice primary">
-          <b>{t('doorChild')}</b><span>{t('doorChildSub')}</span>
-        </Link>
-        <Link to="/clinic" className="door-choice secondary">
-          <b>{t('doorClinic')}</b><span>{t('doorClinicSub')}</span>
-        </Link>
+        {unlocked ? (
+          <>
+            <Link to="/today" className="door-choice primary">
+              <b>{t('doorChild')}</b><span>{t('doorChildSub')}</span>
+            </Link>
+            <Link to="/clinic" className="door-choice secondary">
+              <b>{t('doorClinic')}</b><span>{t('doorClinicSub')}</span>
+            </Link>
+            <button type="button" className="btn btn-line btn-sm" onClick={forget}>{t('codeForget')}</button>
+          </>
+        ) : (
+          <CodeForm onDone={() => setUnlocked(true)} />
+        )}
         <p style={{ marginTop: 6, fontSize: 13, color: 'var(--muted)', textAlign: 'center' }}>{t('prototypeNote')}</p>
       </div>
     </div>

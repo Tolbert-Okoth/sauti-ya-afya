@@ -1,6 +1,11 @@
 import config from '../config';
+import { getAccessCode } from './access';
 
-const headers = () => (config.ENGINE_API_KEY ? { 'X-API-Key': config.ENGINE_API_KEY } : {});
+// The engine takes the same clinic access code as the server (ENGINE_API_KEY on Render).
+const headers = () => {
+  const code = getAccessCode();
+  return code ? { 'X-API-Key': code } : {};
+};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // The engine sleeps on Render's free tier; a first request wakes it.

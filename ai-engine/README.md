@@ -342,7 +342,7 @@ gunicorn -c gunicorn_config.py main:app  # or: python main.py
 | Env var | Default | Purpose |
 |---|---|---|
 | `ALLOWED_ORIGINS` | `*` | Comma-separated frontend origins for CORS. **Set this in production.** |
-| `ENGINE_API_KEY` | unset | If set, `/analyze` and `/status` require header `X-API-Key`. A key shipped in browser JS is not secret: for real protection call the engine from the Node server. |
+| `ENGINE_API_KEY` | unset | Comma-separated access codes. If set, `/analyze`, `/analyze_child` and `/status` require header `X-API-Key` matching one of them. Set it to the same clinic codes as the server's `ACCESS_KEYS`: the app sends the code the health worker typed on the phone, so no code is shipped in the app's files. `/` stays open so the app can wake the engine. |
 | `MAX_UPLOAD_MB` | `10` | Upload size limit. |
 | `JOB_TTL_SECONDS` | `3600` | Finished jobs are forgotten after this. |
 | `MAX_JOBS` | `500` | Jobs held in memory at once. |
