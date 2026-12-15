@@ -1,0 +1,171 @@
+{
+ "what": "Extra 4th-order low-pass on the model input (audio_pipeline.MODEL_LOWPASS_HZ) to match SPRSound's ~900 Hz bandwidth. Tested, NOT switched on (default None).",
+ "how": "Cuts none/1500/1200/1000/800 Hz scored on validation (clean + simulated phone hiss: 1-4 kHz band or 1-8 kHz white noise at SNR 10 and 0 dB vs the 100-900 Hz band). Shipped Platt kept; three-way thresholds tuned on validation; crackle false alarms at shipped 0.30. Choice rule written before scoring; test scored once for none and 1200. Scripts: research folder sauti-bandwidth (bw_score.py, bw_analyse.py, chest_noise.py).",
+ "validation_clean": {
+  "0": {
+   "n": 798,
+   "macro": 0.7236,
+   "crackle_fa_normals": "76/526 = 0.1445",
+   "crackle_recall": 0.695,
+   "wheeze_recall": 0.6806,
+   "stridor_flags": 0.0113
+  },
+  "1500": {
+   "n": 798,
+   "macro": 0.7264,
+   "crackle_fa_normals": "73/526 = 0.1388",
+   "crackle_recall": 0.69,
+   "wheeze_recall": 0.7083,
+   "stridor_flags": 0.01
+  },
+  "1200": {
+   "n": 798,
+   "macro": 0.7268,
+   "crackle_fa_normals": "75/526 = 0.1426",
+   "crackle_recall": 0.695,
+   "wheeze_recall": 0.7083,
+   "stridor_flags": 0.01
+  },
+  "1000": {
+   "n": 798,
+   "macro": 0.7319,
+   "crackle_fa_normals": "81/526 = 0.1540",
+   "crackle_recall": 0.73,
+   "wheeze_recall": 0.7083,
+   "stridor_flags": 0.01
+  },
+  "800": {
+   "n": 798,
+   "macro": 0.729,
+   "crackle_fa_normals": "104/526 = 0.1977",
+   "crackle_recall": 0.755,
+   "wheeze_recall": 0.7083,
+   "stridor_flags": 0.01
+  }
+ },
+ "validation_mean_crackle_fa_change_under_noise": {
+  "0": -0.0114,
+  "1500": -0.0128,
+  "1200": -0.0313,
+  "1000": -0.0545,
+  "800": -0.1024
+ },
+ "chosen_on_validation": 1200,
+ "test_clean": {
+  "0": {
+   "n": 1212,
+   "macro": 0.6854,
+   "crackle_fa_normals": "135/919 = 0.1469",
+   "crackle_recall": 0.6498,
+   "wheeze_recall": 0.6711,
+   "stridor_flags": 0.0116
+  },
+  "1200": {
+   "n": 1212,
+   "macro": 0.6925,
+   "crackle_fa_normals": "136/919 = 0.1480",
+   "crackle_recall": 0.6452,
+   "wheeze_recall": 0.6711,
+   "stridor_flags": 0.0124
+  }
+ },
+ "test_under_noise_model_only": {
+  "0": {
+   "band10": {
+    "crackle_fa": 0.1289,
+    "crackle_recall": 0.5945,
+    "wheeze_recall": 0.4156,
+    "n": 1217,
+    "crackle_flag_flips": 0.097,
+    "median_abs_change_crackle": 0.0427,
+    "mean_change_crackle": -0.008
+   },
+   "band0": {
+    "crackle_fa": 0.169,
+    "crackle_recall": 0.6498,
+    "wheeze_recall": 0.4156,
+    "n": 1217,
+    "crackle_flag_flips": 0.1216,
+    "median_abs_change_crackle": 0.0549,
+    "mean_change_crackle": 0.0205
+   },
+   "white10": {
+    "crackle_fa": 0.13,
+    "crackle_recall": 0.576,
+    "wheeze_recall": 0.4026,
+    "n": 1217,
+    "crackle_flag_flips": 0.092,
+    "median_abs_change_crackle": 0.0421,
+    "mean_change_crackle": -0.009
+   },
+   "white0": {
+    "crackle_fa": 0.1636,
+    "crackle_recall": 0.6452,
+    "wheeze_recall": 0.4156,
+    "n": 1217,
+    "crackle_flag_flips": 0.1183,
+    "median_abs_change_crackle": 0.0545,
+    "mean_change_crackle": 0.0204
+   }
+  },
+  "1200": {
+   "band10": {
+    "crackle_fa": 0.1203,
+    "crackle_recall": 0.553,
+    "wheeze_recall": 0.4156,
+    "n": 1217,
+    "crackle_flag_flips": 0.0953,
+    "median_abs_change_crackle": 0.0434,
+    "mean_change_crackle": -0.0206
+   },
+   "band0": {
+    "crackle_fa": 0.143,
+    "crackle_recall": 0.6221,
+    "wheeze_recall": 0.3896,
+    "n": 1217,
+    "crackle_flag_flips": 0.1126,
+    "median_abs_change_crackle": 0.053,
+    "mean_change_crackle": 0.0107
+   },
+   "white10": {
+    "crackle_fa": 0.1148,
+    "crackle_recall": 0.5438,
+    "wheeze_recall": 0.3636,
+    "n": 1217,
+    "crackle_flag_flips": 0.0937,
+    "median_abs_change_crackle": 0.0408,
+    "mean_change_crackle": -0.0198
+   },
+   "white0": {
+    "crackle_fa": 0.1343,
+    "crackle_recall": 0.6083,
+    "wheeze_recall": 0.4026,
+    "n": 1217,
+    "crackle_flag_flips": 0.1109,
+    "median_abs_change_crackle": 0.0507,
+    "mean_change_crackle": 0.0076
+   }
+  }
+ },
+ "push_rule": {
+  "macro_ge_0.686": true,
+  "crackle_fa_le_14.7pct": false,
+  "note": "1200 Hz: macro 0.693, crackle FA 136/919 = 14.8% (one recording over). No cut today: 0.685 by this recount (0.686 published), 135/919."
+ },
+ "not_a_chest_check_vs_hiss_validation": {
+  "band40": 0.0025,
+  "band30": 0.005,
+  "band20": 0.2225,
+  "band10": 0.9062,
+  "white40": 0.0025,
+  "white30": 0.005,
+  "white20": 0.0813,
+  "white10": 0.7,
+  "clean": 0.0025
+ },
+ "conclusions": [
+  "The low-pass does not make scores steadier: under hiss the crackle flag flips on about the same share of recordings with or without it (test 9-12%).",
+  "Hiss still moves scores because denoise.py estimates a noise floor from the whole band and because the cut lets 1.0-1.2 kHz through.",
+  "The not-a-chest check reads 1.2-3.8 kHz energy as air sound: hiss 20 dB below the lung sound already rejects 8-22% of good chest recordings, and 62-91% at 10 dB. That is the bandwidth mismatch that matters for phones."
+ ]
+}

@@ -126,10 +126,22 @@ def analysis_windows(y, return_starts=False):
     return usable, rejected, len(raw_windows), report
 
 
+# Extra low-pass on the model's input only (None = off). SPRSound, the training data, carries little above ~900 Hz
+# while phones record up to 8 kHz; this cuts what the model sees to the training bandwidth. Denoise, the quality
+# gates, the not-a-chest check, breathing rate and the cough detector are not affected.
+MODEL_LOWPASS_HZ = None
+_BUTTER4_Q = (0.54120, 1.30656)   # two biquads = 4th-order Butterworth (24 dB/octave)
+
+
 def bandpass(waveform):
-    """100-2000 Hz band: keeps wheezes and crackles, drops handling rumble and hiss."""
+    """100-2000 Hz band: keeps wheezes and crackles, drops handling rumble and hiss.
+    With MODEL_LOWPASS_HZ set, a 4th-order low-pass at that frequency follows."""
     filtered = F_audio.highpass_biquad(waveform, SAMPLE_RATE, cutoff_freq=100.0)
-    return F_audio.lowpass_biquad(filtered, SAMPLE_RATE, cutoff_freq=2000.0)
+    filtered = F_audio.lowpass_biquad(filtered, SAMPLE_RATE, cutoff_freq=2000.0)
+    if MODEL_LOWPASS_HZ:
+        for q in _BUTTER4_Q:
+            filtered = F_audio.lowpass_biquad(filtered, SAMPLE_RATE, cutoff_freq=float(MODEL_LOWPASS_HZ), Q=q)
+    return filtered
 
 
 def spectrogram_image(w):
