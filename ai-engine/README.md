@@ -186,6 +186,74 @@ with no window left gets "distorted (too loud) - move the phone slightly away" a
   to their own peak). Quiet recordings are a separate weakness: the silence limit is absolute (-60 dBFS), so 20 dB
   too quiet makes a third of recordings unusable; relaxing it scored them worse, so it waits for phone recordings.
 
+## Cough prompts (optional `cough_file` on `POST /analyze_child`)
+
+> ⚠️ The cough model **adds questions for the health worker; it never changes the IMCI classification, the risk
+> colour or the referral, and never says "normal"**. It has not been tested on children in Kenya or in any clinic
+> with phone recordings. See the research write-up for why it does what it does.
+
+The app can send one extra recording, `cough_file`: 20–30 s of the child coughing, phone held in the air (not on the
+chest). `cough.py` runs three stages on it:
+
+1. **Onset gate** (no model): 20 ms frames; a candidate is a rise of ≥ 10 dB over the last 50 ms, ≥ 12 dB above the
+   recording's quiet floor and louder than −55 dBFS, at most one per 0.2 s.
+2. **Cough detector** (`sauti_cough_v1.pth`, `CoughNet`, 60k parameters, 247 KB, ~0.2 s per 30 s recording on one CPU
+   thread): a 1 s window from 0.15 s before each candidate, 64-band log-mel at 16 kHz, standardised per window (the log
+   floor is relative to the window's power, so phone gain doesn't matter). Threshold 0.547, set for 95% specificity
+   on validation non-cough windows.
+3. **Rules**: fewer than 3 coughs → `cough_rerecord` prompt. A run of ≥ 8 coughs with gaps ≤ 0.5 s →
+   `coughing_fits` and the `cough_fits` prompt (ask about duration, vomiting after coughing, pauses in breathing or
+   blue spells, whoop, DTP doses). A cough reported or recorded → `cough_duration_tb_screen` prompt (TB symptom screen
+   if the cough has lasted 2 weeks or more). Croup bark is **not built**: `barking_cough` is always `null`.
+
+New response fields (existing fields are unchanged):
+
+| Field | Meaning |
+|---|---|
+| `biomarkers.cough` | `null` if no `cough_file`; else `usable`, `coughs_detected`, `candidates_checked`, `seconds_analyzed`, `cough_times_s`, `longest_cough_run`, `enough_coughs`, `coughing_fits`, `barking_cough` (`null`), `detector_threshold`, `validated_on_children` (`false`); `usable: false` + `message` if it couldn't be decoded, was under 1 s or silent |
+| `prompts` | list of `{id, text}`: `cough_rerecord`, `cough_fits`, `cough_duration_tb_screen` |
+| `prompts_note` | "These prompts add questions; they do not change the IMCI classification." (or `null`) |
+
+"Coughing fits" in the symptom text no longer counts as the convulsions danger sign ("fits" alone still does).
+
+**Data** (only sets that needed no sign-up or terms; `prepare_cough_data.py`, `train_cough.py`):
+
+- Training and validation: Coswara (IISc Bangalore, CC BY 4.0), 981 people recorded on their own phones in India,
+  split by person 70/15/15; weak window labels: loud bursts in cough recordings = cough, quiet bursts in them,
+  breathing, counting and vowels = not cough. Donate-a-cry corpus infant cries (not cough). Every Coswara participant
+  under 18 (59) is held out of training.
+- Test only: ESC-50 (CC BY-NC, 50 environmental sound types) and the West China children's cough clips (Liao et al.,
+  PLoS ONE 2022; 91 bronchitis, 82 pneumonia, one clip per child, 0–11 years; licence not confirmed, so used only for
+  testing and never for choosing anything).
+
+**Held-out results** (`benchmarks/cough_v1.json`, `evaluate_cough.py`; 95% intervals Wilson, AUC bootstrapped over people):
+
+| Test | Result |
+|---|---|
+| Windows, test people (169 adults and cry devices) | AUC 0.985 (0.979–0.990); 94% of cough windows caught (0.93–0.95); 95% of non-cough windows passed (breathing 94%, counting 99%, vowels 97%, infant cries 96%) |
+| Windows, 59 Coswara children under 18 (only 5 under 5) | AUC 0.977 (0.966–0.986); 90% of cough windows caught (0.87–0.92); 94% of non-cough windows passed |
+| Whole recordings, children: cough recordings with ≥ 3 coughs found | 101 of 113 (0.89, 0.82–0.94); adults 0.94 |
+| Whole recordings, children: false ≥ 3 coughs | breathing 8/117 (7%), speech 3/113 (3%), vowels 0/165; adults' breathing 7%, speech 2%; infant cries 1/57 |
+| Coughing-fits rule on people with no known whooping cough | children's cough recordings 2/113 (2%), adults' 15/287 (5%), never on breathing, speech or vowels |
+| West China children (173 clinic clips, 0–11 years, bronchitis or pneumonia), at least 1 cough found | 143 of 173 (0.83, 0.76–0.88) with a 0.5 s quiet lead-in as in a real recording; 134 (0.77) on the clips as cut. Bronchitis 0.88, pneumonia 0.77 |
+| ESC-50 (40 coughing clips, 1,960 others) | coughs found in 38 of 40 clips; a false cough in 19% of other 5 s clips, most often clock ticks (78%), sneezing (73%), can opening, laughing and typing |
+
+**Not validated**: no African or Kenyan recordings, no clinic phone recordings with the planned 20–30 s protocol, few
+under-5s; no croup or whooping-cough labels, so the bark (not built) and the fits rule are untested on the illnesses
+they are for. The fits rule was set on adults asked to cough, so it may fire differently on spontaneous coughing.
+Cough window labels are a loudness proxy, not hand-marked coughs.
+
+**Datasets worth requesting** (need registration, a data agreement or terms, which are the owner's to accept; details
+in the cough research write-up): the Perth croup cohort (Sharan 2019), Kruizinga 2022 children's coughs, the Indonesian
+pediatric set (UQ thesis), Breathe Easy, the Singapore asthma coughs (Hee 2019), CODA TB DREAM (adults only, Synapse
+terms), COUGHVID and the EPFL cough sets (Zenodo, unreachable from here). BREATH (planned 7,000 under-5s in five
+countries incl. Uganda and Nigeria) is the best future match but not released.
+
+Retrain: `python prepare_cough_data.py --coswara DIR... --coswara_kids DIR --cries DIR --esc50 DIR --out WIN_DIR`,
+then `python train_cough.py --data WIN_DIR --kids kid_ids.txt --out sauti_cough_v1.pth` (10 epochs, ~15 min on 4 CPU
+cores), then `evaluate_cough.py`. The engine refuses a checkpoint whose `pipeline_version` differs from
+`COUGH_PIPELINE_VERSION`. Set `COUGH_MODEL_FILE` to use another file.
+
 ## Noise handling
 
 Removing "all noise" blindly also removes crackles and wheezes, so each noise type is treated separately
