@@ -11,7 +11,7 @@ queue. It is a screening aid for trained health workers, not a diagnosis.
 | --- | --- | --- |
 | `/` | everyone | Choose "I'm with a child" or "I'm at the clinic", and the language |
 | `/today` | health worker | Children seen on this phone today, and Send again for any not sent |
-| `/visit` | health worker | Child, breaths, danger signs, chest, result |
+| `/visit` | health worker | Child, breaths, danger signs (with grunting, SpO2 and young-infant signs), chest, optional cough recording, result |
 | `/clinic` | clinician | Queue in IMCI bands (refer, review, home care) with the chest map, scores and recording |
 | `/clinic/trends` | clinician | Counts by band, by county and by what the phones heard |
 
@@ -31,19 +31,18 @@ On localhost the app talks to the server on port 5000 and the engine on port 800
 uses the Render services, or `REACT_APP_SERVER_URL` and `REACT_APP_AI_URL` when set. The existing
 `REACT_APP_*` variables keep working with Vite.
 
-## No sign-in at all
+## Access
 
-There are no logins in this prototype, and Firebase is gone from both the app and the server.
-The server answers patient requests from anyone who can reach it. That means anyone with the
-server's address can list every child's record (names and phone numbers included) and delete
-them, from a browser or a tool like curl. Use test data only until some form of access control
-comes back.
+There are no logins. Every record request needs a clinic access code, typed once on each phone (see
+[Clinic access code and saved recordings](#clinic-access-code-and-saved-recordings) below). Without
+`ACCESS_KEYS` set on the server, the record routes stay shut.
 
 ## Things to know
 
-- **Every spot's recording is kept.** The app uploads each recorded spot as `files` with their places
-  in `recording_spots`. The server stores each one and lists them in `biomarkers.recordings`, and
-  the clinic can play each spot. `recording_url` still holds the first one for older readers. A
+- **Recordings are kept only with the caregiver's agreement.** When the health worker ticks that the
+  caregiver agreed, the app uploads each recorded spot as `files` with their places in
+  `recording_spots`. The server stores each one privately and lists them in `biomarkers.recordings`,
+  and the clinic can play each spot. `recording_url` still holds the first one for older readers. A
   record sent again later from the Today screen carries the result but not the audio, because the
   phone cannot keep audio between visits.
 - **Spot numbers are places on the back.** The engine numbers spots in upload order. The app
@@ -63,9 +62,11 @@ comes back.
   the earlier record is removed from the clinic list. The IMCI result always uses the hand count.
   The screen says the limits in plain words: about 1 child in 5 reads at half or double the real
   rate, and it is untested on phone recordings, Kenyan children and babies under 2 months.
-- **Accuracy is shown as tested.** In testing on 212 children, crackles were found in about 64 in
-  100 children who had them (specificity 0.84) and wheeze in about 71 in 100 (specificity 0.92).
-  Stridor was checked on very few children, so the app says so wherever it appears.
+- **Accuracy is shown as tested.** The result screen says it in round numbers (about 6 in 10
+  children with crackles found, 7 in 10 with wheeze). In testing on 211 children, the two-spot crackle rule found
+  crackles in about 65 in 100 children who had them (specificity 0.87) and wheeze in about 71 in 100
+  (specificity 0.92). Stridor was checked on one test child, so the app says so wherever it appears.
+  These are SPRSound (Shanghai) children, not Kenyan children or phone recordings.
 
 ## Server changes that came with this client
 

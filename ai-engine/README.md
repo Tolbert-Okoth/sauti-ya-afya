@@ -71,7 +71,10 @@ The app records **2–4 chest spots** per child and sends them together, with th
 | `files` | 1–4 recordings (one per chest spot) |
 | `age_months` | age in months (IMCI cut-offs depend on it) |
 | `breaths_per_minute` | counted over a full minute (optional, but needed for the fast-breathing check) |
-| `symptoms` | free text plus ticked IMCI signs (danger signs, chest indrawing, stridor, blue lips) |
+| `symptoms` | free text plus ticked IMCI signs (danger signs, chest indrawing, stridor, blue lips, grunting, and the young-infant signs) |
+| `spo2` | pulse oximeter reading, 50–100 (optional); below 90 refers urgently |
+| `cough_days` | days of cough typed by the health worker (optional; used for prompts only) |
+| `cough_file` | 20–60 s cough recording (optional; prompts only, see [Cough prompts](#cough-prompts-optional-cough_file-on-post-analyze_child)) |
 
 Each spot is scored separately (`biomarkers.spots`, with calibrated probabilities as in `/analyze` plus the raw
 ones). The child decision uses the spots' RAW crackle and wheeze scores, combined with the rules stored in
@@ -79,10 +82,19 @@ ones). The child decision uses the spots' RAW crackle and wheeze scores, combine
 how each was chosen). Calibration barely changes how children rank, and a rule re-chosen on calibrated validation
 children did worse on test children (crackles 0.54 / 0.85 vs 0.68 / 0.78), so the validated raw-score rules stay.
 The child-level `prob_pneumonia` / `prob_asthma` are these combined raw scores. Then `classify_child`
-applies WHO IMCI logic (`imci.py`): general danger sign → refer urgently; under 2 months with fast breathing,
-chest indrawing or crackles → refer urgently; fast breathing / chest indrawing → IMCI pneumonia signs (or, with
+applies WHO IMCI logic (`imci.py`): general danger sign → refer urgently; grunting or SpO2 below 90% → severe
+pneumonia, refer urgently (Kenya Basic Paediatric Protocols 2022); under 2 months with not feeding well, moving only
+when stimulated or an abnormal temperature → possible serious infection, refer urgently; under 2 months with fast
+breathing, chest indrawing or crackles → refer urgently; fast breathing / chest indrawing → IMCI pneumonia signs (or, with
 wheeze, a bronchodilator trial and reassessment); crackles alone → clinician review / count breathing; wheeze alone
 → IMCI wheeze pathway; otherwise Low. The response adds `explanation` (plain text for the health worker).
+
+A spot's own label (`spots[].sound_finding`) shows a finding only when the child was called for it and that
+spot's score reaches the child threshold, so the chest map never contradicts the child result.
+
+The table below is **v7's** per-child result, kept for history. The current engine (v8 crackles with the two-spot
+rule, v7 wheeze) gives crackles 0.645 / 0.867 and wheeze 0.71 / 0.92; see
+[Current engine](#current-engine-v8-for-crackles-and-stridor-v7-for-wheeze).
 
 On the held-out test children (`benchmarks/baseline_v7.json`, made by `evaluate_model.py`): each child gets 200
 simulated visits of up to 4 random chest spots and the numbers are pooled over them; 95% intervals resample children.
