@@ -1,0 +1,188 @@
+{
+ "model": "v10 (not shipped, checkpoint not kept in the repo)",
+ "recipe": "v8 recipe + soft crackle negatives 0.1 (4,682 windows of 180 training children with crackles) + mixup alpha 0.4 on half the batches + ESC-50 real noise in 5 groups beside synthetic hiss/hum",
+ "pre_set_gate": "go to test only if validation crackle AUC >= v8's 0.852 and validation false alarms on normal recordings at v8's sensitivity are lower than v8's",
+ "validation": {
+  "recordings": 800,
+  "auc_v8": 0.852,
+  "auc_v10": 0.841,
+  "v8": {
+   "cut": 0.352,
+   "sens": 0.701,
+   "fa_normals": 0.1442
+  },
+  "v10_at_v8_sens": {
+   "cut": 0.334,
+   "sens": 0.701,
+   "fa_normals": 0.1803
+  },
+  "pass": false
+ },
+ "validation_by_group": {
+  "normal spots of crackle children": {
+   "n": 113,
+   "fa_v8": 0.265,
+   "fa_v10": 0.283
+  },
+  "other normal recordings": {
+   "n": 414,
+   "fa_v8": 0.111,
+   "fa_v10": 0.152
+  }
+ },
+ "result": "FAILED on validation; test not looked at. Crackle AUC 0.841 vs 0.852; false alarms on normals 18.0% vs 14.4% at sensitivity 0.701, mostly in children without crackles (11.1% -> 15.2%).",
+ "training": {
+  "model": "sauti_mobilenet_v10.pth",
+  "outputs": [
+   "crackle",
+   "wheeze",
+   "stridor"
+  ],
+  "output_type": "sigmoid",
+  "wheeze_share": 0.0,
+  "frontend": "v5",
+  "pipeline_version": 5,
+  "init": "sauti_mobilenet_v7.pth",
+  "seed": 42,
+  "epochs": 10,
+  "best_epoch": 10,
+  "pos_weight": [
+   2.176,
+   3.035,
+   10.0
+  ],
+  "training_windows": 18457,
+  "noise_augmentation": {
+   "dir": "noise",
+   "synthetic": [
+    "white_hiss",
+    "mains_hum"
+   ],
+   "copies": 1,
+   "snr_db": [
+    0,
+    20
+   ]
+  },
+  "label_softening": {
+   "soft_crackle_negatives": 0.1,
+   "windows_softened": 4682
+  },
+  "mixup": {
+   "alpha": 0.4,
+   "prob": 0.5
+  },
+  "split": {
+   "manifest": "sprsound_v7_seed42.json",
+   "anonymised": "group"
+  },
+  "history": [
+   {
+    "epoch": 1,
+    "train_loss": 0.4818,
+    "val_auc": {
+     "crackle": 0.775,
+     "wheeze": 0.867,
+     "stridor": 0.977
+    },
+    "seconds": 636
+   },
+   {
+    "epoch": 2,
+    "train_loss": 0.4065,
+    "val_auc": {
+     "crackle": 0.837,
+     "wheeze": 0.871,
+     "stridor": 0.963
+    },
+    "seconds": 598
+   },
+   {
+    "epoch": 3,
+    "train_loss": 0.3723,
+    "val_auc": {
+     "crackle": 0.837,
+     "wheeze": 0.879,
+     "stridor": 0.967
+    },
+    "seconds": 581
+   },
+   {
+    "epoch": 4,
+    "train_loss": 0.3546,
+    "val_auc": {
+     "crackle": 0.831,
+     "wheeze": 0.882,
+     "stridor": 0.944
+    },
+    "seconds": 580
+   },
+   {
+    "epoch": 5,
+    "train_loss": 0.3404,
+    "val_auc": {
+     "crackle": 0.837,
+     "wheeze": 0.875,
+     "stridor": 0.83
+    },
+    "seconds": 584
+   },
+   {
+    "epoch": 6,
+    "train_loss": 0.3325,
+    "val_auc": {
+     "crackle": 0.833,
+     "wheeze": 0.874,
+     "stridor": 0.907
+    },
+    "seconds": 591
+   },
+   {
+    "epoch": 7,
+    "train_loss": 0.326,
+    "val_auc": {
+     "crackle": 0.839,
+     "wheeze": 0.874,
+     "stridor": 0.864
+    },
+    "seconds": 626
+   },
+   {
+    "epoch": 8,
+    "train_loss": 0.3183,
+    "val_auc": {
+     "crackle": 0.836,
+     "wheeze": 0.877,
+     "stridor": 0.878
+    },
+    "seconds": 655
+   },
+   {
+    "epoch": 9,
+    "train_loss": 0.3121,
+    "val_auc": {
+     "crackle": 0.838,
+     "wheeze": 0.875,
+     "stridor": 0.88
+    },
+    "seconds": 696
+   },
+   {
+    "epoch": 10,
+    "train_loss": 0.3038,
+    "val_auc": {
+     "crackle": 0.841,
+     "wheeze": 0.875,
+     "stridor": 0.886
+    },
+    "seconds": 719
+   }
+  ],
+  "validation_auc_used_for_epoch_selection": {
+   "crackle": 0.841,
+   "wheeze": 0.875,
+   "stridor": 0.886
+  },
+  "note": "Thresholds, calibration and child rules are chosen on validation by calibrate_multilabel.py."
+ }
+}

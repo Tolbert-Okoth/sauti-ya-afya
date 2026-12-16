@@ -413,7 +413,8 @@ recordings were flagged; 13 of the other 1,217 recordings (1.1%) and 2.9% of chi
 flagged. The threshold was set so at most 1% of validation recordings without stridor are flagged.
 
 Tried and not shipped: v8 alone (`benchmarks/retrain_v8_alone.json`) and v9 (`benchmarks/retrain_v9.json`: 25 ms +
-128 ms frames, `--frontend v6`, 30% wheeze windows per epoch), whose per-child wheeze sensitivity was 0.37. The test
+128 ms frames, `--frontend v6`, 30% wheeze windows per epoch), whose per-child wheeze sensitivity was 0.37. v10 (`benchmarks/retrain_v10.json`, Dec 16: soft crackle labels in children with
+crackles, mixup, real noise) failed its validation check (crackle AUC 0.841 vs 0.852, more false alarms) and test was not looked at. The test
 set was looked at for v8 alone, v9 and the shipped setup, in an order fixed beforehand.
 
 Retrain: `python train_multilabel.py --sprsound-dir ... --model-out X.pth`, then
