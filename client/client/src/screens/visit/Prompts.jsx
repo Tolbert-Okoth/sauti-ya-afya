@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLang } from '../../lib/i18n';
-import { followUp, parseDays, promptText } from '../../lib/prompts';
+import { followUp, parseDays, promptDetailKey, promptText, promptWhy } from '../../lib/prompts';
 
 // The engine's health-worker prompts (at most 3). Each card has one action and a "Not now"; what the health
 // worker does is logged (shown, acted, dismissed). Prompts never change the band or the referral above.
@@ -9,6 +9,7 @@ function Card({ p, onAct, onDismiss, onRecount, onRecordAgain }) {
   const [days, setDays] = useState('');
   const [done, setDone] = useState(null);
   const { text, draft } = promptText(p, lang);
+  const detail = promptDetailKey(p, lang);
   const where = p.spots?.length ? p.spots.map((n) => t('spotN', { n })).join(', ') : '';
 
   if (done) return <li className="prompt-card done"><p className="small">{t(done === 'acted' ? 'promptDoneNote' : 'promptLaterNote')}</p></li>;
@@ -38,9 +39,9 @@ function Card({ p, onAct, onDismiss, onRecount, onRecordAgain }) {
         {text}
         {where && <> <b>({where})</b></>}
       </p>
-      {p.detail && <p className="small">{p.detail}</p>}
+      {detail && <p className="small">{detail.key ? t(detail.key) : detail.text}</p>}
       <p className="small">
-        {t('promptWhy')} {p.why}
+        {t('promptWhy')} {promptWhy(p, lang)}
         {draft && <> {t('promptSwDraft')}</>}
         {p.validated === false && <> <b>{t('promptNotValidated')}</b></>}
       </p>

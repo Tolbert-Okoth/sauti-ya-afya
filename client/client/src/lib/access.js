@@ -27,8 +27,31 @@ export function setAccessCode(code, storage = store()) {
 
 export function clearAccessCode(storage = store()) {
   storage?.removeItem(KEY);
+  storage?.removeItem('sauti.access.info.v1');
 }
 
 export function hasAccessCode(storage = store()) {
   return looksLikeCode(getAccessCode(storage));
+}
+
+// What the server said about keeping recordings when the code was checked: { saving: bool, days: number|null }.
+// Unknown (never checked on this phone) reads as not saving, so the consent box is not offered for nothing.
+const INFO = 'sauti.access.info.v1';
+
+export function accessInfoFrom(answer) {
+  const days = Number(answer?.retention_days);
+  return { saving: answer?.saving_recordings === true, days: Number.isFinite(days) && days > 0 ? days : null };
+}
+
+export function setAccessInfo(answer, storage = store()) {
+  try { storage?.setItem(INFO, JSON.stringify(accessInfoFrom(answer))); } catch { /* not kept */ }
+}
+
+export function getAccessInfo(storage = store()) {
+  try {
+    const kept = JSON.parse(storage?.getItem(INFO) || 'null');
+    return accessInfoFrom(kept && { saving_recordings: kept.saving, retention_days: kept.days });
+  } catch {
+    return { saving: false, days: null };
+  }
 }

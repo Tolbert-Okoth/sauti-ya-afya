@@ -11,6 +11,7 @@ sys.path.insert(0, ENGINE_DIR)
 
 import audio_pipeline as ap  # noqa: E402
 import analyzer  # noqa: E402
+import imci  # noqa: E402
 
 SR = ap.SAMPLE_RATE
 
@@ -397,3 +398,88 @@ def test_spot_labels_follow_the_child_call(monkeypatch, tmp_path):
     assert b["sound_finding"] == "wheeze"
     assert [s["sound_finding"] for s in b["spots"]] == ["wheeze", "wheeze", "normal"]
     assert b["spots"][0]["prob_crackles"] == 0.99          # scores themselves are untouched
+
+
+# --- problem codes, severe pneumonia signs, young infants (Dec 16) ------------
+
+def test_unusable_recordings_carry_a_problem_code(tmp_path):
+    """Each failed spot says what was wrong as a fixed code the app turns into advice in its own language."""
+    good = write_wav(tmp_path / "a.wav", breath_like(10))
+    silent = write_wav(tmp_path / "s.wav", np.zeros(SR * 10, dtype=np.float32))
+    loud = write_wav(tmp_path / "l.wav", np.clip(breath_like(10, seed=4) * 8, -1, 1))
+    short = write_wav(tmp_path / "t.wav", breath_like(1))
+    spots = analyzer.analyze_child([good, silent, loud, short], age_months=24)["biomarkers"]["spots"]
+    assert spots[0]["usable"] and "problem" not in spots[0]
+    assert [s["problem"] for s in spots[1:]] == ["quiet", "loud", "short"]
+    with pytest.raises(analyzer.RecordingUnusable) as e:
+        analyzer.analyze_child([loud, silent])
+    assert e.value.problem == "loud"           # the first failed spot's problem, as its message
+
+
+def test_api_failed_job_reports_the_problem(client, tmp_path):
+    c, _ = client
+    path = write_wav(tmp_path / "s.wav", np.zeros(SR * 10, dtype=np.float32))
+    with open(path, "rb") as fh:
+        r = c.post("/analyze_child", files=[("files", ("spot1.wav", fh, "audio/wav"))])
+    job = c.get(f"/status/{r.json()['job_id']}").json()
+    assert job["status"] == "failed" and job["retake"] is True
+    assert job["reason"] == "unusable" and job["problem"] == "quiet"
+
+
+@pytest.mark.parametrize("text,danger", [
+    ("grunting", ["grunting"]),
+    ("not feeding well", ["not_feeding_well"]),
+    ("moves only when stimulated", ["moves_only_when_stimulated"]),
+    ("abnormal temperature", ["abnormal_temperature"]),
+    ("no grunting", []),
+])
+def test_new_danger_sign_phrases(text, danger):
+    assert analyzer.parse_symptoms(text)[1] == danger
+
+
+@pytest.mark.parametrize("age,danger,starts", [
+    (24, ["grunting"], "Severe pneumonia signs - refer urgently"),
+    (24, ["low_oxygen"], "Severe pneumonia signs - refer urgently"),
+    (1, ["grunting"], "Severe pneumonia signs - refer urgently"),
+    (1, ["not_feeding_well"], "Young infant: possible serious infection - refer urgently"),
+    (1, ["moves_only_when_stimulated"], "Young infant: possible serious infection - refer urgently"),
+    (1, ["abnormal_temperature"], "Young infant: possible serious infection - refer urgently"),
+    (24, ["convulsions", "grunting"], "Severe illness - refer urgently"),   # general danger sign comes first
+])
+def test_severe_pneumonia_and_young_infant_signs_refer(age, danger, starts):
+    assessment, risk, _, explanation = analyzer.classify_child(False, False, False, age, [], danger)
+    assert assessment == starts and risk == "High" and "refer urgently" in explanation.lower()
+
+
+def test_young_infant_signs_do_not_count_after_2_months():
+    """Not feeding well is a young-infant sign; from 2 months the IMCI sick-child chart applies instead."""
+    assert analyzer.classify_child(False, False, False, 6, [], ["not_feeding_well"])[1] == "Low"
+    assert analyzer.classify_child(False, False, None, None, [], ["abnormal_temperature"])[1] == "Low"
+
+
+def test_oxygen_saturation_cut_off():
+    assert imci.oxygen_low(None) is None
+    assert imci.oxygen_low(89) is True and imci.oxygen_low(90) is False
+
+
+def test_low_oxygen_reading_refers_and_is_reported(tmp_path):
+    good = write_wav(tmp_path / "a.wav", breath_like(10))
+    r = analyzer.analyze_child([good], age_months=24, breaths_per_minute=30, spo2=88)
+    assert r["preliminary_assessment"] == "Severe pneumonia signs - refer urgently"
+    assert r["biomarkers"]["spo2"] == 88 and r["biomarkers"]["oxygen_low"] is True
+    assert "low_oxygen" in r["biomarkers"]["danger_signs"]
+    ok = analyzer.analyze_child([good], age_months=24, breaths_per_minute=30, spo2=96)
+    assert ok["biomarkers"]["oxygen_low"] is False and "low_oxygen" not in ok["biomarkers"]["danger_signs"]
+
+
+def test_api_takes_spo2_within_limits(client, tmp_path):
+    c, _ = client
+    path = write_wav(tmp_path / "a.wav", breath_like(10))
+    with open(path, "rb") as fh:
+        r = c.post("/analyze_child", files=[("files", ("spot1.wav", fh, "audio/wav"))],
+                   data={"age_months": "24", "spo2": "85"})
+    job = c.get(f"/status/{r.json()['job_id']}").json()
+    assert job["result"]["biomarkers"]["oxygen_low"] is True
+    with open(path, "rb") as fh:
+        bad = c.post("/analyze_child", files=[("files", ("spot1.wav", fh, "audio/wav"))], data={"spo2": "120"})
+    assert bad.status_code == 422

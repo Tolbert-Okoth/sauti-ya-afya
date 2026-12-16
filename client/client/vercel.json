@@ -2,7 +2,9 @@
   "framework": "vite",
   "outputDirectory": "build",
   "rewrites": [
-    { "source": "/api/proxy/:match*", "destination": "https://sauti-ya-afya-1.onrender.com/:match*" },
-    { "source": "/(.*)", "destination": "/index.html" }
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
   ]
 }

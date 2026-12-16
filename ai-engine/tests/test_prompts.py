@@ -156,3 +156,8 @@ def test_api_child_accepts_cough_days(tmp_path):
     bad = c.post("/analyze_child", files=[("files", ("spot1.wav", open(spot, "rb"), "audio/wav"))],
                  data={"cough_days": "-2"})
     assert bad.status_code == 422
+
+
+def test_every_prompt_has_a_kiswahili_why_draft():
+    for p in hp.CATALOGUE:
+        assert p.get("why_sw"), p["id"]

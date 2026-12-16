@@ -63,6 +63,19 @@ function cleanPromptEvents(body) {
   return out;
 }
 
+// The prompt log that arrives with a new record is cleaned the same way as later appends: each event is
+// kept only if it passes cleanPromptEvents, and at most MAX_PROMPT_LOG are kept. Anything else is dropped.
+function cleanSavedPromptLog(log) {
+  if (!Array.isArray(log)) return [];
+  const out = [];
+  for (const e of log) {
+    const clean = cleanPromptEvents({ events: [e] });
+    if (clean) out.push(clean[0]);
+    if (out.length >= MAX_PROMPT_LOG) break;
+  }
+  return out;
+}
+
 module.exports = {
-  MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey, cleanPromptEvents, MAX_PROMPT_LOG,
+  MAX_SPOTS, parseSpots, adminKeyMatches, requireAdminKey, cleanPromptEvents, cleanSavedPromptLog, MAX_PROMPT_LOG,
 };

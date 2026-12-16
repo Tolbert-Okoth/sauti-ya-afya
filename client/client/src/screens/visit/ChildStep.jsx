@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLang } from '../../lib/i18n';
 import { COUNTIES } from '../../lib/counties';
-import { CAREGIVER_CHIPS, ageInMonths, fastBreathingCutoff, isKenyanPhone } from '../../lib/imci';
+import { CAREGIVER_CHIPS, MAX_AGE_MONTHS, ageInMonths, fastBreathingCutoff } from '../../lib/imci';
+import { validateChild } from '../../lib/childForm';
 import { ChildBar } from './parts';
 
 function ageWords(months, lang) {
@@ -19,15 +20,7 @@ function ageWords(months, lang) {
   return parts.join(' ');
 }
 
-export function validateChild(child) {
-  const errors = {};
-  if (!child.name.trim()) errors.name = 'errName';
-  if (!child.dob) errors.dob = 'errDob';
-  else if (ageInMonths(child.dob) === null) errors.dob = 'errDobFuture';
-  if (!isKenyanPhone(child.phone)) errors.phone = 'errPhone';
-  if (!child.county) errors.county = 'errCounty';
-  return errors;
-}
+export { validateChild };
 
 export default function ChildStep({ child, setChild, onNext, onBack }) {
   const { t, lang } = useLang();
@@ -36,6 +29,9 @@ export default function ChildStep({ child, setChild, onNext, onBack }) {
   const months = ageInMonths(child.dob);
   const cutoff = fastBreathingCutoff(months);
   const today = new Date().toISOString().slice(0, 10);
+  const oldest = new Date();
+  oldest.setMonth(oldest.getMonth() - MAX_AGE_MONTHS - 1);
+  const minDob = oldest.toISOString().slice(0, 10);
 
   const set = (k) => (e) => {
     const next = { ...child, [k]: e.target.value };
@@ -73,11 +69,11 @@ export default function ChildStep({ child, setChild, onNext, onBack }) {
         <div className="two-col">
           <label className="field" data-invalid={Boolean(errors.dob)}>
             {t('dob')}
-            <input id="f-dob" type="date" max={today} value={child.dob} onChange={set('dob')} {...aria('dob')} />
+            <input id="f-dob" type="date" min={minDob} max={today} value={child.dob} onChange={set('dob')} {...aria('dob')} />
             {err('dob')}
           </label>
           <label className="field" data-invalid={Boolean(errors.phone)}>
-            {t('phone')}
+            {t('phoneOptional')}
             <input id="f-phone" type="tel" inputMode="tel" placeholder="0712 345 678" value={child.phone} onChange={set('phone')} autoComplete="off" {...aria('phone')} />
             {err('phone')}
           </label>
@@ -106,7 +102,7 @@ export default function ChildStep({ child, setChild, onNext, onBack }) {
             ))}
           </div>
           {child.chips.includes('cough') && (
-            <label className="field" htmlFor="f-coughDays">
+            <label className="field" htmlFor="f-coughDays" data-invalid={Boolean(errors.coughDays)}>
               {t('coughDaysField')}
               <input
                 id="f-coughDays"
@@ -115,10 +111,15 @@ export default function ChildStep({ child, setChild, onNext, onBack }) {
                 pattern="[0-9]*"
                 maxLength={3}
                 value={child.coughDays || ''}
-                onChange={(e) => setChild({ ...child, coughDays: e.target.value.replace(/[^0-9]/g, '') })}
+                onChange={(e) => {
+                  const next = { ...child, coughDays: e.target.value.replace(/[^0-9]/g, '') };
+                  setChild(next);
+                  if (tried) setErrors(validateChild(next));
+                }}
                 autoComplete="off"
+                {...aria('coughDays')}
               />
-              <span className="small">{t('coughDaysHelp')}</span>
+              {errors.coughDays ? err('coughDays') : <span className="small">{t('coughDaysHelp')}</span>}
             </label>
           )}
         </div>

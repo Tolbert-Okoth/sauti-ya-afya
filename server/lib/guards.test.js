@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { parseSpots, adminKeyMatches, requireAdminKey, cleanPromptEvents } = require('./guards');
+const { parseSpots, adminKeyMatches, requireAdminKey, cleanPromptEvents, cleanSavedPromptLog, MAX_PROMPT_LOG } = require('./guards');
 
 test('parseSpots keeps valid positions in upload order', () => {
   assert.deepStrictEqual(parseSpots('[1,3,4]', 3), [1, 3, 4]);
@@ -67,4 +67,15 @@ test('cleanPromptEvents keeps only known prompts, actions and fields', () => {
     { events: Array(31).fill({ id: 'stridor_listen', version: 'prompts-1', event: 'shown', at }) },
   ];
   for (const b of bad) assert.strictEqual(cleanPromptEvents(b), null);
+});
+
+
+test('cleanSavedPromptLog keeps only clean events from the first save', () => {
+  const good = { id: 'cough_how_long', version: '1', event: 'acted', at: '2026-12-16T10:00:00Z', value: 21 };
+  const bad = { id: 'cough_how_long', version: '1', event: 'acted', at: '2026-12-16T10:00:00Z', note: 'free text', value: 'three weeks' };
+  const unknown = { id: 'made_up', version: '1', event: 'shown', at: '2026-12-16T10:00:00Z' };
+  assert.deepStrictEqual(cleanSavedPromptLog([good, bad, unknown, 'x']),
+    [{ id: 'cough_how_long', version: '1', event: 'acted', at: '2026-12-16T10:00:00.000Z', value: 21 }]);
+  assert.deepStrictEqual(cleanSavedPromptLog('not a list'), []);
+  assert.strictEqual(cleanSavedPromptLog(Array(MAX_PROMPT_LOG + 5).fill(good)).length, MAX_PROMPT_LOG);
 });

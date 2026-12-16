@@ -30,6 +30,7 @@ CATALOGUE = [
              "danger sign.",
      "text_sw": "Sikiliza sauti kali mtoto anapovuta pumzi akiwa ametulia. Ukiisikia, hii ni dalili ya hatari ya IMCI.",
      "why": "IMCI: stridor in a calm child is a general danger sign and needs urgent referral.",
+     "why_sw": "IMCI: sauti kali ya kuvuta pumzi kwa mtoto aliyetulia ni dalili ya hatari na inahitaji rufaa ya haraka.",
      "source": f"{IMCI_2014}; {BPP_2022}",
      "validated": False,
      "validation_note": "Stridor detector checked on 1 held-out child with stridor; what you hear decides."},
@@ -37,6 +38,7 @@ CATALOGUE = [
      "text": "This recording could not be used. Record this spot again, with the phone still and the room quiet.",
      "text_sw": "Rekodi hii haikutumika. Rekodi sehemu hii tena, simu ikiwa imetulia na chumba kimya.",
      "why": "A spot that could not be analysed gives no lung-sound result.",
+     "why_sw": "Sehemu ambayo haikuchambuliwa haitoi matokeo ya sauti za mapafu.",
      "source": "SautiYaAfya recording checks (silence, distortion, noise, not a chest recording)",
      "validated": True},
     {"id": "breathing_recount", "group": "breathing",
@@ -49,6 +51,8 @@ CATALOGUE = [
                     "inahitaji hesabu yako."}},
      "why": "IMCI: fast breathing is 50/min or more at 2 to 11 months and 40/min or more at 12 to 59 months; "
             "your count is the one IMCI uses.",
+     "why_sw": "IMCI: kupumua haraka ni pumzi 50 au zaidi kwa dakika kwa miezi 2 hadi 11, na 40 au zaidi kwa miezi 12 hadi 59; "
+               "hesabu yako ndiyo IMCI inatumia.",
      "source": f"{IMCI_2014}; {BPP_2022} p. 46",
      "validated": True},
     {"id": "cough_14_days", "group": "cough",
@@ -57,6 +61,7 @@ CATALOGUE = [
      "text_sw": "Kikohozi cha siku {days} au zaidi: IMCI inasema mpe rufaa achunguzwe TB au pumu. Uliza kama ameishi "
                 "na mtu mwenye TB.",
      "why": "IMCI: cough for more than 14 days or recurrent wheeze, refer for possible TB or asthma assessment.",
+     "why_sw": "IMCI: kikohozi cha zaidi ya siku 14 au mluzi unaojirudia, mpe rufaa achunguzwe TB au pumu.",
      "source": f"{IMCI_2014}; WHO TB operational handbook, Module 5, 2022; {BPP_2022} p. 49",
      "validated": True},
     {"id": "crackles_listen_again", "group": "lung",
@@ -66,6 +71,8 @@ CATALOGUE = [
                 "sehemu hii tena.",
      "why": "On held-out children, crackles heard again on a second recording were real 77% of the time, against "
             "40% when they cleared.",
+     "why_sw": "Kwa watoto waliopimwa, sauti za mkwaruzo zilizosikika tena kwenye rekodi ya pili zilikuwa za kweli mara 77 kati ya "
+               "100, na mara 40 kati ya 100 zilipotoweka.",
      "source": "SautiYaAfya held-out SPRSound children (prompt research doc)",
      "validated": True},
     {"id": "wheeze_ask_before", "group": "lung",
@@ -74,18 +81,21 @@ CATALOGUE = [
      "text_sw": "Huenda kuna sauti ya mluzi. Uliza kama mtoto amewahi kutoa mluzi kabla. IMCI inasema mluzi "
                 "unaojirudia upelekwe kwa uchunguzi.",
      "why": "IMCI: refer recurrent wheeze for assessment.",
+     "why_sw": "IMCI: mpe rufaa mtoto mwenye mluzi unaojirudia achunguzwe.",
      "source": f"{IMCI_2014}; {BPP_2022}",
      "validated": True},
     {"id": "cough_how_long", "group": "cough",
      "text": "How many days has the child been coughing?",
      "text_sw": "Mtoto amekohoa kwa siku ngapi?",
      "why": "IMCI asks how long a cough has lasted; a cough of 14 days or more needs a TB or asthma assessment.",
+     "why_sw": "IMCI inauliza kikohozi kimedumu muda gani; kikohozi cha siku 14 au zaidi kinahitaji uchunguzi wa TB au pumu.",
      "source": f"{IMCI_2014}; {BPP_2022} p. 49",
      "validated": True},
     {"id": "record_cough_again", "group": "recording",
      "text": "Fewer than 3 coughs were heard. Record again while the child coughs, phone held in the air.",
      "text_sw": "Chini ya vikohozi 3 vimesikika. Rekodi tena mtoto akikohoa, simu ikiwa hewani.",
      "why": "The cough checks need at least 3 coughs.",
+     "why_sw": "Ukaguzi wa kikohozi unahitaji angalau vikohozi 3.",
      "source": "SautiYaAfya cough detector (benchmarks/cough_v1.json)",
      "validated": False,
      "validation_note": "Cough detector not yet tested on phone recordings of Kenyan children."},
@@ -94,6 +104,7 @@ CATALOGUE = [
      "text_sw": "Uliza kuhusu kikohozi cha mfululizo, sauti ya kuvuta, kutapika baada ya kukohoa, kusimama kupumua, "
                 "na dozi za chanjo.",
      "why": "WHO pertussis case definition: cough of 2 weeks or more with fits, whoop or vomiting after coughing.",
+     "why_sw": "Ufafanuzi wa WHO wa kifaduro: kikohozi cha wiki 2 au zaidi chenye mfululizo, sauti ya kuvuta au kutapika baada ya kukohoa.",
      "source": "WHO pertussis surveillance standard",
      "validated": False,
      "validation_note": "No whooping-cough recordings of children to test it on; off by default."},
@@ -133,7 +144,7 @@ def make(pid, cfg, variant=None, **extra):
     days = cfg["cough_days_threshold"]
     out = {"id": pid, "priority": PRIORITY[pid], "group": p["group"],
            "text": text.format(days=days), "text_sw": text_sw.format(days=days), "text_sw_status": "draft",
-           "why": p["why"], "source": p["source"], "validated": p["validated"],
+           "why": p["why"], "why_sw": p["why_sw"], "source": p["source"], "validated": p["validated"],
            "changes_classification": False, "version": cfg["version"]}
     if p.get("validation_note"):
         out["validation_note"] = p["validation_note"]
@@ -175,7 +186,7 @@ def build(*, stridor_heard=False, unusable_spots=(), audio_breathing=None, crack
     if coughing and cough_days is None and on["cough_how_long"]:
         fired.append(make("cough_how_long", cfg, answer="days"))
     if cough is not None and (not usable_cough or not cough.get("enough_coughs")) and on["record_cough_again"]:
-        fired.append(make("record_cough_again", cfg, **({} if usable_cough else {"detail": cough.get("message")})))
+        fired.append(make("record_cough_again", cfg, **({} if usable_cough else {"detail": cough.get("message"), "problem": cough.get("problem")})))
     if usable_cough and cough.get("coughing_fits") and on["coughing_fits"]:
         fired.append(make("coughing_fits", cfg))
 

@@ -16,7 +16,10 @@ function Tick() {
 }
 
 // keep / setKeep: whether the caregiver agreed that the recordings may be kept. Unticked, only the result is saved.
-export default function ListenStep({ title, right, firstName, recordings, setRecordings, keep, setKeep, onAnalyse, onBack }) {
+// saving: { saving, days } from the server's access check. The box is offered only when the server keeps recordings.
+export default function ListenStep({
+  title, right, firstName, recordings, setRecordings, keep, setKeep, saving, onAnalyse, onBack,
+}) {
   const { t } = useLang();
   const [alert, setAlert] = useState(null);
   const [lastDone, setLastDone] = useState(null);
@@ -92,11 +95,13 @@ export default function ListenStep({ title, right, firstName, recordings, setRec
         </div>
         {alert && <p className="alert" role="alert">{alert}</p>}
         <p className="small" aria-live="polite">{message}</p>
-        {!active && recorded.length > 0 && (
+        {!active && recorded.length > 0 && saving?.saving && (
           <label className="sign">
             <input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} />
             <span className="box">{keep && <Tick />}</span>
-            <span className="label" style={{ fontSize: 15 }}>{t('keepRecordings')}</span>
+            <span className="label" style={{ fontSize: 15 }}>
+              {saving.days ? t('keepRecordingsDays', { days: saving.days }) : t('keepRecordings')}
+            </span>
           </label>
         )}
       </main>

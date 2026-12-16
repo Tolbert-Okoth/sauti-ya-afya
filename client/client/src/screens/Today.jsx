@@ -4,7 +4,7 @@ import Chest from '../components/Chest';
 import { useLang } from '../lib/i18n';
 import { saveVisit, todaysVisits } from '../lib/history';
 import { savePatient } from '../lib/api';
-import { shortAge } from '../lib/imci';
+import { shortAge, assessmentText } from '../lib/imci';
 import { timeOf, todayLong } from '../lib/format';
 
 const BAND_COLOURS = {
@@ -70,7 +70,7 @@ export default function Today() {
                   <span style={{ background: bg }} aria-hidden="true" />
                   <span className="who">
                     <b>{v.name}{v.ageMonths !== null && v.ageMonths !== undefined ? `, ${shortAge(v.ageMonths)}` : ''}</b>
-                    <span>{v.summary}</span>
+                    <span>{v.assessment ? assessmentText({ preliminary_assessment: v.assessment }, lang, t).headline : v.summary}</span>
                   </span>
                   <span className="when">
                     {timeOf(v.at, lang)}

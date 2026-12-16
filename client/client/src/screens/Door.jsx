@@ -4,14 +4,25 @@ import Chest from '../components/Chest';
 import LangToggle from '../components/LangToggle';
 import { useLang } from '../lib/i18n';
 import { checkAccess } from '../lib/api';
-import { clearAccessCode, cleanCode, hasAccessCode, looksLikeCode, setAccessCode } from '../lib/access';
+import { clearAccessCode, cleanCode, hasAccessCode, looksLikeCode, setAccessCode, setAccessInfo } from '../lib/access';
 
 // Asks once per phone for the clinic access code, checks it with the server, then keeps it on the phone.
+// The visit screens set 'sauti.access.lost' when the engine or server refused the code, so the reason is shown here.
+function takeLostFlag() {
+  try {
+    const lost = sessionStorage.getItem('sauti.access.lost') === '1';
+    sessionStorage.removeItem('sauti.access.lost');
+    return lost;
+  } catch {
+    return false;
+  }
+}
+
 function CodeForm({ onDone }) {
   const { t } = useLang();
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(() => (takeLostFlag() ? t('codeLost') : ''));
 
   const submit = async (e) => {
     e.preventDefault();
@@ -19,8 +30,9 @@ function CodeForm({ onDone }) {
     setBusy(true);
     setError('');
     try {
-      await checkAccess(cleanCode(code));
+      const answer = await checkAccess(cleanCode(code));
       setAccessCode(code);
+      setAccessInfo(answer);
       onDone();
     } catch (err) {
       if (err.code === 'http-401') setError(t('codeWrong'));

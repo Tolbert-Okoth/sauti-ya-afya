@@ -1,5 +1,8 @@
 import config from '../config';
 import { getAccessCode } from './access';
+import { EngineError, jobError } from './engineErrors.js';
+
+export { EngineError };
 
 // The engine takes the same clinic access code as the server (ENGINE_API_KEY on Render).
 const headers = () => {
@@ -15,7 +18,8 @@ export function wakeEngine() {
 
 // recordings: [{ blob, ext }] in upload order. Returns the engine's result object.
 // coughDays: days of cough entered by the health worker (optional); the engine uses it for prompts only.
-export async function analyseChild({ recordings, symptoms, ageMonths, breathsPerMinute, coughDays, onStage, signal }) {
+// spo2: pulse oximeter reading (optional); below 90 the engine refers urgently. cough: { blob, ext } (optional).
+export async function analyseChild({ recordings, symptoms, ageMonths, breathsPerMinute, coughDays, spo2, cough, onStage, signal }) {
   const form = new FormData();
   recordings.forEach((r, i) => form.append('files', r.blob, `spot${i + 1}.${r.ext}`));
   form.append('symptoms', symptoms || '');
@@ -24,6 +28,8 @@ export async function analyseChild({ recordings, symptoms, ageMonths, breathsPer
     form.append('breaths_per_minute', String(breathsPerMinute));
   }
   if (Number.isInteger(coughDays)) form.append('cough_days', String(coughDays));
+  if (Number.isInteger(spo2)) form.append('spo2', String(spo2));
+  if (cough?.blob) form.append('cough_file', cough.blob, `cough.${cough.ext}`);
 
   onStage?.('sending');
   let res;
@@ -31,9 +37,10 @@ export async function analyseChild({ recordings, symptoms, ageMonths, breathsPer
     res = await fetch(`${config.AI_URL}/analyze_child`, { method: 'POST', body: form, headers: headers(), signal });
   } catch (err) {
     if (err.name === 'AbortError') throw err;
-    throw new Error('The listening engine could not be reached. It may be starting up; try again in a minute.');
+    throw new EngineError('offline', 'The listening engine could not be reached. It may be starting up; try again in a minute.');
   }
-  if (!res.ok) throw new Error(await errorText(res));
+  if (res.status === 401 || res.status === 403) throw new EngineError('access', await errorText(res));
+  if (!res.ok) throw new EngineError('other', await errorText(res));
   const { job_id: jobId } = await res.json();
 
   onStage?.('listening');
@@ -43,16 +50,19 @@ export async function analyseChild({ recordings, symptoms, ageMonths, breathsPer
     let status;
     try {
       const r = await fetch(`${config.AI_URL}/status/${jobId}`, { headers: headers(), signal });
+      // Jobs live in the engine's memory: a restart forgets them, so polling longer cannot help.
+      if (r.status === 404) throw new EngineError('restarted', 'The listening engine restarted and lost this check. Send it again.');
+      if (r.status === 401 || r.status === 403) throw new EngineError('access', await errorText(r));
       if (!r.ok) throw new Error(await errorText(r));
       status = await r.json();
     } catch (err) {
-      if (err.name === 'AbortError') throw err;
+      if (err.name === 'AbortError' || err instanceof EngineError) throw err;
       continue; // a dropped poll is not a failed job
     }
     if (status.status === 'completed') return status.result;
-    if (status.status === 'failed') throw new Error(status.error || 'The recordings could not be analysed.');
+    if (status.status === 'failed') throw jobError(status);
   }
-  throw new Error('The engine took too long. Try again.');
+  throw new EngineError('other', 'The engine took too long. Try again.');
 }
 
 async function errorText(res) {

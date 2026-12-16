@@ -3,8 +3,8 @@ import Prompts from './Prompts';
 import { promptShown } from '../../lib/prompts';
 import { useLang } from '../../lib/i18n';
 import {
-  CAREGIVER_CHIPS, DANGER_SIGNS, RECOUNT_KINDS, audioBreathingCheck, bandOf, findings, headlineFromAssessment,
-  isFastBreathing, placeKey, spotStates, spotsWith, whatsappNumber,
+  CAREGIVER_CHIPS, RECOUNT_KINDS, assessmentText, audioBreathingCheck, bandOf, dangerKeyFromEngine, failedSpots,
+  findings, isFastBreathing, noteKeys, placeKey, signsForAge, spotStates, spotsWith, whatsappNumber,
 } from '../../lib/imci';
 
 function where(t, spots) {
@@ -14,9 +14,10 @@ function where(t, spots) {
 }
 
 export default function ResultStep({
-  child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onNextChild, onRecount, onRecordAgain, onPromptLog,
+  child, firstName, ageMonths, bpm, danger, result, save, onSendAgain, onAccessLost, onNextChild, onRecount, onRecordAgain,
+  onPromptLog,
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const bm = result.biomarkers || {};
   const band = bandOf(result.risk_level_output, result.preliminary_assessment);
   const f = findings(bm);
@@ -28,15 +29,22 @@ export default function ResultStep({
   // The engine's prompts replace the older recount and stridor notes when they carry the same message.
   const recount = RECOUNT_KINDS.includes(ab.kind) && !promptShown(result, 'breathing_recount');
   const stridorNote = f.stridor && !promptShown(result, 'stridor_listen');
-  const noisy = (bm.spots || []).filter((s) => s.usable === false).map((s) => s.spot).sort();
+  // Each failed spot with advice for its own problem (too quiet, too loud, noise, too short, not on the chest).
+  const failed = failedSpots(bm);
 
   const chips = CAREGIVER_CHIPS.filter((c) => child.chips.includes(c.key)).map((c) => t(`chip_${c.key}`));
   const says = [...chips, child.notes.trim()].filter(Boolean).join(', ');
-  const signs = DANGER_SIGNS.filter((d) => danger.includes(d.key)).map((d) => t(`short_${d.key}`));
-  const headline = headlineFromAssessment(result.preliminary_assessment);
+  // Signs the engine counted (ticked ones, those it read in the typed notes, and low oxygen), then any ticked sign
+  // for this age it did not list, so nothing ticked is lost on an older result.
+  const engineSigns = (bm.danger_signs || []).map((name) => dangerKeyFromEngine(name) || name);
+  const ticked = signsForAge(ageMonths).filter((d) => danger.includes(d.key)).map((d) => d.key);
+  const signs = [...new Set([...engineSigns, ...ticked])]
+    .map((k) => (t(`short_${k}`) !== `short_${k}` ? t(`short_${k}`) : String(k).replace(/_/g, ' ')));
+  const { headline, explanation } = assessmentText(result, lang, t);
 
   const wa = whatsappNumber(child.phone);
-  const waText = `${t('waMessage', { name: firstName })}${headline}`;
+  const waText = [t('waMessage', { name: firstName }), headline, t(`waAdvice_${band}`, { name: firstName }), t('waSign')]
+    .map((x) => String(x || '').trim()).filter(Boolean).join(' ');
 
   return (
     <>
@@ -70,7 +78,7 @@ export default function ResultStep({
       </div>
 
       <main className="phone-main" style={{ gap: 16, paddingTop: 18 }}>
-        {result.explanation && <p style={{ fontSize: 16, lineHeight: 1.45 }}>{result.explanation}</p>}
+        {explanation && <p style={{ fontSize: 16, lineHeight: 1.45 }}>{explanation}</p>}
 
         <dl className="facts">
           <div>
@@ -87,6 +95,12 @@ export default function ResultStep({
               <dd>{ab.rate !== null ? t(ab.rough ? 'audioRateRough' : 'audioRate', { n: ab.rate }) : t('audioNone')}</dd>
             </div>
           )}
+          {bm.spo2 !== null && bm.spo2 !== undefined && (
+            <div>
+              <dt>{t('spo2Short')}</dt>
+              <dd>{t(bm.oxygen_low ? 'spo2Low' : 'spo2Ok', { n: bm.spo2 })}</dd>
+            </div>
+          )}
           <div>
             <dt>{t('dangerSigns')}</dt>
             <dd>{signs.length ? signs.join(', ') : t('none')}</dd>
@@ -97,12 +111,12 @@ export default function ResultStep({
               <dd>{says}</dd>
             </div>
           )}
-          {noisy.length > 0 && (
-            <div style={{ gridColumn: '1 / -1' }}>
-              <dt>{noisy.map((n) => t('spotN', { n })).join(', ')}</dt>
-              <dd>{t('spotNoisy')}</dd>
+          {failed.map((f2) => (
+            <div key={f2.spot} style={{ gridColumn: '1 / -1' }}>
+              <dt>{t('spotN', { n: f2.spot })}</dt>
+              <dd>{t(f2.key)}</dd>
             </div>
-          )}
+          ))}
         </dl>
 
         {recount && (
@@ -118,14 +132,23 @@ export default function ResultStep({
         <Prompts result={result} onLog={onPromptLog} onRecount={onRecount} onRecordAgain={onRecordAgain} />
         {band === 'home' && <p className="note-line">{t('homeNote', { name: firstName })}</p>}
         {band === 'refer' && <p className="note-line pink">{t('referNote')}</p>}
-        {(result.notes || []).map((n) => <p key={n} className="small">{n}</p>)}
+        {noteKeys(result.notes).map((n) => {
+          const text = n.key ? t(n.key) : lang === 'en' ? n.text : '';
+          return text ? <p key={n.key || n.text} className="small">{text}</p> : null;
+        })}
         {f.analysed && <p className="small">{t('accuracyNote')}</p>}
         {ab.rate !== null && <p className="small">{t('audioLimits')}</p>}
 
         <p className={`save-line ${save.state === 'failed' ? 'bad' : save.state === 'saved' ? 'good' : ''}`} aria-live="polite">
           {save.state === 'saving' && t('saving')}
           {save.state === 'saved' && t('saved')}
-          {save.state === 'failed' && (
+          {save.state === 'failed' && save.access && (
+            <>
+              <span>{t('codeLost')}</span>
+              <button type="button" className="btn btn-line btn-sm" onClick={onAccessLost}>{t('typeCodeAgain')}</button>
+            </>
+          )}
+          {save.state === 'failed' && !save.access && (
             <>
               <span>{t('saveFailed', { why: save.why })}</span>
               <button type="button" className="btn btn-line btn-sm" onClick={onSendAgain}>{t('sendAgain')}</button>

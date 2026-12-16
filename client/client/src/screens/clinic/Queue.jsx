@@ -4,7 +4,7 @@ import { useLang } from '../../lib/i18n';
 import { deletePatient, getPatients, getRecording } from '../../lib/api';
 import { dateTimeShort, timeOf } from '../../lib/format';
 import {
-  bandOf, dangerKeyFromEngine, findings, headlineFromAssessment, parseBiomarkers, queueSort,
+  assessmentText, bandOf, coughDaysOf, dangerKeyFromEngine, findings, parseBiomarkers, problemKey, queueSort,
   recordAgeMonths, shortAge, spotStates, whatsappNumber,
 } from '../../lib/imci';
 import ClinicNav from './ClinicNav';
@@ -47,7 +47,7 @@ function score(spot, key) {
 }
 
 function heardWords(t, spot) {
-  if (spot.usable === false) return t('notUsed', { why: spot.message || t('spotNoisy') });
+  if (spot.usable === false) return t('notUsed', { why: t(problemKey(spot.problem)) });
   switch (spot.sound_finding) {
     case 'crackles and wheeze': return `${t('crackles')}, ${t('wheeze').toLowerCase()}`;
     case 'crackles': return t('crackles');
@@ -70,6 +70,10 @@ function CaseView({ record, onResolved }) {
     const key = dangerKeyFromEngine(name);
     return key ? t(`short_${key}`) : name.replace(/_/g, ' ');
   });
+  const { headline, explanation } = assessmentText({ diagnosis: record.diagnosis, explanation: bm.explanation }, lang, t);
+  const coughDays = coughDaysOf(bm);
+  // What the phone showed the health worker: the prompts by id (wording from this app's strings).
+  const shownPrompts = bm.prompts?.shown || [];
   const wa = whatsappNumber(record.phone);
   const thresholds = bm.thresholds || {};
   const c = thresholds.crackles?.[1] ?? 0.45;
@@ -100,7 +104,7 @@ function CaseView({ record, onResolved }) {
         <h1 id="case-name">{record.name}{months !== null ? `, ${shortAge(months)}` : record.age ? `, ${record.age}` : ''}</h1>
         <div className="pill">
           <span className={`word ${band}`}>{t(`band_${band}`)}</span>
-          <span className="text">{headlineFromAssessment(record.diagnosis) || record.diagnosis}</span>
+          <span className="text">{headline || record.diagnosis}</span>
         </div>
       </header>
 
@@ -130,6 +134,8 @@ function CaseView({ record, onResolved }) {
             <p className="small" style={{ marginTop: 8 }}>{t('scoresNote', { c, w })}</p>
           </div>
         )}
+        {explanation && <p style={{ fontSize: 15, lineHeight: 1.45 }}>{explanation}</p>}
+        {f.weakCrackles && <p className="note-line">{t('weakCracklesNote')}</p>}
         {f.stridor && <p className="note-line pink"><b>{t('stridorLead')}</b> {t('stridorRest')}</p>}
 
         <dl className="case-facts">
@@ -151,10 +157,32 @@ function CaseView({ record, onResolved }) {
               </dd>
             </div>
           )}
+          {bm.spo2 !== null && bm.spo2 !== undefined && (
+            <div>
+              <dt>{t('spo2Short')}</dt>
+              <dd>{t(bm.oxygen_low ? 'spo2Low' : 'spo2Ok', { n: bm.spo2 })}</dd>
+            </div>
+          )}
           <div>
             <dt>{t('dangerSigns')}</dt>
             <dd>{signs.length ? signs.join(', ') : t('none')}</dd>
           </div>
+          <div>
+            <dt>{t('coughDaysLabel')}</dt>
+            <dd>{coughDays !== null ? t('coughDaysValue', { n: coughDays }) : t('notAsked')}</dd>
+          </div>
+          {f.analysed && (
+            <div>
+              <dt>{t('crackles')}</dt>
+              <dd>{f.crackles ? (f.weakCrackles ? t('weakSignal') : t('clearSignal')) : t('notHeard')}</dd>
+            </div>
+          )}
+          {shownPrompts.length > 0 && (
+            <div style={{ gridColumn: '1 / -1' }}>
+              <dt>{t('promptsShown')}</dt>
+              <dd>{shownPrompts.map((id) => t(`promptName_${id}`)).join(', ')}</dd>
+            </div>
+          )}
           <div>
             <dt>{t('phone')}</dt>
             <dd>{record.phone || t('none')}</dd>
@@ -212,7 +240,7 @@ export default function Queue() {
       setUpdated(new Date());
       setError('');
     } catch (err) {
-      setError(err.message);
+      setError(err.code === 'http-401' ? 'access' : err.message);
       setRows((r) => r ?? []);
     }
   }, []);
@@ -249,7 +277,11 @@ export default function Queue() {
   return (
     <div className="clinic">
       <ClinicNav meta={updated ? t('lastUpdated', { time: timeOf(updated, lang) }) : null} />
-      {error && <p className="banner" role="alert">{t('serverError', { why: error })}</p>}
+      {error && (
+        <p className="banner" role="alert">
+          {error === 'access' ? <>{t('codeLost')} <a href="/">{t('typeCodeAgain')}</a></> : t('serverError', { why: error })}
+        </p>
+      )}
       <div className="clinic-body">
         <section className="queue" aria-label={t('navQueue')}>
           <div className="queue-search">
@@ -269,7 +301,7 @@ export default function Queue() {
                       <b>{r.name}{months !== null ? `, ${shortAge(months)}` : ''}</b>
                       <span>{dateTimeShort(r.created_at, lang)}{r.location ? `, ${r.location}` : ''}</span>
                     </span>
-                    <span className="line2">{headlineFromAssessment(r.diagnosis) || r.diagnosis}</span>
+                    <span className="line2">{assessmentText(r, lang, t).headline || r.diagnosis}</span>
                   </button>
                 );
               })}

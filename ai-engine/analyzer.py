@@ -38,13 +38,23 @@ MULTILABEL_OUTPUTS = ["crackle", "wheeze", "stridor"]
 
 
 class RecordingUnusable(Exception):
-    """The recording cannot be analysed; the health worker should record again."""
+    """The recording cannot be analysed; the health worker should record again.
+
+    problem: what was wrong, as a fixed code the app turns into advice in its own language:
+    "short", "quiet", "loud" (clipped), "noise", "not_chest" or "unreadable" (the file could not be decoded)."""
     reason = "unusable"
+
+    def __init__(self, message="", problem="unreadable"):
+        super().__init__(message)
+        self.problem = problem
 
 
 class NotChestRecording(RecordingUnusable):
     """The recording does not sound like it was made on the chest (cough, voice, crying or breathing in the air)."""
     reason = "not_chest"
+
+    def __init__(self, message="", problem="not_chest"):
+        super().__init__(message, problem)
 
 
 NOT_CHEST_MESSAGE = ("This does not sound like a chest recording (it sounds like coughing, talking or crying "
@@ -173,6 +183,11 @@ DANGER_SIGN_PATTERNS = {
     "chest_indrawing": r"(chest|lower chest|subcostal) (wall )?in-?drawing|indrawing|retraction\w*",
     "stridor": r"stridor",
     "cyanosis": r"cyanos\w*|blue (lips|skin|tongue)|midomo ya bluu",
+    "grunting": r"grunt\w*",
+    # Young infant signs (imci.YOUNG_INFANT_SIGNS); they only change the result under 2 months.
+    "not_feeding_well": r"not feeding well|feeding poorly|poor feeding|hanyonyi vizuri",
+    "moves_only_when_stimulated": r"moves? only when stimulated|anasonga tu akiguswa",
+    "abnormal_temperature": r"(abnormal|low) (body )?temperature|hypotherm\w*",
 }
 NEGATION = re.compile(r"\b(no|not|without|denies|denied|absent|negative for|hakuna|hana|bila|si)\b")
 
@@ -183,7 +198,7 @@ def parse_symptoms(text):
     if not text:
         return present, danger
     for clause in re.split(r"[,;.\n]|\bbut\b|\blakini\b", text.lower()):
-        if NEGATION.search(clause) and not re.search(r"\b(not able|can'?t|cannot|hawezi|hana fahamu)\b", clause):
+        if NEGATION.search(clause) and not re.search(r"\b(not able|can'?t|cannot|not feeding well|hawezi|hana fahamu)\b", clause):
             continue
         for name, pattern in SYMPTOM_PATTERNS.items():
             if name not in present and re.search(r"\b(" + pattern + r")", clause):
@@ -242,6 +257,10 @@ def decide(probs, threshold):
     return cal.decide(probs, threshold, RECORDING_THRESHOLDS, NORMAL_LOW_MIN)
 
 
+# Window rejection reason (audio_pipeline) -> the problem code the app shows advice for.
+PROBLEM_CODES = {"silent": "quiet", "clipped": "loud", "noisy": "noise"}
+
+
 def sound_finding(probs):
     crackles, wheeze = cal.findings(probs, RECORDING_THRESHOLDS)
     return ("crackles and wheeze" if crackles and wheeze else "crackles" if crackles
@@ -260,7 +279,7 @@ def score_recording(file_path):
     usable, rejected, n_windows, noise_report = ap.analysis_windows(y)
     rejected = Counter(rejected)
     if n_windows == 0:
-        raise RecordingUnusable("Recording is too short. Please record at least 5 seconds.")
+        raise RecordingUnusable("Recording is too short. Please record at least 5 seconds.", "short")
     is_chest, _ = chest_check.check(y, CHEST_CHECK)
     if not is_chest:
         raise NotChestRecording(NOT_CHEST_MESSAGE)
@@ -272,7 +291,7 @@ def score_recording(file_path):
             "noisy": "covered by background noise (voices, crying or phone movement) - "
                      "find a quieter spot and keep the phone still",
         }[worst]
-        raise RecordingUnusable(f"Recording is {message} and record again.")
+        raise RecordingUnusable(f"Recording is {message} and record again.", PROBLEM_CODES[worst])
 
     batch = torch.stack([window_tensor(w) for w in usable])
     if MULTILABEL:
@@ -317,6 +336,7 @@ def analyze_audio(file_path, symptoms="", sensitivity_threshold=DEFAULT_THRESHOL
         acoustic_flags.update(dsp_flags(dsp_features(w)))
 
     present, danger = parse_symptoms(symptoms)
+    danger = [d for d in danger if d not in imci.YOUNG_INFANT_SIGNS]   # no age here: young-infant signs need one
     notes = []
     if danger:
         risk = "High"
@@ -408,6 +428,9 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
     stridor_heard: the model flagged possible stridor at a spot (v8). Stridor in a calm child is an IMCI general
     danger sign, so it goes to urgent referral, with a request to confirm it by listening."""
     general = [d for d in danger if d in imci.GENERAL_DANGER_SIGNS]
+    severe = [d for d in danger if d in imci.SEVERE_PNEUMONIA_SIGNS]
+    young = age_months is not None and age_months < imci.YOUNG_INFANT_MONTHS
+    infant_signs = [d for d in danger if d in imci.YOUNG_INFANT_SIGNS] if young else []
     indrawing = any(d in imci.PNEUMONIA_SIGNS for d in danger)
     fever = "fever" in present
     heard = ("crackles and wheeze" if crackles and wheeze else "crackles" if crackles
@@ -417,11 +440,22 @@ def classify_child(crackles, wheeze, fast_breathing, age_months, present, danger
     if general:
         return ("Severe illness - refer urgently", "High", sound_dx,
                 f"IMCI general danger sign reported ({', '.join(general)}). Refer urgently. Lung sounds: {heard}.")
+    if severe:
+        words = {"grunting": "grunting", "low_oxygen": f"oxygen saturation below {imci.SPO2_REFER_BELOW}%"}
+        return ("Severe pneumonia signs - refer urgently", "High", sound_dx,
+                f"Severe pneumonia sign ({', '.join(words[d] for d in severe)}). Kenya Basic Paediatric Protocols: "
+                f"give oxygen if available and refer urgently. Lung sounds: {heard}.")
+    if infant_signs:
+        words = {"not_feeding_well": "not feeding well", "moves_only_when_stimulated": "moves only when stimulated",
+                 "abnormal_temperature": "fever 37.5 C or more, or low temperature"}
+        return ("Young infant: possible serious infection - refer urgently", "High", sound_dx,
+                f"Under 2 months with {', '.join(words[d] for d in infant_signs)}. IMCI young infant: very severe "
+                f"disease, refer urgently. Lung sounds: {heard}.")
     if stridor_heard:
         return ("Possible stridor - confirm and refer urgently", "High", sound_dx,
                 "The recording suggests stridor (harsh noise on breathing in). If the child is calm and you hear it, "
                 f"this is an IMCI danger sign: refer urgently. Other lung sounds: {heard}.")
-    if age_months is not None and age_months < 2 and (fast_breathing or indrawing or crackles):
+    if young and (fast_breathing or indrawing or crackles):
         return ("Young infant: possible serious infection - refer urgently", "High", sound_dx,
                 f"Under 2 months with {'fast breathing' if fast_breathing else 'chest indrawing' if indrawing else 'crackles'}."
                 " IMCI: possible serious bacterial infection, refer urgently.")
@@ -464,26 +498,30 @@ def analyze_cough(file_path):
     try:
         y = ap.load_audio(file_path, max_seconds=cg.MAX_SECONDS)
     except ap.AudioDecodeError as e:
-        return {"usable": False, "message": str(e)}
+        return {"usable": False, "problem": "unreadable", "message": str(e)}
     if len(y) < ap.SAMPLE_RATE or float(np.sqrt(np.mean(y ** 2))) < ap.SILENCE_RMS:
-        return {"usable": False, "message": "The cough recording is too short or silent. Record again."}
+        return {"usable": False, "problem": "short_or_quiet",
+                "message": "The cough recording is too short or silent. Record again."}
     times, n_candidates, _ = cg.detect(cough_model, y, COUGH_THRESHOLD)
     return {"usable": True, **cg.cough_summary(times, n_candidates, len(y) / ap.SAMPLE_RATE, COUGH_THRESHOLD)}
 
 
-def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None, cough_days=None):
+def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None, cough_days=None,
+                  spo2=None):
     """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style).
 
     cough_path: optional phone-microphone cough recording. cough_days: days of cough entered by the health worker.
     Both only add prompts (questions for the health worker, prompts.py); prompts never change the assessment, the
-    risk level or a referral."""
+    risk level or a referral. spo2: oxygen saturation (%) from a pulse oximeter, if measured; below 90 is a severe
+    pneumonia sign (imci.SEVERE_PNEUMONIA_SIGNS)."""
     spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
     usable_paths = []           # for the audio breathing rate (a cross-check only; never used to classify)
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
         try:
             probs, usable, rejected, n_windows, _, raw = score_recording(path)
         except (RecordingUnusable, ap.AudioDecodeError) as e:
-            spots.append({"spot": i, "usable": False, "reason": getattr(e, "reason", "unusable"), "message": str(e)})
+            spots.append({"spot": i, "usable": False, "reason": getattr(e, "reason", "unusable"),
+                          "problem": getattr(e, "problem", "unreadable"), "message": str(e)})
             continue
         scored.append(raw)
         usable_paths.append(path)
@@ -496,7 +534,8 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     if not scored:
         if all(s["reason"] == "not_chest" for s in spots):
             raise NotChestRecording(NOT_CHEST_MESSAGE)
-        raise RecordingUnusable(next(s["message"] for s in spots))
+        first = spots[0]
+        raise RecordingUnusable(first["message"], first["problem"])
 
     crackle_score = combine_spots([p["Pneumonia"] for p in scored], CRACKLE_COMBINE)
     wheeze_score = combine_spots([p["Asthma"] for p in scored], WHEEZE_COMBINE)
@@ -511,6 +550,9 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     stridor_score = max(s["prob_stridor"] for s in spots if s["usable"]) if MULTILABEL else None
     stridor_heard = MULTILABEL and stridor_score >= STRIDOR_THRESHOLD
     present, danger = parse_symptoms(symptoms)
+    oxygen_low = imci.oxygen_low(spo2)
+    if oxygen_low and "low_oxygen" not in danger:
+        danger.append("low_oxygen")
     fast = imci.is_fast_breathing(age_months, breaths_per_minute)
     assessment, risk, ai_dx, explanation = classify_child(crackles, wheeze, fast, age_months, present, danger,
                                                           stridor_heard)
@@ -560,6 +602,9 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "audio_breathing": audio_breathing,
             "symptoms_reported": present,
             "danger_signs": danger,
+            # Pulse-oximeter reading entered by the health worker (None if not measured) and whether it is below 90%.
+            "spo2": spo2,
+            "oxygen_low": oxygen_low,
             "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],
                            "scores": "raw", **({"stridor": ["max", STRIDOR_THRESHOLD, "calibrated"]} if MULTILABEL else {})},
             # Phone cough recording, if one was sent (None otherwise). See analyze_cough / cough.cough_summary.

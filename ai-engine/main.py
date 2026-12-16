@@ -83,7 +83,7 @@ def _run_job(job_id: str, file_paths: list, analyse):
         log.info("Job %s completed: %s", job_id, result["biomarkers"]["ai_diagnosis"])
     except (RecordingUnusable, AudioDecodeError) as e:
         _set_job(job_id, status="failed", error=f"Recording unusable: {e}", retake=True,
-                 reason=getattr(e, "reason", "unusable"))
+                 reason=getattr(e, "reason", "unusable"), problem=getattr(e, "problem", "unreadable"))
         log.info("Job %s rejected: %s", job_id, e)
     except Exception:
         _set_job(job_id, status="failed", error="Analysis failed. Please try again.")
@@ -184,11 +184,13 @@ async def submit_child_job(
     breaths_per_minute: Optional[float] = Form(None, ge=5, le=150),
     cough_file: Optional[UploadFile] = File(None),
     cough_days: Optional[int] = Form(None, ge=0, le=365),
+    spo2: Optional[float] = Form(None, ge=50, le=100),
     x_api_key: str = Header(default=""),
 ):
     """One child: 1-4 chest-spot recordings + breathing rate + symptoms -> one IMCI-style result.
     cough_file (optional): a 20-60 s phone-microphone recording of the child coughing; adds prompts only.
-    cough_days (optional): days of cough entered by the health worker; adds prompts only."""
+    cough_days (optional): days of cough entered by the health worker; adds prompts only.
+    spo2 (optional): oxygen saturation (%) from a pulse oximeter; below 90 is a severe pneumonia sign (refer)."""
     _check_api_key(x_api_key)
     if not 1 <= len(files) <= MAX_SPOTS:
         raise HTTPException(status_code=400, detail=f"Send 1 to {MAX_SPOTS} recordings")
@@ -209,7 +211,7 @@ async def submit_child_job(
     return _queue(job_id, background_tasks, _run_job, job_id, paths,
                   lambda: analyze_child(spot_paths, symptoms=symptoms, age_months=age_months,
                                         breaths_per_minute=breaths_per_minute, cough_path=cough_path,
-                                        cough_days=cough_days))
+                                        cough_days=cough_days, spo2=spo2))
 
 
 @app.get("/status/{job_id}")

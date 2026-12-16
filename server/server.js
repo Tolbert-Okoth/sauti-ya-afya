@@ -6,7 +6,7 @@ const multer = require('multer');
 const cloudinary = require('cloudinary').v2; 
 const { rateLimit } = require('express-rate-limit');
 const {
-  MAX_SPOTS, parseSpots, requireAdminKey, cleanPromptEvents, MAX_PROMPT_LOG,
+  MAX_SPOTS, parseSpots, requireAdminKey, cleanPromptEvents, cleanSavedPromptLog, MAX_PROMPT_LOG,
 } = require('./lib/guards');
 const { requireAccessKey } = require('./lib/access');
 const rec = require('./lib/recordings');
@@ -356,6 +356,8 @@ app.post('/api/patients', locked, upload.fields([{ name: 'file', maxCount: 1 }, 
     }
     // The app's own copy of biomarkers never decides what was stored: only the server's list counts.
     safeBiomarkers = { ...safeBiomarkers, recordings };
+    // A prompt log sent with the first save is cleaned like a later append, so free text never gets in.
+    if ('prompt_log' in safeBiomarkers) safeBiomarkers.prompt_log = cleanSavedPromptLog(safeBiomarkers.prompt_log);
 
     // --- 4. SAFE DATE HANDLING ---
     // Postgres throws error on empty string dates. Convert "" to NULL.

@@ -45,3 +45,16 @@ export function promptEvent(p, event, value, now = new Date()) {
   if (Number.isInteger(value)) e.value = value;
   return e;
 }
+
+// The reason line in the screen language (why_sw is a draft, like text_sw).
+export function promptWhy(p, lang) {
+  return lang === 'sw' && p.why_sw ? p.why_sw : p.why;
+}
+
+// Extra detail under a prompt. The cough re-record prompt carries a fixed problem code ("unreadable" or
+// "short_or_quiet"); outside English it is shown from that code, and other free-text detail is left out.
+export function promptDetailKey(p, lang) {
+  if (p.problem) return { key: `coughProblem_${p.problem === 'short_or_quiet' ? 'short_or_quiet' : 'unreadable'}` };
+  if (!p.detail) return null;
+  return lang === 'en' ? { text: p.detail } : null;
+}

@@ -6,10 +6,11 @@ export const RECORD_SECONDS = 15;
 export const MIN_RECORD_SECONDS = 5;
 export const BREATH_COUNT_SECONDS = 60;
 
-// IMCI signs the health worker looks for. `phrase` is what the engine's symptom parser
-// recognises (ai-engine/analyzer.py DANGER_SIGN_PATTERNS); `general` marks the IMCI
-// general danger signs that mean urgent referral on their own. Chest indrawing is a
-// pneumonia sign, not a general danger sign.
+// Signs the health worker looks for. `phrase` is what the engine's symptom parser recognises
+// (ai-engine/analyzer.py DANGER_SIGN_PATTERNS). `general`: an IMCI general danger sign, urgent referral on its own.
+// `severe`: a severe pneumonia sign in the Kenya Basic Paediatric Protocols 2022 (grunting), also urgent referral.
+// `infant`: a WHO IMCI young-infant sign of very severe disease, asked and counted only under 2 months.
+// Chest indrawing is a pneumonia sign, not a referral sign on its own.
 export const DANGER_SIGNS = [
   { key: 'drink', phrase: 'unable to drink or breastfeed', engine: 'unable_to_drink_or_breastfeed', general: true },
   { key: 'vomit', phrase: 'vomits everything', engine: 'vomits_everything', general: true },
@@ -18,10 +19,50 @@ export const DANGER_SIGNS = [
   { key: 'indrawing', phrase: 'chest indrawing', engine: 'chest_indrawing', general: false },
   { key: 'stridor', phrase: 'stridor', engine: 'stridor', general: true },
   { key: 'blue', phrase: 'blue lips', engine: 'cyanosis', general: true },
+  { key: 'grunting', phrase: 'grunting', engine: 'grunting', general: false, severe: true },
+  { key: 'feeding', phrase: 'not feeding well', engine: 'not_feeding_well', general: false, infant: true },
+  { key: 'moves', phrase: 'moves only when stimulated', engine: 'moves_only_when_stimulated', general: false, infant: true },
+  { key: 'temperature', phrase: 'abnormal temperature', engine: 'abnormal_temperature', general: false, infant: true },
 ];
 
-// Engine danger-sign name -> our key, for showing saved records.
+// Under this age the young-infant signs apply (WHO IMCI 2014; mirrors ai-engine/imci.py YOUNG_INFANT_MONTHS).
+export const YOUNG_INFANT_MONTHS = 2;
+// Oxygen saturation below this is a severe pneumonia sign (Kenya Basic Paediatric Protocols 2022).
+export const SPO2_REFER_BELOW = 90;
+// Oldest child the engine takes (age_months 0-216).
+export const MAX_AGE_MONTHS = 216;
+export const MAX_COUGH_DAYS = 365;
+
+export function isYoungInfant(months) {
+  return months !== null && months !== undefined && months < YOUNG_INFANT_MONTHS;
+}
+
+// The signs to show for this age: young-infant signs only under 2 months (unknown age: not shown).
+export function signsForAge(months) {
+  return DANGER_SIGNS.filter((d) => !d.infant || isYoungInfant(months));
+}
+
+// A pulse oximeter reading typed by the health worker: a whole number 50-100, or null.
+export function parseSpo2(text) {
+  const s = String(text ?? '').trim();
+  if (!/^\d{2,3}$/.test(s)) return null;
+  const n = Number(s);
+  return n >= 50 && n <= 100 ? n : null;
+}
+
+export function oxygenLow(spo2) {
+  return spo2 === null || spo2 === undefined ? null : spo2 < SPO2_REFER_BELOW;
+}
+
+// Ticked signs (for this age) that mean urgent referral before recording: general danger signs, grunting,
+// young-infant signs under 2 months. A low oxygen reading counts too; it is shown as its own line.
+export function referSigns(dangerKeys, months) {
+  return signsForAge(months).filter((d) => (d.general || d.severe || d.infant) && dangerKeys.includes(d.key));
+}
+
+// Engine danger-sign name -> our key, for showing saved records. 'low_oxygen' comes from the SpO2 reading.
 export function dangerKeyFromEngine(name) {
+  if (name === 'low_oxygen') return 'lowOxygen';
   return DANGER_SIGNS.find((d) => d.engine === name)?.key || null;
 }
 
@@ -184,10 +225,10 @@ export function spotsWith(biomarkers, finding) {
     .sort();
 }
 
-// Symptom text the engine reads: typed notes, caregiver chips and ticked danger signs.
-export function symptomText(notes, chipKeys, dangerKeys) {
+// Symptom text the engine reads: typed notes, caregiver chips and ticked danger signs (for this age).
+export function symptomText(notes, chipKeys, dangerKeys, months = null) {
   const chips = CAREGIVER_CHIPS.filter((c) => chipKeys.includes(c.key)).map((c) => c.phrase);
-  const signs = DANGER_SIGNS.filter((d) => dangerKeys.includes(d.key)).map((d) => d.phrase);
+  const signs = signsForAge(months).filter((d) => dangerKeys.includes(d.key)).map((d) => d.phrase);
   return [String(notes || '').trim(), ...chips, ...signs].filter(Boolean).join(', ');
 }
 
@@ -219,3 +260,77 @@ export function parseBiomarkers(value) {
   if (typeof value === 'object') return value;
   try { return JSON.parse(value); } catch { return {}; }
 }
+
+// Why a chest spot (or the whole visit) could not be used, as a fixed code from the engine
+// (ai-engine/analyzer.py RecordingUnusable.problem) -> screen text key. Unknown codes read as unreadable.
+export const SPOT_PROBLEMS = ['quiet', 'loud', 'noise', 'short', 'not_chest', 'unreadable'];
+
+export function problemKey(problem) {
+  return `problem_${SPOT_PROBLEMS.includes(problem) ? problem : 'unreadable'}`;
+}
+
+// Failed spots, by place on the back, each with its advice key.
+export function failedSpots(biomarkers) {
+  return (biomarkers?.spots || [])
+    .filter((s) => s && s.usable === false)
+    .map((s) => ({ spot: s.spot, key: problemKey(s.problem) }))
+    .sort((a, b) => a.spot - b.spot);
+}
+
+// The engine's assessment (always English, the clinic band reads it) -> a screen text key.
+const ASSESSMENTS = [
+  [/^severe illness - refer urgently$/, 'assess_severe'],
+  [/^danger sign - refer urgently$/, 'assess_severe'],
+  [/^severe pneumonia signs - refer urgently$/, 'assess_severePneumonia'],
+  [/^young infant: possible serious infection - refer urgently$/, 'assess_youngInfant'],
+  [/^possible stridor - confirm and refer urgently$/, 'assess_stridor'],
+  [/^wheeze with fast breathing - bronchodilator trial, reassess$/, 'assess_wheezeFast'],
+  [/^wheeze with chest indrawing - bronchodilator trial, reassess$/, 'assess_wheezeIndrawing'],
+  [/^imci pneumonia signs with crackles$/, 'assess_pneumoniaCrackles'],
+  [/^imci pneumonia signs$/, 'assess_pneumonia'],
+  [/^crackles heard - count breathing rate$/, 'assess_cracklesCount'],
+  [/^crackles heard with fever - clinician review$/, 'assess_cracklesFever'],
+  [/^crackles heard - clinician review$/, 'assess_cracklesReview'],
+  [/^wheeze heard - imci wheeze pathway$/, 'assess_wheeze'],
+  [/^no crackles or wheeze heard$/, 'assess_clear'],
+];
+
+export function assessmentKey(assessment) {
+  const a = String(assessment || '').trim().toLowerCase();
+  return ASSESSMENTS.find(([re]) => re.test(a))?.[1] || null;
+}
+
+// Headline and explanation in the screen language. English keeps the engine's own words; Kiswahili uses the
+// matching draft text, and the engine's English words when an assessment is not in the list.
+export function assessmentText(result, lang, t) {
+  const assessment = result?.preliminary_assessment || result?.diagnosis || '';
+  const key = assessmentKey(assessment);
+  if (lang === 'en' || !key) {
+    return { headline: headlineFromAssessment(assessment), explanation: result?.explanation || '' };
+  }
+  return { headline: t(key), explanation: t(key.replace('assess_', 'expl_')) };
+}
+
+// The engine's child-level notes -> screen text keys (they are English sentences); others are dropped
+// outside English, since the details are shown elsewhere on the screen.
+export function noteKeys(notes) {
+  return (notes || []).map((n) => {
+    if (/^Only one usable chest spot/.test(n)) return { key: 'noteOneSpot' };
+    if (/^Spot\(s\) .* could not be analysed/.test(n)) return { key: 'noteSpotsUnusable' };
+    if (/^IMCI danger sign reported/.test(n)) return { key: 'noteDanger' };
+    return { text: n };
+  });
+}
+
+// Days of cough for a saved record: entered before the recording (biomarkers.cough_days), else the last
+// answer to the "how many days" prompt in the prompt log.
+export function coughDaysOf(biomarkers) {
+  const d = biomarkers?.cough_days;
+  if (Number.isInteger(d)) return d;
+  const answers = (biomarkers?.prompt_log || []).filter((e) => e && e.event === 'acted' && Number.isInteger(e.value));
+  return answers.length ? answers[answers.length - 1].value : null;
+}
+
+// Cough recording in the air, 25-50 cm from the child's mouth (ai-engine/cough.py analyses 20-60 s).
+export const COUGH_MAX_SECONDS = 60;
+export const COUGH_MIN_SECONDS = 20;

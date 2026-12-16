@@ -19,13 +19,16 @@ function extFor(mime) {
 }
 
 // One chest spot at a time, 15 seconds each. levels: recent sound levels (0..1) for the ink ring.
-export default function useRecorder({ onDone, onTooShort, onError }) {
+// maxSeconds / minSeconds: the cough recording uses 60 / 20 (ai-engine/cough.py takes 20-60 s).
+export default function useRecorder({ onDone, onTooShort, onError, maxSeconds = RECORD_SECONDS, minSeconds = MIN_RECORD_SECONDS }) {
   const [activeSpot, setActiveSpot] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [levels, setLevels] = useState([]);
   const refs = useRef({});
   const handlers = useRef({ onDone, onTooShort, onError });
   handlers.current = { onDone, onTooShort, onError };
+  const limits = useRef({ maxSeconds, minSeconds });
+  limits.current = { maxSeconds, minSeconds };
 
   const cleanup = useCallback(() => {
     const r = refs.current;
@@ -77,7 +80,7 @@ export default function useRecorder({ onDone, onTooShort, onError }) {
       const seconds = (Date.now() - startedAt) / 1000;
       const type = recorder.mimeType || mime || 'audio/webm';
       cleanup();
-      if (seconds < MIN_RECORD_SECONDS) {
+      if (seconds < limits.current.minSeconds) {
         handlers.current.onTooShort?.(spot);
         return;
       }
@@ -86,7 +89,7 @@ export default function useRecorder({ onDone, onTooShort, onError }) {
 
     recorder.start();
     setActiveSpot(spot);
-    setSecondsLeft(RECORD_SECONDS);
+    setSecondsLeft(limits.current.maxSeconds);
     refs.current.timer = setInterval(() => {
       setSecondsLeft((s) => {
         if (s <= 1) { stop(); return 0; }

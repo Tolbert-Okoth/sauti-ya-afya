@@ -4,6 +4,22 @@
 GENERAL_DANGER_SIGNS = {"unable_to_drink_or_breastfeed", "vomits_everything", "convulsions",
                         "lethargic_or_unconscious", "stridor", "cyanosis"}
 PNEUMONIA_SIGNS = {"chest_indrawing"}
+# Severe pneumonia signs beyond the general danger signs (Kenya MOH Basic Paediatric Protocols 2022; WHO IMCI 2014
+# pulse oximetry): grunting, and oxygen saturation below 90% where a pulse oximeter is available. Refer urgently.
+SEVERE_PNEUMONIA_SIGNS = {"grunting", "low_oxygen"}
+SPO2_REFER_BELOW = 90
+# Young infant (under 2 months) signs of very severe disease / possible serious bacterial infection (WHO IMCI 2014,
+# young infant chart): not feeding well, movement only when stimulated, fever 37.5 C or more or temperature below
+# 35.5 C. They count only under 2 months; convulsions, fast breathing (60+) and chest indrawing are handled elsewhere.
+YOUNG_INFANT_SIGNS = {"not_feeding_well", "moves_only_when_stimulated", "abnormal_temperature"}
+YOUNG_INFANT_MONTHS = 2
+
+
+def oxygen_low(spo2):
+    """True when a pulse-oximeter reading is below the referral cut-off, False when not, None when not measured."""
+    if spo2 is None:
+        return None
+    return spo2 < SPO2_REFER_BELOW
 
 
 def fast_breathing_cutoff(age_months):
