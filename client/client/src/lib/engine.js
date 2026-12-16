@@ -1,6 +1,7 @@
 import config from '../config';
 import { getAccessCode } from './access';
 import { EngineError, jobError } from './engineErrors.js';
+import { inputsOf } from './inputs.js';
 
 export { EngineError };
 
@@ -16,12 +17,15 @@ export function wakeEngine() {
   return fetch(`${config.AI_URL}/`, { headers: headers() }).then((r) => r.ok).catch(() => false);
 }
 
-// recordings: [{ blob, ext }] in upload order. Returns the engine's result object.
+// recordings: [{ blob, ext, capture }] in upload order. Returns the engine's result object.
 // coughDays: days of cough entered by the health worker (optional); the engine uses it for prompts only.
 // spo2: pulse oximeter reading (optional); below 90 the engine refers urgently. cough: { blob, ext } (optional).
 export async function analyseChild({ recordings, symptoms, ageMonths, breathsPerMinute, coughDays, spo2, cough, onStage, signal }) {
   const form = new FormData();
   recordings.forEach((r, i) => form.append('files', r.blob, `spot${i + 1}.${r.ext}`));
+  // Which microphone made each recording ('chestpiece' | 'phone' | 'unknown'), in upload order. The engine uses
+  // the phone microphone's own not-a-chest setting for 'phone' and reports the input on each spot.
+  form.append('recording_inputs', JSON.stringify(inputsOf(recordings)));
   form.append('symptoms', symptoms || '');
   if (ageMonths !== null && ageMonths !== undefined) form.append('age_months', String(ageMonths));
   if (breathsPerMinute !== null && breathsPerMinute !== undefined && breathsPerMinute !== '') {

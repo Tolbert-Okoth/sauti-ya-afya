@@ -42,6 +42,24 @@ test('recordingEntry keeps the exact bytes\' hash and size, and no link', () => 
   assert.match(rec.newPublicId('webm'), /^sautiyaafya-recordings\/[0-9a-f-]{36}\.webm$/);
 });
 
+test('recordingEntry keeps what recorded the file when known', () => {
+  const file = { originalname: 'spot1.webm', buffer: Buffer.from('abc') };
+  const when = new Date('2026-12-16T00:00:00Z');
+  assert.strictEqual(rec.recordingEntry(1, file, 'x', when, 'chestpiece').input, 'chestpiece');
+  assert.strictEqual(rec.recordingEntry(1, file, 'x', when, 'phone').input, 'phone');
+  assert.ok(!('input' in rec.recordingEntry(1, file, 'x', when, 'unknown')));
+  assert.ok(!('input' in rec.recordingEntry(1, file, 'x', when)));
+});
+
+test('parseInputs reads one input per file and marks anything else unknown', () => {
+  assert.deepStrictEqual(rec.parseInputs('["chestpiece","Phone"]', 2), ['chestpiece', 'phone']);
+  assert.deepStrictEqual(rec.parseInputs('["usb","phone"]', 2), ['unknown', 'phone']);
+  assert.deepStrictEqual(rec.parseInputs('["phone"]', 2), ['unknown', 'unknown']);
+  assert.deepStrictEqual(rec.parseInputs('not json', 1), ['unknown']);
+  assert.deepStrictEqual(rec.parseInputs(undefined, 1), ['unknown']);
+  assert.deepStrictEqual(rec.parseInputs('{"0":"phone"}', 1), ['unknown']);
+});
+
 test('legacyAsset reads old Cloudinary links and refuses anything else', () => {
   assert.deepStrictEqual(rec.legacyAsset('https://res.cloudinary.com/demo/video/upload/v1700/sautiyaafya-audio/abc.webm'), {
     url: 'https://res.cloudinary.com/demo/video/upload/v1700/sautiyaafya-audio/abc.webm',

@@ -302,17 +302,20 @@ app.post('/api/patients', locked, upload.fields([{ name: 'file', maxCount: 1 }, 
     const spotFiles = req.files?.files || [];
     const legacyFile = req.files?.file?.[0];
     const incoming = spotFiles.length
-        ? spotFiles.map((f, i) => ({ spot: parseSpots(req.body.recording_spots, spotFiles.length)[i], file: f }))
-        : legacyFile ? [{ spot: 1, file: legacyFile }] : [];
+        ? spotFiles.map((f, i) => ({
+            spot: parseSpots(req.body.recording_spots, spotFiles.length)[i], file: f,
+            input: rec.parseInputs(req.body.recording_inputs, spotFiles.length)[i],
+          }))
+        : legacyFile ? [{ spot: 1, file: legacyFile, input: 'unknown' }] : [];
     const keep = rec.consentGiven(req.body.keep_recordings) && rec.savingEnabled();
     let recordings = [];
     if (incoming.length && keep) {
         console.log(`🔹 Saving ${incoming.length} recordings privately...`);
-        recordings = await Promise.all(incoming.map(async ({ spot, file }) => {
+        recordings = await Promise.all(incoming.map(async ({ spot, file, input }) => {
             const publicId = rec.newPublicId(rec.audioFormat(file).ext);
             try {
                 await store.upload(file.buffer, publicId);
-                return rec.recordingEntry(spot, file, publicId);
+                return rec.recordingEntry(spot, file, publicId, new Date(), input);
             } catch (audioErr) {
                 console.error(`⚠️ SPOT ${spot} AUDIO UPLOAD FAILED (Skipping):`, audioErr.message);
                 return { spot, saved: false, failed: true };

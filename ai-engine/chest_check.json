@@ -38,5 +38,12 @@
  "bias": -2.4514521013733797,
  "threshold": 0.913741863006901,
  "fitted_on": "chest: SPRSound (v7 split) + other stethoscopes; not chest: Coswara + West China coughs; train split, threshold on validation chest recordings",
- "report": "benchmarks/chest_check.json"
+ "report": "benchmarks/chest_check.json",
+ "inputs": {
+  "phone": {
+   "threshold": 0.9675452554258868,
+   "floor_percentile": 30,
+   "chosen": "Dec 16 2026 on validation only (PROTOCOL.md in sauti-recording): steady noise floor (30th percentile per frequency) removed before the features, same weights; highest threshold keeping West China val coughs >= 95% and Coswara val >= 80% caught. Report: benchmarks/chest_check_phone.json"
+  }
+ }
 }

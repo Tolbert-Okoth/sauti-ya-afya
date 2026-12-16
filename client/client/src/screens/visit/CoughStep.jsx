@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useLang } from '../../lib/i18n';
 import useRecorder from '../../lib/useRecorder';
 import { COUGH_MAX_SECONDS, COUGH_MIN_SECONDS } from '../../lib/imci';
+import { guessPhoneMic, pluggedInFound } from '../../lib/inputs';
 import { ChildBar } from './parts';
 
 // Optional cough recording, shown when the caregiver reports cough. Held in the air 25-50 cm from the child's
@@ -9,7 +10,19 @@ import { ChildBar } from './parts';
 export default function CoughStep({ title, right, firstName, cough, setCough, onAnalyse, onBack }) {
   const { t } = useLang();
   const [alert, setAlert] = useState(null);
+  // The cough is recorded in the air with the phone's own microphone, never through a plugged-in chestpiece.
+  const [devices, setDevices] = useState([]);
+  useEffect(() => {
+    const md = navigator.mediaDevices;
+    const refresh = () => md?.enumerateDevices?.().then(setDevices).catch(() => {});
+    refresh();
+    md?.addEventListener?.('devicechange', refresh);
+    return () => md?.removeEventListener?.('devicechange', refresh);
+  }, []);
+  const phoneMic = guessPhoneMic(devices);
   const rec = useRecorder({
+    input: 'phone',
+    deviceId: phoneMic,
     maxSeconds: COUGH_MAX_SECONDS,
     minSeconds: COUGH_MIN_SECONDS,
     onDone: (_, recording) => { setCough(recording); navigator.vibrate?.(120); },
@@ -36,6 +49,7 @@ export default function CoughStep({ title, right, firstName, cough, setCough, on
         </div>
         <p style={{ fontSize: 17, lineHeight: 1.4 }}>{t('coughHow', { name: firstName })}</p>
         <p className="small">{t('coughWhy')}</p>
+        {pluggedInFound(devices) && !phoneMic && <p className="small">{t('coughUnplug')}</p>}
         {alert && <p className="alert" role="alert">{alert}</p>}
         <p className="small" aria-live="polite">
           {active ? t('coughRecording') : cough ? t('coughDone', { s: Math.round(cough.seconds || 0) }) : ''}

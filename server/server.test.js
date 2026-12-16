@@ -97,6 +97,15 @@ test('a save with the caregiver\'s agreement keeps each recording privately, wit
   assert.strictEqual(JSON.stringify(body).includes('evil.example'), false, 'the app cannot plant a link');
 });
 
+test('a saved recording keeps what recorded it', async () => {
+  const form = saveForm('yes');
+  form.append('recording_inputs', '["chestpiece","phone"]');
+  const res = await fetch(`${base}/api/patients`, { method: 'POST', headers: KEY, body: form });
+  assert.strictEqual(res.status, 200);
+  const stored = calls.find((c) => c.sql.includes('INSERT')).params;
+  assert.deepStrictEqual(stored[8].recordings.map((r) => [r.spot, r.input]), [[2, 'chestpiece'], [4, 'phone']]);
+});
+
 test('a save without the agreement keeps no audio', async () => {
   for (const keep of [undefined, 'no']) {
     const res = await fetch(`${base}/api/patients`, { method: 'POST', headers: KEY, body: saveForm(keep) });

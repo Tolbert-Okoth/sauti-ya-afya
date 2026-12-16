@@ -268,8 +268,11 @@ def sound_finding(probs):
 
 
 @torch.no_grad()
-def score_recording(file_path):
+def score_recording(file_path, input_device=None):
     """Decode, denoise and score one recording.
+
+    input_device: "chestpiece" (stethoscope chestpiece + mic), "phone" (bare phone mic) or None (not told).
+    It only picks the not-a-chest check's setting (chest_check.json "inputs"); the lung scores never depend on it.
 
     Returns (calibrated probs {class: p}, usable windows, rejected reason Counter, total windows, noise report,
     raw model probs {class: p}). The calibrated probabilities still sum to 1.
@@ -280,7 +283,7 @@ def score_recording(file_path):
     rejected = Counter(rejected)
     if n_windows == 0:
         raise RecordingUnusable("Recording is too short. Please record at least 5 seconds.", "short")
-    is_chest, _ = chest_check.check(y, CHEST_CHECK)
+    is_chest, _ = chest_check.check(y, CHEST_CHECK, input_device=input_device)
     if not is_chest:
         raise NotChestRecording(NOT_CHEST_MESSAGE)
     if not usable:
@@ -524,8 +527,11 @@ def analyze_cough(file_path):
 
 
 def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=None, cough_path=None, cough_days=None,
-                  spo2=None):
+                  spo2=None, inputs=None):
     """Analyse 1-4 chest-spot recordings of ONE child and classify the child (IMCI-style).
+
+    inputs: optional list, one per recording in file_paths order, of "chestpiece" / "phone" (what recorded it).
+    It is saved on each spot and picks the not-a-chest check's setting; the lung scores never depend on it.
 
     cough_path: optional phone-microphone cough recording. cough_days: days of cough entered by the health worker.
     Both only add prompts (questions for the health worker, prompts.py); prompts never change the assessment, the
@@ -533,16 +539,19 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     pneumonia sign (imci.SEVERE_PNEUMONIA_SIGNS)."""
     spots, scored = [], []      # scored: RAW probabilities per usable spot (the scale the child rules use)
     usable_paths = []           # for the audio breathing rate (a cross-check only; never used to classify)
+    inputs = list(inputs or [])
     for i, path in enumerate(file_paths[:MAX_SPOTS], start=1):
+        device = chest_check.normalize_input(inputs[i - 1] if i <= len(inputs) else None)
         try:
-            probs, usable, rejected, n_windows, _, raw = score_recording(path)
+            probs, usable, rejected, n_windows, _, raw = score_recording(path, input_device=device)
         except (RecordingUnusable, ap.AudioDecodeError) as e:
             spots.append({"spot": i, "usable": False, "reason": getattr(e, "reason", "unusable"),
-                          "problem": getattr(e, "problem", "unreadable"), "message": str(e)})
+                          "problem": getattr(e, "problem", "unreadable"), "message": str(e),
+                          "input": device or "unknown"})
             continue
         scored.append(raw)
         usable_paths.append(path)
-        spots.append({"spot": i, "usable": True, "sound_finding": sound_finding(probs),
+        spots.append({"spot": i, "usable": True, "input": device or "unknown", "sound_finding": sound_finding(probs),
                       "prob_crackles": round(probs["Pneumonia"], 3), "prob_wheeze": round(probs["Asthma"], 3),
                       "prob_normal": round(probs["Normal"], 3),     # calibrated, as in /analyze
                       "prob_stridor": round(probs["Stridor"], 3) if MULTILABEL else None,

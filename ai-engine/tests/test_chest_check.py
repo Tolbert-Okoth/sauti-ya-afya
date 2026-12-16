@@ -155,3 +155,40 @@ def test_api_reports_not_chest_with_retake(tmp_path):
         r = c.post("/analyze", files={"file": ("rec.wav", fh, "audio/wav")})
     job = c.get(f"/status/{r.json()['job_id']}").json()
     assert job["status"] == "failed" and job["retake"] is True and job["reason"] == "not_chest"
+
+
+# --- per-microphone settings ("inputs") -------------------------------------
+
+def test_normalize_input():
+    assert cc.normalize_input("Phone ") == "phone" and cc.normalize_input("chestpiece") == "chestpiece"
+    assert cc.normalize_input("bluetooth") is None and cc.normalize_input(None) is None and cc.normalize_input(3) is None
+
+
+def test_setting_for_overrides_only_the_named_input():
+    params = dict(PARAMS, inputs={"phone": {"threshold": 0.99, "weights": [0] * 7}})
+    assert cc.setting_for(params, "phone")["threshold"] == 0.99
+    assert cc.setting_for(params, "phone")["weights"] == PARAMS["weights"]    # weights cannot be overridden
+    for other in ("chestpiece", None, "unknown"):
+        assert cc.setting_for(params, other)["threshold"] == PARAMS["threshold"]
+    assert cc.setting_for(None, "phone") is None
+
+
+def test_chestpiece_and_untold_verdicts_match_the_shared_setting():
+    for seed in range(3):
+        for y in (chest_like(seed=seed), coughs_in_air(seed=seed)):
+            shared = cc.check(y, PARAMS)
+            assert cc.check(y, PARAMS, input_device="chestpiece") == shared
+            assert cc.check(y, PARAMS, input_device=None) == shared
+
+
+def test_a_looser_phone_threshold_passes_more():
+    y = coughs_in_air(seed=1)
+    _, p = cc.check(y, PARAMS)
+    loose = dict(PARAMS, inputs={"phone": {"threshold": min(1.0, p + 0.01)}})
+    assert bool(cc.check(y, loose, input_device="phone")[0]) is True
+    assert bool(cc.check(y, loose, input_device="chestpiece")[0]) == bool(cc.check(y, PARAMS)[0])
+
+
+def test_floor_relative_features_shape():
+    f = cc.features(chest_like(), SR, floor_percentile=20)
+    assert f is not None and len(f) == len(PARAMS["weights"])

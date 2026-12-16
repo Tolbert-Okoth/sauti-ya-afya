@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { MIN_RECORD_SECONDS, RECORD_SECONDS } from './imci';
-
-// Raw sound: the phone's voice processing removes the quiet lung sounds we need.
-const RAW_AUDIO = { audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } };
+import { audioConstraints, captureInfo } from './inputs';
 
 function pickMime() {
   if (typeof MediaRecorder === 'undefined') return null;
@@ -20,15 +18,21 @@ function extFor(mime) {
 
 // One chest spot at a time, 15 seconds each. levels: recent sound levels (0..1) for the ink ring.
 // maxSeconds / minSeconds: the cough recording uses 60 / 20 (ai-engine/cough.py takes 20-60 s).
-export default function useRecorder({ onDone, onTooShort, onError, maxSeconds = RECORD_SECONDS, minSeconds = MIN_RECORD_SECONDS }) {
+// input: 'chestpiece' or 'phone'; deviceId: the microphone to use ('' = the browser's default).
+// Each finished recording carries `capture` (inputs.captureInfo): the input and the settings the browser applied.
+// onStarted(capture, track): called once recording has begun, so the screen can warn about a wrong microphone.
+export default function useRecorder({
+  onDone, onTooShort, onError, onStarted, maxSeconds = RECORD_SECONDS, minSeconds = MIN_RECORD_SECONDS,
+  input = 'phone', deviceId = '',
+}) {
   const [activeSpot, setActiveSpot] = useState(null);
   const [secondsLeft, setSecondsLeft] = useState(0);
   const [levels, setLevels] = useState([]);
   const refs = useRef({});
-  const handlers = useRef({ onDone, onTooShort, onError });
-  handlers.current = { onDone, onTooShort, onError };
-  const limits = useRef({ maxSeconds, minSeconds });
-  limits.current = { maxSeconds, minSeconds };
+  const handlers = useRef({ onDone, onTooShort, onError, onStarted });
+  handlers.current = { onDone, onTooShort, onError, onStarted };
+  const limits = useRef({ maxSeconds, minSeconds, input, deviceId });
+  limits.current = { maxSeconds, minSeconds, input, deviceId };
 
   const cleanup = useCallback(() => {
     const r = refs.current;
@@ -55,13 +59,18 @@ export default function useRecorder({ onDone, onTooShort, onError, maxSeconds = 
       handlers.current.onError?.('micMissing');
       return;
     }
+    const { input: chosen, deviceId: wanted } = limits.current;
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia(RAW_AUDIO);
-    } catch {
-      handlers.current.onError?.('micDenied');
+      stream = await navigator.mediaDevices.getUserMedia(audioConstraints(wanted));
+    } catch (err) {
+      // The chosen microphone was unplugged since it was picked: say so rather than "not allowed".
+      const gone = wanted && (err?.name === 'OverconstrainedError' || err?.name === 'NotFoundError');
+      handlers.current.onError?.(gone ? 'micGone' : 'micDenied');
       return;
     }
+    const track = stream.getAudioTracks()[0];
+    const settings = track?.getSettings?.() || {};
     const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
     const chunks = [];
     const startedAt = Date.now();
@@ -84,10 +93,12 @@ export default function useRecorder({ onDone, onTooShort, onError, maxSeconds = 
         handlers.current.onTooShort?.(spot);
         return;
       }
-      handlers.current.onDone?.(spot, { blob: new Blob(chunks, { type }), ext: extFor(type), seconds });
+      const capture = captureInfo({ input: chosen, settings, label: track?.label, mime: type, pickedDevice: Boolean(wanted) });
+      handlers.current.onDone?.(spot, { blob: new Blob(chunks, { type }), ext: extFor(type), seconds, capture });
     };
 
     recorder.start();
+    handlers.current.onStarted?.(captureInfo({ input: chosen, settings, label: track?.label, mime, pickedDevice: Boolean(wanted) }), track);
     setActiveSpot(spot);
     setSecondsLeft(limits.current.maxSeconds);
     refs.current.timer = setInterval(() => {

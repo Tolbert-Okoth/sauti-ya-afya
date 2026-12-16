@@ -1,0 +1,186 @@
+{
+ "what": "Not-a-chest check setting for recordings the app tags input=phone (bare phone microphone). Chestpiece and untagged recordings keep the shared setting.",
+ "protocol": "Written before results. Chosen on validation only: SPRSound val chest (800, clean and with simulated phone hiss: 1-4 kHz band and 1-7.9 kHz white noise at SNR 30/20/10 dB vs 100-900 Hz power), West China val coughs, Coswara val participants (archives 20200413 + 20200415). Pick: clean chest rejected <= 0.5%, West China caught >= 95%, Coswara caught >= 80%, then lowest mean rejection of hissed chest at SNR 20. Test reported once.",
+ "chosen": "D_floor30",
+ "phone_setting": {
+  "threshold": 0.9675452554258868,
+  "floor_percentile": 30
+ },
+ "validation": {
+  "A_today": {
+   "floor": null,
+   "threshold": 0.913741863006901,
+   "rates": {
+    "chest_reject_clean": 0.0025,
+    "chest_reject_band30": 0.005,
+    "chest_reject_band20": 0.1938,
+    "chest_reject_band10": 0.8812,
+    "chest_reject_white30": 0.0037,
+    "chest_reject_white20": 0.0675,
+    "chest_reject_white10": 0.6575,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.8554,
+    "coswara_n": 408,
+    "hiss20_mean": 0.1306
+   }
+  },
+  "B_higher_threshold": {
+   "floor": null,
+   "threshold": 0.9591183117560871,
+   "rates": {
+    "chest_reject_clean": 0.0,
+    "chest_reject_band30": 0.0037,
+    "chest_reject_band20": 0.1462,
+    "chest_reject_band10": 0.825,
+    "chest_reject_white30": 0.0025,
+    "chest_reject_white20": 0.04,
+    "chest_reject_white10": 0.5725,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.8015,
+    "coswara_n": 408,
+    "hiss20_mean": 0.0931
+   }
+  },
+  "D_floor10": {
+   "floor": 10,
+   "threshold": 0.9591183117560871,
+   "rates": {
+    "chest_reject_clean": 0.0,
+    "chest_reject_band30": 0.0025,
+    "chest_reject_band20": 0.0963,
+    "chest_reject_band10": 0.7612,
+    "chest_reject_white30": 0.0025,
+    "chest_reject_white20": 0.02,
+    "chest_reject_white10": 0.5,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.8015,
+    "coswara_n": 408,
+    "hiss20_mean": 0.0581
+   }
+  },
+  "C_floor10": {
+   "floor": 10,
+   "threshold": 0.7635571827669699,
+   "rates": {
+    "chest_reject_clean": 0.005,
+    "chest_reject_band30": 0.02,
+    "chest_reject_band20": 0.2375,
+    "chest_reject_band10": 0.9087,
+    "chest_reject_white30": 0.0088,
+    "chest_reject_white20": 0.09,
+    "chest_reject_white10": 0.695,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.9191,
+    "coswara_n": 408,
+    "hiss20_mean": 0.1638
+   }
+  },
+  "D_floor20": {
+   "floor": 20,
+   "threshold": 0.9591183117560871,
+   "rates": {
+    "chest_reject_clean": 0.0,
+    "chest_reject_band30": 0.0025,
+    "chest_reject_band20": 0.0887,
+    "chest_reject_band10": 0.7225,
+    "chest_reject_white30": 0.0025,
+    "chest_reject_white20": 0.0125,
+    "chest_reject_white10": 0.455,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.8015,
+    "coswara_n": 408,
+    "hiss20_mean": 0.0506
+   }
+  },
+  "C_floor20": {
+   "floor": 20,
+   "threshold": 0.7743371458589298,
+   "rates": {
+    "chest_reject_clean": 0.005,
+    "chest_reject_band30": 0.0163,
+    "chest_reject_band20": 0.1888,
+    "chest_reject_band10": 0.8712,
+    "chest_reject_white30": 0.0063,
+    "chest_reject_white20": 0.0737,
+    "chest_reject_white10": 0.6438,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.9216,
+    "coswara_n": 408,
+    "hiss20_mean": 0.1313
+   }
+  },
+  "D_floor30": {
+   "floor": 30,
+   "threshold": 0.9675452554258868,
+   "rates": {
+    "chest_reject_clean": 0.0,
+    "chest_reject_band30": 0.0025,
+    "chest_reject_band20": 0.07,
+    "chest_reject_band10": 0.6775,
+    "chest_reject_white30": 0.0013,
+    "chest_reject_white20": 0.0088,
+    "chest_reject_white10": 0.415,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.8015,
+    "coswara_n": 408,
+    "hiss20_mean": 0.0394
+   }
+  },
+  "C_floor30": {
+   "floor": 30,
+   "threshold": 0.7817598432227499,
+   "rates": {
+    "chest_reject_clean": 0.005,
+    "chest_reject_band30": 0.0125,
+    "chest_reject_band20": 0.1675,
+    "chest_reject_band10": 0.8425,
+    "chest_reject_white30": 0.0075,
+    "chest_reject_white20": 0.0625,
+    "chest_reject_white10": 0.6125,
+    "westchina_caught": 1.0,
+    "westchina_n": 28,
+    "coswara_caught": 0.9314,
+    "coswara_n": 408,
+    "hiss20_mean": 0.115
+   }
+  }
+ },
+ "test_once": {
+  "shared_setting": {
+   "chest_reject_clean": 0.0041,
+   "chest_reject_band30": 0.0107,
+   "chest_reject_band20": 0.1444,
+   "chest_reject_band10": 0.8794,
+   "chest_reject_white30": 0.0057,
+   "chest_reject_white20": 0.0459,
+   "chest_reject_white10": 0.5792,
+   "westchina_caught": 1.0,
+   "westchina_n": 35,
+   "coswara_caught": 0.8702,
+   "coswara_n": 393,
+   "hiss20_mean": 0.0952
+  },
+  "phone_setting": {
+   "chest_reject_clean": 0.0025,
+   "chest_reject_band30": 0.0033,
+   "chest_reject_band20": 0.0451,
+   "chest_reject_band10": 0.5906,
+   "chest_reject_white30": 0.0033,
+   "chest_reject_white20": 0.0164,
+   "chest_reject_white10": 0.3117,
+   "westchina_caught": 1.0,
+   "westchina_n": 35,
+   "coswara_caught": 0.827,
+   "coswara_n": 393,
+   "hiss20_mean": 0.0308
+  }
+ },
+ "limits": "Phone hiss is simulated, not recorded; no Kenyan phone recordings yet. Coswara counts recordings with >= 2 s of sound. Re-check with real phone-mic recordings from Kenyan children."
+}

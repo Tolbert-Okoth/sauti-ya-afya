@@ -199,6 +199,15 @@ Air recordings fooled the lung model: 70 of 99 children's coughs recorded in the
   unknown. Long sustained vowels and a child talking quietly are the misses most likely to get through.
   `CHEST_CHECK=off` switches it off. `/analyze_child` skips spots that fail the check (`reason: "not_chest"` in
   `spots`) and fails only if every spot fails.
+- **Phone microphone setting** (`chest_check.json` → `inputs.phone`, report `benchmarks/chest_check_phone.json`):
+  the app sends `recording_inputs` (one of `chestpiece` / `phone` per file) to `/analyze_child`, and each spot
+  reports its `input`. Phone-mic spots get a looser check: each recording's steady noise floor (30th percentile
+  per frequency) is removed before the 7 numbers are measured, and the threshold is 0.968 instead of 0.914.
+  Chestpiece and untagged spots use the shared setting unchanged, and the input never changes a lung score.
+  Chosen on validation only. On test with simulated phone hiss at SNR 20 dB, good chest recordings rejected fall
+  from 14.4% to 4.5% (1–4 kHz hiss) and 4.6% to 1.6% (white hiss); at SNR 10 dB from 88% to 59% and 58% to 31%.
+  Coughs still caught 100%, Coswara air recordings 83% (shared setting 87%). The hiss is simulated: re-check on
+  real phone-mic recordings from Kenyan children.
 
 ## Too-loud recordings
 

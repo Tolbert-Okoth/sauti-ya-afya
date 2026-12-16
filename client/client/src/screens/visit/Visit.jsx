@@ -147,6 +147,10 @@ export default function Visit() {
       explanation: res.explanation || '',
       ...(Number.isInteger(coughDays) ? { cough_days: coughDays } : {}),
       ...(cough ? { cough_recorded: true } : {}),
+      // How each chest spot was recorded (microphone, browser settings), kept even when the audio is not.
+      ...(positions.some((n) => recordings[n]?.capture) ? {
+        capture: positions.map((n) => ({ spot: n, ...(recordings[n]?.capture || { input: 'unknown' }) })),
+      } : {}),
       prompt_log: promptLogRef.current.slice(),
     },
   });

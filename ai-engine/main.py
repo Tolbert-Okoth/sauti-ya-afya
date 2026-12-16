@@ -1,6 +1,7 @@
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, BackgroundTasks, Header
 from fastapi.middleware.cors import CORSMiddleware
 import gc
+import json
 import logging
 import os
 import secrets
@@ -12,6 +13,7 @@ import uvicorn
 
 from typing import List, Optional
 
+import chest_check
 from analyzer import analyze_audio, analyze_child, RecordingUnusable, MODEL_PATH, MODEL_METRICS, MAX_SPOTS
 from audio_pipeline import AudioDecodeError, PIPELINE_VERSION
 
@@ -175,6 +177,20 @@ async def submit_job(
     return _queue(job_id, background_tasks, background_worker, job_id, temp_path, threshold, symptoms)
 
 
+def parse_recording_inputs(raw, n_files):
+    """recording_inputs form field -> list of "chestpiece"/"phone"/None, one per file (None if not sent).
+    Unknown values become None (the default check); a malformed field or a wrong length is a 400."""
+    if raw is None or raw == "":
+        return None
+    try:
+        values = json.loads(raw)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="recording_inputs must be a JSON list")
+    if not isinstance(values, list) or len(values) != n_files:
+        raise HTTPException(status_code=400, detail="recording_inputs must list one input per recording")
+    return [chest_check.normalize_input(v) for v in values]
+
+
 @app.post("/analyze_child")
 async def submit_child_job(
     background_tasks: BackgroundTasks,
@@ -185,15 +201,19 @@ async def submit_child_job(
     cough_file: Optional[UploadFile] = File(None),
     cough_days: Optional[int] = Form(None, ge=0, le=365),
     spo2: Optional[float] = Form(None, ge=50, le=100),
+    recording_inputs: Optional[str] = Form(None, max_length=200),
     x_api_key: str = Header(default=""),
 ):
     """One child: 1-4 chest-spot recordings + breathing rate + symptoms -> one IMCI-style result.
     cough_file (optional): a 20-60 s phone-microphone recording of the child coughing; adds prompts only.
     cough_days (optional): days of cough entered by the health worker; adds prompts only.
-    spo2 (optional): oxygen saturation (%) from a pulse oximeter; below 90 is a severe pneumonia sign (refer)."""
+    spo2 (optional): oxygen saturation (%) from a pulse oximeter; below 90 is a severe pneumonia sign (refer).
+    recording_inputs (optional): JSON list, one per file, of "chestpiece" or "phone" (what recorded it).
+    Saved on each spot; picks the not-a-chest check's setting; never changes the lung scores."""
     _check_api_key(x_api_key)
     if not 1 <= len(files) <= MAX_SPOTS:
         raise HTTPException(status_code=400, detail=f"Send 1 to {MAX_SPOTS} recordings")
+    inputs = parse_recording_inputs(recording_inputs, len(files))
     job_id = _new_job_id()
     paths = []
     try:
@@ -211,7 +231,7 @@ async def submit_child_job(
     return _queue(job_id, background_tasks, _run_job, job_id, paths,
                   lambda: analyze_child(spot_paths, symptoms=symptoms, age_months=age_months,
                                         breaths_per_minute=breaths_per_minute, cough_path=cough_path,
-                                        cough_days=cough_days, spo2=spo2))
+                                        cough_days=cough_days, spo2=spo2, inputs=inputs))
 
 
 @app.get("/status/{job_id}")

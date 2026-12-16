@@ -52,11 +52,26 @@ function audioFormat(file) {
   return ext ? { ext, mime } : { ext: 'bin', mime: 'application/octet-stream' };
 }
 
+// What recorded each file, as the app sends it: a JSON list in upload order of 'chestpiece' or 'phone'.
+// Anything else (missing, not JSON, wrong length, unknown value) becomes 'unknown' for that file.
+const INPUTS = ['chestpiece', 'phone'];
+function parseInputs(raw, count) {
+  let list = [];
+  try { list = JSON.parse(raw); } catch { list = []; }
+  if (!Array.isArray(list) || list.length !== count) list = [];
+  return Array.from({ length: count }, (_, i) => {
+    const v = typeof list[i] === 'string' ? list[i].trim().toLowerCase() : '';
+    return INPUTS.includes(v) ? v : 'unknown';
+  });
+}
+
 // What the record keeps about one saved recording. No link: the file is fetched by its id.
-function recordingEntry(spot, file, publicId, now = new Date()) {
+// input: what recorded it ('chestpiece', 'phone'); left out when not known.
+function recordingEntry(spot, file, publicId, now = new Date(), input = undefined) {
   const { ext, mime } = audioFormat(file);
   return {
     spot,
+    ...(INPUTS.includes(input) ? { input } : {}),
     store: STORE,
     public_id: publicId,
     format: ext,
@@ -195,6 +210,6 @@ function cloudStore(cloudinary) {
 
 module.exports = {
   FOLDER, STORE, DEFAULT_RETENTION_DAYS, consentGiven, cloudinaryConfigured, savingEnabled, retentionDays,
-  audioFormat, recordingEntry, newPublicId, legacyAsset, recordingList, publicRow, findRecording, assetsOf,
+  INPUTS, parseInputs, audioFormat, recordingEntry, newPublicId, legacyAsset, recordingList, publicRow, findRecording, assetsOf,
   expireRecordings, cloudStore,
 };

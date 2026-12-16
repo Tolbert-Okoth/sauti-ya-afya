@@ -304,6 +304,36 @@ def test_api_child_happy_path_and_limits(client, tmp_path):
     assert c.post("/analyze_child", files=too_many).status_code == 400
 
 
+def test_api_child_saves_each_recording_input(client, tmp_path):
+    c, _ = client
+    path = write_wav(tmp_path / "a.wav", breath_like(10))
+
+    def post(inputs):
+        files = [("files", (f"spot{i}.wav", open(path, "rb"), "audio/wav")) for i in range(2)]
+        data = {"age_months": "30"} if inputs is None else {"age_months": "30", "recording_inputs": inputs}
+        return c.post("/analyze_child", files=files, data=data)
+
+    r = post('["chestpiece", "phone"]')
+    spots = c.get(f"/status/{r.json()['job_id']}").json()["result"]["biomarkers"]["spots"]
+    assert [s["input"] for s in spots] == ["chestpiece", "phone"]
+    none = c.get(f"/status/{post(None).json()['job_id']}").json()["result"]["biomarkers"]["spots"]
+    assert [s["input"] for s in none] == ["unknown", "unknown"]
+    odd = c.get(f"/status/{post('["usb", "phone"]').json()['job_id']}").json()["result"]["biomarkers"]["spots"]
+    assert [s["input"] for s in odd] == ["unknown", "phone"]
+    assert post("not json").status_code == 400
+    assert post('["phone"]').status_code == 400        # one input per recording
+
+
+def test_recording_input_never_changes_the_lung_scores(tmp_path):
+    good = write_wav(tmp_path / "a.wav", breath_like(10))
+    base = analyzer.analyze_child([good, good], age_months=24)["biomarkers"]
+    tagged = analyzer.analyze_child([good, good], age_months=24, inputs=["phone", "chestpiece"])["biomarkers"]
+    strip = lambda b: [{k: v for k, v in s.items() if k != "input"} for s in b["spots"]]
+    assert strip(base) == strip(tagged)
+    for key in ("prob_pneumonia", "prob_asthma", "prob_normal", "sound_finding", "ai_diagnosis"):
+        assert base[key] == tagged[key]
+
+
 # --- v8 front end and multi-label targets -----------------------------------
 
 def test_v5_front_end_shape_volume_and_no_quantisation():
@@ -391,7 +421,7 @@ def test_spot_labels_follow_the_child_call(monkeypatch, tmp_path):
             {"Pneumonia": 0.05, "Asthma": wt - 0.1, "Normal": 0.6, "Stridor": 0.0}]
     calibrated = {"Pneumonia": 0.99, "Asthma": 0.99, "Normal": 0.0, "Stridor": 0.0}   # per-recording reads "both"
     it = iter(raws)
-    monkeypatch.setattr(analyzer, "score_recording", lambda p: (calibrated, [0], {}, 1, None, next(it)))
+    monkeypatch.setattr(analyzer, "score_recording", lambda p, **k: (calibrated, [0], {}, 1, None, next(it)))
     monkeypatch.setattr(analyzer, "_audio_breathing", lambda *a, **k: None)
     r = analyzer.analyze_child(["a", "b", "c"], age_months=24)
     b = r["biomarkers"]
@@ -403,7 +433,7 @@ def test_spot_labels_follow_the_child_call(monkeypatch, tmp_path):
 def _child_with_crackle_scores(monkeypatch, scores):
     it = iter([{"Pneumonia": c, "Asthma": 0.0, "Normal": 0.5, "Stridor": 0.0} for c in scores])
     calibrated = {"Pneumonia": 0.1, "Asthma": 0.1, "Normal": 0.8, "Stridor": 0.0}
-    monkeypatch.setattr(analyzer, "score_recording", lambda p: (calibrated, [0], {}, 1, None, next(it)))
+    monkeypatch.setattr(analyzer, "score_recording", lambda p, **k: (calibrated, [0], {}, 1, None, next(it)))
     monkeypatch.setattr(analyzer, "_audio_breathing", lambda *a, **k: None)
     return analyzer.analyze_child([f"s{i}" for i in range(len(scores))], age_months=24)["biomarkers"]
 

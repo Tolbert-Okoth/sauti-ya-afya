@@ -1,6 +1,7 @@
 // No logins: every request for records carries the clinic access code typed on this phone (lib/access.js).
 import config from '../config';
 import { clearAccessCode, getAccessCode } from './access';
+import { inputsOf } from './inputs.js';
 
 export class ServerAccessError extends Error {
   constructor(code, message) {
@@ -58,6 +59,8 @@ export function savePatient(record, audios = [], keep = false) {
   if (list.length) form.append('keep_recordings', 'yes');
   list.forEach((a) => form.append('files', a.blob, `spot${a.spot}.${a.ext}`));
   if (list.length) form.append('recording_spots', JSON.stringify(list.map((a) => a.spot)));
+  // The microphone behind each kept file, so a saved recording can be split by device without its record.
+  if (list.length) form.append('recording_inputs', JSON.stringify(inputsOf(list)));
   const fields = {
     name: record.name,
     age: record.ageLabel,

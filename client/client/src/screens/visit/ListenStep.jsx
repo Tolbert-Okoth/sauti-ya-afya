@@ -1,7 +1,8 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import Chest, { SPOT_XY } from '../../components/Chest';
 import { useLang } from '../../lib/i18n';
 import useRecorder from '../../lib/useRecorder';
+import { guessChestpiece, loadInputChoice, microphones, pluggedInFound, saveInputChoice } from '../../lib/inputs';
 import { MIN_RECORD_SECONDS, RECORD_SECONDS } from '../../lib/imci';
 import { ChildBar } from './parts';
 
@@ -15,6 +16,56 @@ function Tick() {
   );
 }
 
+// The microphone list, refreshed when one is plugged in or out. Names appear only once the microphone is allowed.
+function useMicrophones() {
+  const [devices, setDevices] = useState([]);
+  const refresh = useCallback(() => {
+    navigator.mediaDevices?.enumerateDevices?.().then(setDevices).catch(() => {});
+  }, []);
+  useEffect(() => {
+    refresh();
+    const md = navigator.mediaDevices;
+    md?.addEventListener?.('devicechange', refresh);
+    return () => md?.removeEventListener?.('devicechange', refresh);
+  }, [refresh]);
+  return [devices, refresh];
+}
+
+// Which microphone records the chest: the stethoscope chestpiece with its plugged-in microphone (main), or the
+// phone's own microphone (fallback). Kept on the phone for the next child.
+function InputPicker({ input, setInput, deviceId, setDeviceId, devices, disabled }) {
+  const { t } = useLang();
+  const mics = microphones(devices);
+  const named = mics.some((m) => !m.label.startsWith('Microphone '));
+  return (
+    <div style={{ display: 'grid', gap: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+        <span className="small" id="input-label" style={{ color: 'var(--ink)', fontWeight: 600 }}>{t('inputLabel')}</span>
+        <div className="lang-toggle" role="group" aria-labelledby="input-label">
+          {['chestpiece', 'phone'].map((k) => (
+            <button key={k} type="button" aria-pressed={input === k} disabled={disabled} onClick={() => setInput(k)}>
+              {t(k === 'chestpiece' ? 'inputChestpiece' : 'inputPhone')}
+            </button>
+          ))}
+        </div>
+      </div>
+      {input === 'chestpiece' && mics.length > 1 && (
+        <label className="small" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {t('inputWhichMic')}
+          <select value={deviceId} disabled={disabled} onChange={(e) => setDeviceId(e.target.value)}
+            style={{ height: 36, border: '2px solid var(--ink)', borderRadius: 10, background: 'var(--white)', maxWidth: 200 }}>
+            <option value="">{t('inputPhoneDefault')}</option>
+            {mics.map((m) => <option key={m.deviceId} value={m.deviceId}>{m.label}</option>)}
+          </select>
+        </label>
+      )}
+      {input === 'chestpiece' && named && !pluggedInFound(devices) && (
+        <p className="small">{t('inputChestpieceNotSeen')}</p>
+      )}
+    </div>
+  );
+}
+
 // keep / setKeep: whether the caregiver agreed that the recordings may be kept. Unticked, only the result is saved.
 // saving: { saving, days } from the server's access check. The box is offered only when the server keeps recordings.
 export default function ListenStep({
@@ -23,8 +74,26 @@ export default function ListenStep({
   const { t } = useLang();
   const [alert, setAlert] = useState(null);
   const [lastDone, setLastDone] = useState(null);
+  const [devices, refreshDevices] = useMicrophones();
+  const [choice, setChoice] = useState(loadInputChoice);
+  const { input } = choice;
+  // The chestpiece uses the picked (or plugged-in) microphone; the phone microphone uses the browser's default.
+  const chestId = choice.deviceId || guessChestpiece(devices);
+  const deviceId = input === 'chestpiece' && microphones(devices).some((m) => m.deviceId === chestId) ? chestId : '';
+  const update = (next) => {
+    const merged = { ...choice, ...next };
+    setChoice(merged);
+    saveInputChoice(merged);
+  };
 
   const rec = useRecorder({
+    input,
+    deviceId,
+    onStarted: (capture) => {
+      refreshDevices();       // names show only once the microphone is allowed
+      if (!capture.processing_off) setAlert(t('processingOn'));
+      else if (input === 'chestpiece' && capture.device_kind === 'builtin') setAlert(t('chestpieceIsPhoneMic'));
+    },
     onDone: (spot, recording) => {
       setRecordings((prev) => ({ ...prev, [spot]: recording }));
       setLastDone(spot);
@@ -65,7 +134,7 @@ export default function ListenStep({
     onAnalyse();
   };
 
-  let message = t('listenIdle');
+  let message = t(input === 'phone' ? 'listenIdle' : 'listenIdleChestpiece');
   if (active) message = t('listenRecording', { n: active });
   else if (!nextSpot) message = t('listenDone');
 
@@ -81,6 +150,14 @@ export default function ListenStep({
             0:{String(seconds).padStart(2, '0')}
           </span>
         </div>
+        <InputPicker
+          input={input}
+          setInput={(k) => update({ input: k })}
+          deviceId={deviceId}
+          setDeviceId={(id) => update({ deviceId: id })}
+          devices={devices}
+          disabled={Boolean(active)}
+        />
         <div className="listen-figure">
           <Chest
             width={288}

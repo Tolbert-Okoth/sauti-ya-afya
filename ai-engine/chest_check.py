@@ -64,11 +64,13 @@ def _band(p, freqs, a, b):
     return p[:, (freqs >= a) & (freqs < b)].sum() + 1e-12
 
 
-def features(y, sample_rate=16000):
+def features(y, sample_rate=16000, floor_percentile=None):
     """Feature vector (len(FEATURE_NAMES)) for a mono float signal, or None if it is too short or silent.
 
     Below 100 Hz is ignored on purpose: phones and many stethoscopes cut it, so it says more about the
     device than about where the sound came from.
+    floor_percentile: if set, each frequency's steady noise floor (that percentile of its power over the
+    recording) is subtracted before the spectral features, so steady hiss does not read as air sound.
     """
     y = np.asarray(y, dtype=np.float64)
     if len(y) < MIN_SECONDS * sample_rate:
@@ -81,6 +83,8 @@ def features(y, sample_rate=16000):
         return None
     fr = _frames(x, FRAME, HOP) * np.hanning(FRAME)
     power = np.abs(np.fft.rfft(fr, axis=1)) ** 2
+    if floor_percentile is not None:
+        power = np.maximum(power - np.percentile(power, floor_percentile, axis=0, keepdims=True), 0.0)
     freqs = np.fft.rfftfreq(FRAME, 1 / GATE_RATE)
     in_range = (freqs >= 100) & (freqs < 3800)
     energy = power[:, in_range].sum(axis=1) + 1e-12
@@ -114,11 +118,36 @@ def probability_not_chest(params, feats):
     return 1.0 / (1.0 + np.exp(-logit))
 
 
-def check(y, params, sample_rate=16000):
-    """(is_chest_recording, probability_not_chest). Too-short or silent audio passes (other checks handle it)."""
+INPUTS = ("chestpiece", "phone")
+
+
+def normalize_input(value):
+    """"chestpiece" / "phone" (case and spaces ignored), anything else -> None (use the shared setting)."""
+    v = str(value).strip().lower() if isinstance(value, str) else None
+    return v if v in INPUTS else None
+
+
+def setting_for(params, input_device=None):
+    """The check's settings for one microphone. chest_check.json may hold per-input overrides under "inputs"
+    (e.g. {"phone": {"threshold": 0.97}}); an input without one, or no input, uses the shared settings.
+    Only "threshold" and "floor_percentile" can be overridden: the weights stay the same."""
+    if params is None:
+        return None
+    override = (params.get("inputs") or {}).get(input_device) or {}
+    out = dict(params)
+    for key in ("threshold", "floor_percentile"):
+        if key in override:
+            out[key] = override[key]
+    return out
+
+
+def check(y, params, sample_rate=16000, input_device=None):
+    """(is_chest_recording, probability_not_chest). Too-short or silent audio passes (other checks handle it).
+    input_device: "chestpiece", "phone" or None; picks that microphone's setting (setting_for)."""
+    params = setting_for(params, input_device)
     if params is None:
         return True, None
-    feats = features(y, sample_rate)
+    feats = features(y, sample_rate, params.get("floor_percentile"))
     if feats is None:
         return True, None
     p = probability_not_chest(params, feats)
