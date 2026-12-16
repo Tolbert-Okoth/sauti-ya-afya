@@ -20,7 +20,7 @@ The clinic side has a **queue** grouped by IMCI band (with the chest map, scores
 
 ### Recording setup
 
-The intended main setup is a **stethoscope chestpiece with a small microphone plugged into the phone**; the **phone's own microphone pressed on the back** is the fallback. The app records raw audio (the browser's noise suppression, echo cancellation and automatic gain are off). Support for choosing between the two in the app is being added. Neither setup has been tested on children yet.
+The intended main setup is a **stethoscope chestpiece with a small microphone plugged into the phone**; the **phone's own microphone pressed on the back** is the fallback. The app records raw audio (the browser's noise suppression, echo cancellation and automatic gain are off). Before recording, the health worker picks Chestpiece or Phone mic (and, where the phone lists more than one, which microphone); each recording keeps that choice so results can later be split by device, and phone-mic recordings get a looser not-a-chest check so phone hiss rejects fewer good recordings. Neither setup has been tested on children yet.
 
 ## Results so far (held-out test children, stethoscope recordings)
 
