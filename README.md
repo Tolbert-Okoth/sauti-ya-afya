@@ -22,6 +22,38 @@ The clinic side has a **queue** grouped by IMCI band (with the chest map, scores
 
 The intended main setup is a **stethoscope chestpiece with a small microphone plugged into the phone**; the **phone's own microphone pressed on the back** is the fallback. The app records raw audio (the browser's noise suppression, echo cancellation and automatic gain are off). Before recording, the health worker picks Chestpiece or Phone mic (and, where the phone lists more than one, which microphone); each recording keeps that choice so results can later be split by device, and phone-mic recordings get a looser not-a-chest check so phone hiss rejects fewer good recordings. Neither setup has been tested on children yet.
 
+## Screen designs
+
+> **These are design mockups, not screenshots of the running app.** They were drawn on 13 December 2026 with made-up children, places and numbers, and turned into images from the design files. The built app follows the same layout and colours, but it changed after these were drawn (see the list below the pictures).
+
+<table>
+<tr>
+<td align="center"><img src="docs/mockups/01-today.png" width="180" alt="Design mockup: today's list of children seen on the phone"><br><sub>Today</sub></td>
+<td align="center"><img src="docs/mockups/02-child.png" width="180" alt="Design mockup: entering the child's details"><br><sub>Child</sub></td>
+<td align="center"><img src="docs/mockups/03-breaths.png" width="180" alt="Design mockup: one-minute breath count"><br><sub>Breaths</sub></td>
+<td align="center"><img src="docs/mockups/04-danger-signs.png" width="180" alt="Design mockup: danger signs with a refer-urgently warning"><br><sub>Danger signs</sub></td>
+</tr>
+<tr>
+<td align="center"><img src="docs/mockups/05-listen.png" width="180" alt="Design mockup: recording spot 3 on the child's back"><br><sub>Listen</sub></td>
+<td align="center"><img src="docs/mockups/06-result-review.png" width="180" alt="Design mockup: result, clinician review"><br><sub>Result: review</sub></td>
+<td align="center"><img src="docs/mockups/07-result-refer.png" width="180" alt="Design mockup: result, refer urgently for possible stridor"><br><sub>Result: refer urgently</sub></td>
+<td align="center"><img src="docs/mockups/08-result-home.png" width="180" alt="Design mockup: result, home care"><br><sub>Result: home care</sub></td>
+</tr>
+</table>
+
+<img src="docs/mockups/09-clinic-trends.png" width="720" alt="Design mockup: clinic trends page with example counts by band and county">
+
+<sub>Clinic trends page (design mockup, example figures).</sub>
+
+How the built app differs from these designs:
+
+- It opens with a **clinic access code**; the designs still say "no sign-in".
+- **Danger signs** also has grunting, a pulse oximeter (SpO2) box and the young-infant signs for babies under 2 months.
+- **Listen** first asks whether a chestpiece or the phone mic is in use, and has a box for the caregiver's agreement to keep the recordings.
+- When the caregiver reports a cough, an optional **cough** recording step follows the chest.
+- The **result** also shows the breathing rate estimated from the audio beside the hand count, and up to three prompts for the health worker.
+- The clinic queue screen exists in the app but is not shown here, because its design is out of date in several places.
+
 ## Results so far (held-out test children, stethoscope recordings)
 
 All numbers are on SPRSound test children the models never saw in training: **1,212 usable recordings from 211 children** (the not-a-chest check removed 5 of 1,219 and 2 more had no usable window). 95% intervals resample whole children. Engine as on `main`: model v8 for crackles and stridor, model v7 for wheeze, calibrated scores, the two-spot crackle rule.
