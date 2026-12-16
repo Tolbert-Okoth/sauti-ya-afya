@@ -150,6 +150,11 @@ def main():
     p.add_argument('--threads', type=int, default=os.cpu_count())
     p.add_argument('--model-out', default=MODEL_PATH)
     p.add_argument('--smoke', type=int, default=0, help='use only the first N recordings of each split (code check)')
+    p.add_argument('--soft-crackle-negatives', type=float, default=0.0,
+                   help='crackle target for windows without annotated crackles in children who have crackles in some '
+                        'recording (likely missed crackles); 0 keeps hard labels')
+    p.add_argument('--mixup', type=float, default=0.0, help='mixup Beta(alpha, alpha) on inputs and targets; 0 = off')
+    p.add_argument('--mixup-prob', type=float, default=0.5, help='share of batches that are mixed')
     args = p.parse_args()
 
     torch.set_num_threads(args.threads)
@@ -169,16 +174,20 @@ def main():
 
     t0 = time.time()
     cache = f"{os.path.splitext(args.model_out)[0]}.train_cache_{args.frontend}_n{args.noise_copies}_s{args.seed}.pt"
+    crackle_children = {r['patient'] for r in splits['train']
+                        if recording_findings(r['event_types'])[FINDING_NAMES.index('crackle')]}
     if os.path.exists(cache):
-        x_train, y_train = torch.load(cache)
+        loaded = torch.load(cache)
+        x_train, y_train = loaded[0], loaded[1]
+        in_crackle_child = loaded[2] if len(loaded) > 2 else None
         print(f"Loaded training windows from {cache}", flush=True)
     else:
         train_feats = featurise(splits['train'], args.frontend, args.noise_aug_dir, args.noise_copies, args.seed)
-        xs, ys = [], []
-        for items in train_feats:
+        xs, ys, kid = [], [], []
+        for r, items in zip(splits['train'], train_feats):
             for x, y, _ in items:
                 if y is not None:
-                    xs.append(x); ys.append(y)
+                    xs.append(x); ys.append(y); kid.append(r['patient'] in crackle_children)
         del train_feats
         # copy into one preallocated tensor while releasing the per-window tensors (avoids holding two copies)
         x_train = torch.empty((len(xs),) + tuple(xs[0].shape), dtype=xs[0].dtype)
@@ -186,9 +195,19 @@ def main():
         for i in range(len(x_train)):
             x_train[i] = xs.pop()
         y_train = torch.tensor(ys, dtype=torch.float32)
-        torch.save((x_train, y_train), cache)
+        in_crackle_child = torch.tensor(kid, dtype=torch.bool)
+        torch.save((x_train, y_train, in_crackle_child), cache)
     feats = {'val': featurise(splits['val'], args.frontend), 'test': featurise(splits['test'], args.frontend)}
-    pos = y_train.sum(0)
+    pos = (y_train > 0.5).sum(0).float()
+    softened = 0
+    if args.soft_crackle_negatives > 0:
+        assert in_crackle_child is not None, 'cache lacks child flags: delete it and featurise again'
+        j = FINDING_NAMES.index('crackle')
+        mask = in_crackle_child & (y_train[:, j] < 0.5)
+        y_train[mask, j] = args.soft_crackle_negatives
+        softened = int(mask.sum())
+        print(f"Soft crackle negatives: {softened} windows of {len(crackle_children)} crackle children set to "
+              f"{args.soft_crackle_negatives}", flush=True)
     pos_weight = torch.clamp(torch.sqrt((len(y_train) - pos) / pos.clamp(min=1)), 1.0, args.max_pos_weight)
     print(f"Featurised in {time.time() - t0:.0f} s. Training windows {len(y_train)}, positives "
           f"{dict(zip(FINDING_NAMES, pos.int().tolist()))}, pos_weight {[round(v, 2) for v in pos_weight.tolist()]}",
@@ -216,7 +235,12 @@ def main():
         model.train()
         t1, total = time.time(), 0.0
         for xb, yb in loader:
-            xb = spec_augment(to_input(xb, args.frontend), args.frontend)
+            xb = to_input(xb, args.frontend)
+            if args.mixup > 0 and random.random() < args.mixup_prob:
+                lam = float(np.random.beta(args.mixup, args.mixup))
+                perm = torch.randperm(len(yb))
+                xb, yb = lam * xb + (1 - lam) * xb[perm], lam * yb + (1 - lam) * yb[perm]
+            xb = spec_augment(xb, args.frontend)
             optimizer.zero_grad()
             loss = criterion(model(xb), yb)
             loss.backward()
@@ -244,6 +268,8 @@ def main():
         'pos_weight': [round(v, 3) for v in pos_weight.tolist()], 'training_windows': len(y_train),
         'noise_augmentation': {'dir': os.path.basename(os.path.normpath(args.noise_aug_dir)) if args.noise_aug_dir else None,
                                'synthetic': list(SYNTHETIC), 'copies': args.noise_copies, 'snr_db': [0, 20]},
+        'label_softening': {'soft_crackle_negatives': args.soft_crackle_negatives, 'windows_softened': softened},
+        'mixup': {'alpha': args.mixup, 'prob': args.mixup_prob},
         'split': {'manifest': os.path.basename(args.split_manifest), 'anonymised': args.anonymised},
         'history': history,
         'validation_auc_used_for_epoch_selection': history[best_epoch - 1]['val_auc'],
