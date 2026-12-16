@@ -404,6 +404,13 @@ MAX_SPOTS = 4
 # The strength is shown beside the finding only: it never changes the call, the assessment, the risk level or referral.
 CLEAR_FROM = {f: CALIBRATION["child_rules"][k].get("clear_from")
               for f, k in (("crackles", "crackle"), ("wheeze", "wheeze"))}
+# Two-spot crackle rule (Dec 16, benchmarks/two_spot_rule.json): with 2+ usable spots, crackles are called when one
+# spot reaches clear_from (0.61) or at least two spots reach two_spot_threshold (0.31). A visit with one usable spot
+# keeps the max rule (>= 0.45). Most false crackle calls were one weak spot alone; real crackles are usually heard at
+# more than one spot. Chosen on VALIDATION children; test children (212): false alarms 15.9% -> 13.3% (not beyond
+# chance alone), sensitivity 0.656 -> 0.645; over all 340 val+test children by 5-fold CV: 18.3% -> 14.1%.
+# Absent from the calibration file -> the plain combine/threshold rule.
+CRACKLE_TWO_SPOT = CALIBRATION["child_rules"]["crackle"].get("two_spot_threshold")
 
 
 def call_strength(score, threshold, clear_from):
@@ -411,6 +418,16 @@ def call_strength(score, threshold, clear_from):
     if score < threshold or clear_from is None:
         return None
     return "clear" if score >= clear_from else "weak"
+
+
+def crackle_child_call(values):
+    """(called, spot_cut) for the child's crackle call from the spots' raw crackle scores.
+
+    spot_cut is the score from which a spot counts toward the call (used for the spot labels)."""
+    top = sorted(values, reverse=True)
+    if CRACKLE_TWO_SPOT is None or len(top) < 2:
+        return combine_spots(top, CRACKLE_COMBINE) >= CRACKLE_THRESHOLD, CRACKLE_THRESHOLD
+    return top[0] >= CLEAR_FROM["crackles"] or top[1] >= CRACKLE_TWO_SPOT, CRACKLE_TWO_SPOT
 
 
 def combine_spots(values, strategy):
@@ -539,12 +556,13 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
 
     crackle_score = combine_spots([p["Pneumonia"] for p in scored], CRACKLE_COMBINE)
     wheeze_score = combine_spots([p["Asthma"] for p in scored], WHEEZE_COMBINE)
-    crackles, wheeze = crackle_score >= CRACKLE_THRESHOLD, wheeze_score >= WHEEZE_THRESHOLD
+    crackles, crackle_cut = crackle_child_call([p["Pneumonia"] for p in scored])
+    wheeze = wheeze_score >= WHEEZE_THRESHOLD
     # Spot labels follow the child call: a spot shows a finding only when the child is called for it AND that
     # spot's raw score reaches the child threshold. Below that it shows nothing, so the chest figure and the
     # "heard at" list never name a finding the child result does not have. Display only.
     for spot, raw in zip((s for s in spots if s["usable"]), scored):
-        sc, sw = crackles and raw["Pneumonia"] >= CRACKLE_THRESHOLD, wheeze and raw["Asthma"] >= WHEEZE_THRESHOLD
+        sc, sw = crackles and raw["Pneumonia"] >= crackle_cut, wheeze and raw["Asthma"] >= WHEEZE_THRESHOLD
         spot["sound_finding"] = ("crackles and wheeze" if sc and sw else "crackles" if sc
                                  else "wheeze" if sw else "normal")
     stridor_score = max(s["prob_stridor"] for s in spots if s["usable"]) if MULTILABEL else None
@@ -591,7 +609,9 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "stridor_flag": bool(stridor_heard),
             # How sure a yes call is: "weak" (just above the threshold, often a false alarm), "clear", or None
             # (not called, or no validated band for that finding). Display only.
-            "call_strength": {"crackles": call_strength(crackle_score, CRACKLE_THRESHOLD, CLEAR_FROM["crackles"]),
+            # A two-spot crackle call can sit below 0.45, so crackle strength follows the call itself.
+            "call_strength": {"crackles": (None if not crackles or CLEAR_FROM["crackles"] is None
+                                           else "clear" if crackle_score >= CLEAR_FROM["crackles"] else "weak"),
                               "wheeze": call_strength(wheeze_score, WHEEZE_THRESHOLD, CLEAR_FROM["wheeze"])},
             "spots": spots,
             "age_months": age_months,
@@ -606,6 +626,9 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
             "spo2": spo2,
             "oxygen_low": oxygen_low,
             "thresholds": {"crackles": [CRACKLE_COMBINE, CRACKLE_THRESHOLD], "wheeze": [WHEEZE_COMBINE, WHEEZE_THRESHOLD],
+                           # Two-spot crackle rule: [one spot from, two spots from]; None when not in use.
+                           "crackles_two_spot": ([CLEAR_FROM["crackles"], CRACKLE_TWO_SPOT]
+                                                 if CRACKLE_TWO_SPOT is not None else None),
                            "scores": "raw", **({"stridor": ["max", STRIDOR_THRESHOLD, "calibrated"]} if MULTILABEL else {})},
             # Phone cough recording, if one was sent (None otherwise). See analyze_cough / cough.cough_summary.
             "cough": cough_result,

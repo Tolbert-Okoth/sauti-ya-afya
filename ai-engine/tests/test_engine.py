@@ -400,6 +400,33 @@ def test_spot_labels_follow_the_child_call(monkeypatch, tmp_path):
     assert b["spots"][0]["prob_crackles"] == 0.99          # scores themselves are untouched
 
 
+def _child_with_crackle_scores(monkeypatch, scores):
+    it = iter([{"Pneumonia": c, "Asthma": 0.0, "Normal": 0.5, "Stridor": 0.0} for c in scores])
+    calibrated = {"Pneumonia": 0.1, "Asthma": 0.1, "Normal": 0.8, "Stridor": 0.0}
+    monkeypatch.setattr(analyzer, "score_recording", lambda p: (calibrated, [0], {}, 1, None, next(it)))
+    monkeypatch.setattr(analyzer, "_audio_breathing", lambda *a, **k: None)
+    return analyzer.analyze_child([f"s{i}" for i in range(len(scores))], age_months=24)["biomarkers"]
+
+
+@pytest.mark.parametrize("scores,called,labels,strength", [
+    ([0.50, 0.10, 0.05], False, ["normal"] * 3, None),                         # one weak spot alone: no call
+    ([0.50, 0.35, 0.05], True, ["crackles", "crackles", "normal"], "weak"),    # two spots >= 0.31
+    ([0.40, 0.33], True, ["crackles", "crackles"], "weak"),                    # two-spot call below 0.45
+    ([0.65, 0.10], True, ["crackles", "normal"], "clear"),                     # one clear spot is enough
+    ([0.50], True, ["crackles"], "weak"),                                      # one usable spot: max >= 0.45
+    ([0.40], False, ["normal"], None),
+])
+def test_two_spot_crackle_rule(monkeypatch, scores, called, labels, strength):
+    """Two-spot rule (benchmarks/two_spot_rule.json): with 2+ spots, one spot >= 0.61 or two spots >= 0.31."""
+    assert analyzer.CRACKLE_TWO_SPOT == 0.31 and analyzer.CLEAR_FROM["crackles"] == 0.61
+    b = _child_with_crackle_scores(monkeypatch, scores)
+    assert ("crackles" in b["sound_finding"]) is called
+    assert [s["sound_finding"] for s in b["spots"]] == labels
+    assert b["call_strength"]["crackles"] == strength
+    assert b["prob_pneumonia"] == max(scores)                                  # still the highest spot score
+    assert b["thresholds"]["crackles_two_spot"] == [0.61, 0.31]
+
+
 # --- problem codes, severe pneumonia signs, young infants (Dec 16) ------------
 
 def test_unusable_recordings_carry_a_problem_code(tmp_path):

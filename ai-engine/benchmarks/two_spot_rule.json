@@ -1,0 +1,96 @@
+{
+ "rule": "crackles: with 2+ usable spots, one spot >= 0.61 or two spots >= 0.31 (raw v8 scores); one usable spot keeps max >= 0.45",
+ "chosen_on": "validation children (simulated visits of up to 4 spots, 200 draws per child), shipped validation sensitivity held",
+ "metrics": "child crackle sensitivity and false alarms (children without crackles called crackles); 95% CI from child bootstrap",
+ "validation": {
+  "shipped_sens_fa": [
+   0.81,
+   0.2225
+  ],
+  "two_spot": {
+   "sens": 0.819,
+   "fa": 0.1418,
+   "sens_change_ci": [
+    -0.069,
+    0.088
+   ],
+   "fa_change_ci_pts": [
+    -13.8,
+    -2.7
+   ],
+   "extra": "[0.31, 0.31]"
+  }
+ },
+ "test_once": {
+  "shipped_sens_fa": [
+   0.656,
+   0.159
+  ],
+  "two_spot": {
+   "sens": 0.645,
+   "fa": 0.1327,
+   "sens_change_ci": [
+    -0.03,
+    0.007
+   ],
+   "fa_change_ci_pts": [
+    -6.2,
+    0.9
+   ],
+   "extra": "[0.31, 0.31]"
+  },
+  "pre_set_bar": "false-alarm drop with CI excluding 0 and sensitivity >= 0.64: NOT met (CI -6.2 to +0.9 pts)"
+ },
+ "cv_all_340_children": {
+  "children": 340,
+  "crackle_children": 91,
+  "shipped": [
+   0.724,
+   0.1829
+  ],
+  "r3_cv": [
+   0.733,
+   0.1412
+  ],
+  "sens_change_ci": [
+   -0.03,
+   0.051
+  ],
+  "fa_change_ci_pts": [
+   -7.4,
+   -1.2
+  ],
+  "cutoffs_picked": [
+   [
+    0.3,
+    0.31,
+    0.32,
+    0.28,
+    0.3
+   ],
+   [
+    0.3,
+    0.27,
+    0.32,
+    0.3,
+    0.3
+   ],
+   [
+    0.29,
+    0.3,
+    0.32,
+    0.3,
+    0.31
+   ],
+   [
+    0.27,
+    0.31,
+    0.3,
+    0.3,
+    0.32
+   ]
+  ]
+ },
+ "recording_level": "unchanged: /analyze does not use child rules (macro 0.686, recording crackle false alarms 14.7%)",
+ "notes": "Most false crackle calls were one weak spot alone (benchmarks for the breakdown: project notes, Dec 16). Shipped on a branch first because the test drop alone was not beyond chance."
+}

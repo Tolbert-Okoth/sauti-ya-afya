@@ -32,7 +32,8 @@
    "strategy": "max",
    "threshold": 0.45,
    "scores": "raw",
-   "clear_from": 0.61
+   "clear_from": 0.61,
+   "two_spot_threshold": 0.31
   },
   "wheeze": {
    "strategy": "top2_mean",

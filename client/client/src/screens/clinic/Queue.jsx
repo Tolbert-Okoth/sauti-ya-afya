@@ -77,6 +77,7 @@ function CaseView({ record, onResolved }) {
   const wa = whatsappNumber(record.phone);
   const thresholds = bm.thresholds || {};
   const c = thresholds.crackles?.[1] ?? 0.45;
+  const [c1, c2] = thresholds.crackles_two_spot ?? [c, c];
   const w = thresholds.wheeze?.[1] ?? 0.32;
   const recs = (bm.recordings || []).filter((r) => r && r.saved).sort((a, b) => a.spot - b.spot);
 
@@ -131,7 +132,7 @@ function CaseView({ record, onResolved }) {
                 ))}
               </tbody>
             </table>
-            <p className="small" style={{ marginTop: 8 }}>{t('scoresNote', { c, w })}</p>
+            <p className="small" style={{ marginTop: 8 }}>{t('scoresNote', { c, c1, c2, w })}</p>
           </div>
         )}
         {explanation && <p style={{ fontSize: 15, lineHeight: 1.45 }}>{explanation}</p>}

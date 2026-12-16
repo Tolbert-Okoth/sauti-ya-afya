@@ -397,7 +397,10 @@ compute), and the wheeze score is v7's `Asthma` probability. Calibration is Plat
 validation recordings (`calibrate_multilabel.py --wheeze-from-v7`). Single-recording decision: crackles ≥ 0.30,
 wheeze ≥ 0.26, "Low risk" needs normal = (1 − crackles)(1 − wheeze) ≥ max(admin threshold, 0.83). Stridor ≥ 0.14
 gives "Possible stridor - confirm and refer urgently" with risk **High**; per child, any spot at or above it does
-the same. Child rules (raw scores): crackles max spot ≥ 0.45, wheeze mean of 2 highest ≥ 0.32 (v7's rule).
+the same. Child rules (raw scores): crackles max spot ≥ 0.45, wheeze mean of 2 highest ≥ 0.32 (v7's rule). Two-spot crackle
+rule (Dec 16, `benchmarks/two_spot_rule.json`): with 2+ usable spots, crackles need one spot ≥ 0.61 or two spots ≥ 0.31;
+a single usable spot keeps ≥ 0.45. Test children: false alarms 15.9% → 13.3%, sensitivity 0.656 → 0.645 (not beyond
+chance alone); 5-fold CV over all 340 val+test children: 18.3% → 14.1% (CI −7.4 to −1.2 pts).
 
 Test, 1,219 recordings from 212 children (`benchmarks/retrain_v8_hybrid.json`; v7 values in brackets): normal
 recordings flagged as crackles 14.7% (18.0%), crackle sensitivity 0.65 (0.64), precision 0.47 (0.42), crackle AUC
