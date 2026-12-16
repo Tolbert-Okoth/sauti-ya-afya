@@ -501,6 +501,13 @@ def analyze_child(file_paths, symptoms="", age_months=None, breaths_per_minute=N
     crackle_score = combine_spots([p["Pneumonia"] for p in scored], CRACKLE_COMBINE)
     wheeze_score = combine_spots([p["Asthma"] for p in scored], WHEEZE_COMBINE)
     crackles, wheeze = crackle_score >= CRACKLE_THRESHOLD, wheeze_score >= WHEEZE_THRESHOLD
+    # Spot labels follow the child call: a spot shows a finding only when the child is called for it AND that
+    # spot's raw score reaches the child threshold. Below that it shows nothing, so the chest figure and the
+    # "heard at" list never name a finding the child result does not have. Display only.
+    for spot, raw in zip((s for s in spots if s["usable"]), scored):
+        sc, sw = crackles and raw["Pneumonia"] >= CRACKLE_THRESHOLD, wheeze and raw["Asthma"] >= WHEEZE_THRESHOLD
+        spot["sound_finding"] = ("crackles and wheeze" if sc and sw else "crackles" if sc
+                                 else "wheeze" if sw else "normal")
     stridor_score = max(s["prob_stridor"] for s in spots if s["usable"]) if MULTILABEL else None
     stridor_heard = MULTILABEL and stridor_score >= STRIDOR_THRESHOLD
     present, danger = parse_symptoms(symptoms)

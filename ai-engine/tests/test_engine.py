@@ -379,3 +379,21 @@ def test_call_strength_is_display_only():
     a = analyzer.classify_child(True, False, False, 24, [], [])
     b = analyzer.classify_child(True, False, False, 24, [], [])
     assert a == b
+
+
+def test_spot_labels_follow_the_child_call(monkeypatch, tmp_path):
+    """A spot names a finding only if the child is called for it and the spot reaches the child threshold.
+    Here spot 1 is over the per-recording crackle cut but under the child crackle threshold: no crackle label."""
+    ct, wt = analyzer.CRACKLE_THRESHOLD, analyzer.WHEEZE_THRESHOLD
+    raws = [{"Pneumonia": ct - 0.06, "Asthma": wt + 0.4, "Normal": 0.2, "Stridor": 0.0},
+            {"Pneumonia": 0.05, "Asthma": wt + 0.2, "Normal": 0.4, "Stridor": 0.0},
+            {"Pneumonia": 0.05, "Asthma": wt - 0.1, "Normal": 0.6, "Stridor": 0.0}]
+    calibrated = {"Pneumonia": 0.99, "Asthma": 0.99, "Normal": 0.0, "Stridor": 0.0}   # per-recording reads "both"
+    it = iter(raws)
+    monkeypatch.setattr(analyzer, "score_recording", lambda p: (calibrated, [0], {}, 1, None, next(it)))
+    monkeypatch.setattr(analyzer, "_audio_breathing", lambda *a, **k: None)
+    r = analyzer.analyze_child(["a", "b", "c"], age_months=24)
+    b = r["biomarkers"]
+    assert b["sound_finding"] == "wheeze"
+    assert [s["sound_finding"] for s in b["spots"]] == ["wheeze", "wheeze", "normal"]
+    assert b["spots"][0]["prob_crackles"] == 0.99          # scores themselves are untouched
