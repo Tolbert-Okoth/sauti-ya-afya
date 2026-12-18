@@ -142,6 +142,19 @@ Settings, by name only (put values in each part's own `.env`, never in the repo)
 
 Tests: `python -m pytest -q tests` in `ai-engine/`, `npm test` in `server/` and in `client/client/`.
 
+## Licence
+
+Copyright (C) 2026 Tolbert Okoth Asumba.
+
+The source code in this repository is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You may use, change and share it, but if you run a changed version for others, including over a network, you must publish your changed source under the same licence and keep this copyright notice.
+
+The licence does **not** cover:
+
+- **Trained model weights** (the `.pth` files and any later versions). All rights reserved. No use, copying or redistribution without written permission from the author.
+- **Clinical data** (recordings and clinical details collected in pilots or studies). These belong to the partner institutions and are governed by their ethics approvals and data agreements, not by this licence.
+
+Public datasets the models were trained on (such as SPRSound) keep their own licences.
+
 ## Author
 
 Built by **Tolbert Okoth**: [GitHub](https://github.com/Tolbert-Okoth) · [LinkedIn](https://www.linkedin.com/in/tolbert-asumba-542b3b344)
