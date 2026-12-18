@@ -368,9 +368,14 @@ gunicorn -c gunicorn_config.py main:app  # or: python main.py
 | `JOB_TTL_SECONDS` | `3600` | Finished jobs are forgotten after this. |
 | `MAX_JOBS` | `500` | Jobs held in memory at once. |
 | `CHEST_CHECK` | `on` | `off` skips the not-a-chest-recording check (for example if it turns out to reject real phone-on-chest recordings). |
+| `SAUTI_MODEL_URL` | unset | Base address of the private model store. A missing weight file is downloaded from `<SAUTI_MODEL_URL>/<file name>` at startup and checked against `models.json`. For a private Hugging Face model repo: `https://huggingface.co/<user>/<repo>/resolve/main`. |
+| `SAUTI_MODEL_TOKEN` | unset | Read-only access token for the model store, sent as `Authorization: Bearer ...` (never sent on to another host after a redirect). |
+| `SAUTI_MODEL_DIR` | `ai-engine/` | Folder that holds (or receives) the weight files. |
 | `MODEL_FILE` | `sauti_mobilenet_v8.pth` | Checkpoint to load. Its calibration file can name a second model for wheeze (`wheeze_from`); the shipped one names `sauti_mobilenet_v7.pth`. `MODEL_FILE=sauti_mobilenet_v7.pth` runs v7 alone as before. |
 
 Keep **one** worker: the job store is in memory.
+
+**Model weights are not in the repository.** The engine needs `sauti_mobilenet_v8.pth`, `sauti_mobilenet_v7.pth` (wheeze) and `sauti_cough_v1.pth`. For development, put them in `ai-engine/` (git ignores them). In production, keep them in a private store and set `SAUTI_MODEL_URL` and `SAUTI_MODEL_TOKEN`; `model_store.py` downloads them at startup and refuses to start if one is missing or its SHA-256 differs from `models.json`. Calibration files (`*.calibration.json`) stay in the repository. The engine tests also need the weights in `ai-engine/`.
 
 ## Retraining
 

@@ -137,7 +137,7 @@ cd client/client && npm install && npm start   # http://localhost:3000
 Settings, by name only (put values in each part's own `.env`, never in the repo):
 
 - **Server:** `DATABASE_URL` (or `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`), `ACCESS_KEYS`, `ADMIN_KEY`, `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`, `SAVE_RECORDINGS`, `RECORDING_RETENTION_DAYS`
-- **Engine:** `ENGINE_API_KEY` (same codes as `ACCESS_KEYS`), `ALLOWED_ORIGINS`, `CHEST_CHECK`, `PROMPTS_OFF`, `PROMPTS_COUGH_DAYS`
+- **Engine:** `ENGINE_API_KEY` (same codes as `ACCESS_KEYS`), `ALLOWED_ORIGINS`, `CHEST_CHECK`, `PROMPTS_OFF`, `PROMPTS_COUGH_DAYS`, `SAUTI_MODEL_URL` and `SAUTI_MODEL_TOKEN` (private model store; the trained weights are not in this repository, see `ai-engine/README.md`)
 - **App:** `REACT_APP_SERVER_URL`, `REACT_APP_AI_URL` (only to point at other servers)
 
 Tests: `python -m pytest -q tests` in `ai-engine/`, `npm test` in `server/` and in `client/client/`.
@@ -150,7 +150,7 @@ The source code in this repository is free software under the [GNU Affero Genera
 
 The licence does **not** cover:
 
-- **Trained model weights** (the `.pth` files and any later versions). All rights reserved. No use, copying or redistribution without written permission from the author.
+- **Trained model weights** (the `.pth` files and any later versions). They are not in this repository. All rights reserved. No use, copying or redistribution without written permission from the author.
 - **Clinical data** (recordings and clinical details collected in pilots or studies). These belong to the partner institutions and are governed by their ethics approvals and data agreements, not by this licence.
 
 Public datasets the models were trained on (such as SPRSound) keep their own licences.

@@ -1,0 +1,17 @@
+{
+  "_note": "Weight files the engine loads. They are not in git; model_store.py downloads them from the private model store and checks these hashes.",
+  "files": {
+    "sauti_mobilenet_v8.pth": {
+      "sha256": "16d05284583cfbd4b1793fb62fd1281ddbad27c2b80a1099e48d8d6c2a863333",
+      "bytes": 9147851
+    },
+    "sauti_mobilenet_v7.pth": {
+      "sha256": "1668fcd6884628ab88c58f16ae67324ca6c73e9e09fada7f08f21e554b2b909a",
+      "bytes": 9147851
+    },
+    "sauti_cough_v1.pth": {
+      "sha256": "1d7ccf63aa8fc8999d809a2702765e0566b0dc7f24229e0fa053ac7cec8fcf86",
+      "bytes": 252469
+    }
+  }
+}

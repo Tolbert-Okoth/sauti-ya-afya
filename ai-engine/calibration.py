@@ -171,9 +171,12 @@ def apply_platt(calibration, scores):
     return 1.0 / (1.0 + np.exp(-(a * z + b)))
 
 
-def load(model_path, check_hash=True):
-    """Calibration file for a model; raises if it is missing or was fitted for a different model file."""
-    path = calibration_path(model_path)
+def load(model_path, check_hash=True, calibration_file=None):
+    """Calibration file for a model; raises if it is missing or was fitted for a different model file.
+
+    calibration_file: where the calibration lives if not next to the model (the engine keeps calibrations in the
+    repository and the weights outside it)."""
+    path = calibration_file or calibration_path(model_path)
     if not os.path.exists(path):
         raise RuntimeError(f"Calibration file not found: {path}. Run calibrate.py for this model.")
     with open(path, encoding="utf-8") as fh:

@@ -20,11 +20,16 @@ import chest_check
 import cough as cg
 import prompts as hp
 import imci
+import model_store
 
 torch.set_num_threads(1)
 
-MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                          os.environ.get("MODEL_FILE", "sauti_mobilenet_v8.pth"))
+ENGINE_DIR = os.path.dirname(os.path.abspath(__file__))
+# Weights are not in git: model_store finds them locally or downloads them from the private model store.
+MODEL_FILE = os.environ.get("MODEL_FILE", "sauti_mobilenet_v8.pth")
+MODEL_PATH = model_store.fetch(MODEL_FILE)
+# Calibration files stay in the repository, next to the code.
+CALIBRATION_PATH = os.path.join(ENGINE_DIR, cal.calibration_path(MODEL_FILE))
 CLASSES = ['Asthma', 'Normal', 'Pneumonia']
 DEFAULT_THRESHOLD = 0.75
 MIN_THRESHOLD, MAX_THRESHOLD = 0.5, 0.99
@@ -91,7 +96,7 @@ print("🔄 Loading Medical Brain...")
 model, MODEL_METRICS, window_tensor, MULTILABEL = _load_model(MODEL_PATH)
 # Calibration + thresholds fitted on validation children by calibrate.py (<model>.calibration.json).
 # Refuses to start if the file is missing or was fitted for another model file.
-CALIBRATION = cal.load(MODEL_PATH)
+CALIBRATION = cal.load(MODEL_PATH, calibration_file=CALIBRATION_PATH)
 if cal.is_multilabel(CALIBRATION) != MULTILABEL:
     raise RuntimeError("Calibration file and model disagree on the output type. Re-run the calibration script.")
 RECORDING_THRESHOLDS = {k: CALIBRATION["recording_thresholds"][k] for k in ("crackle", "wheeze")}
@@ -105,8 +110,8 @@ STRIDOR_THRESHOLD = CALIBRATION["recording_thresholds"].get("stridor") if MULTIL
 WHEEZE_SOURCE = None
 if MULTILABEL and CALIBRATION.get("wheeze_from"):
     _wf = CALIBRATION["wheeze_from"]
-    _wf_path = os.path.join(os.path.dirname(MODEL_PATH), _wf["model"])
-    if not os.path.exists(_wf_path) or cal.sha256(_wf_path) != _wf["model_sha256"]:
+    _wf_path = model_store.fetch(_wf["model"])
+    if cal.sha256(_wf_path) != _wf["model_sha256"]:
         raise RuntimeError(f"Wheeze model {_wf['model']} is missing or is not the file the calibration was fitted with.")
     _net, _, _wt, _ml = _load_model(_wf_path)
     if _ml or _wf.get("output") not in CLASSES:
@@ -114,8 +119,7 @@ if MULTILABEL and CALIBRATION.get("wheeze_from"):
     WHEEZE_SOURCE = (_net, _wt, CLASSES.index(_wf["output"]))
 # Cough detector (phone microphone, optional cough recording per child). Prompts only: it never changes the
 # IMCI classification or the risk level. Its threshold was chosen on validation people (train_cough.py).
-COUGH_MODEL_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                                os.environ.get("COUGH_MODEL_FILE", "sauti_cough_v1.pth"))
+COUGH_MODEL_PATH = model_store.fetch(os.environ.get("COUGH_MODEL_FILE", "sauti_cough_v1.pth"))
 cough_model, _cough_ck = cg.load_model(COUGH_MODEL_PATH)
 COUGH_THRESHOLD = float(_cough_ck["threshold"])
 print(f"✅ Model loaded: {os.path.basename(MODEL_PATH)} ({'separate crackle/wheeze/stridor outputs' if MULTILABEL else '3 classes'}, "
