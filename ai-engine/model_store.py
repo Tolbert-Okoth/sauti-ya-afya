@@ -78,6 +78,7 @@ def _download(url, token, dest, expected_sha256, attempts=3, timeout=60):
             if expected_sha256 and got != expected_sha256:
                 raise ModelFileMissing(f"Downloaded {os.path.basename(dest)} does not match models.json "
                                        f"(sha256 {got[:12]}... expected {expected_sha256[:12]}...).")
+            os.chmod(tmp, 0o644)  # mkstemp makes it owner-only; other local users of the engine may read it
             os.replace(tmp, dest)
             return dest
         except urllib.error.HTTPError as e:
